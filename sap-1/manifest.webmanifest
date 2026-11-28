@@ -1,7 +1,7 @@
 {
   "name": "MAVILERA: SAP-1 Laboratory",
   "short_name": "MAVILERA",
-  "description": "The simple-as-possible computer: five instructions, sixteen bytes of memory, an accumulator and an adder-subtracter on one bus, each instruction stepped through its six timing states on a drawing of the bus and its controller.",
+  "description": "The simple-as-possible computer: five instructions, sixteen bytes of memory, an accumulator and an adder-subtracter on one bus, each instruction stepped through its six timing states on a drawing of the bus and its controller. In its Design Studio the computer is built from components, wire by wire.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -14,25 +14,25 @@
   ],
   "icons": [
     {
-      "src": "assets/74d663c3b5af/content/branding/mavilera/mavilera-icon.svg",
+      "src": "assets/00a5e1227b36/content/branding/mavilera/mavilera-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "assets/74d663c3b5af/content/branding/mavilera/icon-192.png",
+      "src": "assets/00a5e1227b36/content/branding/mavilera/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/74d663c3b5af/content/branding/mavilera/icon-512.png",
+      "src": "assets/00a5e1227b36/content/branding/mavilera/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/74d663c3b5af/content/branding/mavilera/icon-maskable-512.png",
+      "src": "assets/00a5e1227b36/content/branding/mavilera/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

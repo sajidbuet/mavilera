@@ -1,0 +1,12 @@
+{
+  "files": [
+    {
+      "name": "LICENSE-hazard3",
+      "covers": "Hazard3 v1.1.1 (Luke Wren): the pinned sources and the netlist derived from them"
+    },
+    {
+      "name": "NOTICE.txt",
+      "covers": "what the pack holds and how the netlist was derived"
+    }
+  ]
+}

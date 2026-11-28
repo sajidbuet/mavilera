@@ -1,0 +1,15 @@
+Hazard3 pack v1.1.1-0a1cbb835a83 of MAVILERA (HDL Design Studio, module Hazard3)
+
+Hazard3 v1.1.1 (https://github.com/Wren6991/Hazard3, commit 8af992930f71a69b0e06c38734c1094f41a05ca0),
+Copyright Luke Wren (the years in each file's header), licensed under the Apache License,
+Version 2.0 (LICENSE-hazard3, the licence file of that commit). The 29 Verilog files and
+headers of the pack are those of that commit, unchanged.
+
+h3_soc.v (src/arch/hazard3/rtl/h3_soc.v of MAVILERA): the system around the core,
+Copyright (c) 2026 Sajid Muhaimin Choudhury, licensed under the Apache License, Version 2.0.
+
+h3_soc-f6cbe70a62f9.json.gz is a netlist derived from those files: elaborated with top module h3_soc by Yosys
+v0.71 (MAVILERA's own WebAssembly build) with the script of MAVILERA's importer
+(src/hdl/pack/yosys.js elaborationScript: read_verilog, hierarchy, proc, flatten, memory_collect,
+opt with the memories and 58 named nets kept, async2sync, dffunmap, write_json). It is
+Hazard3 in another form, combined with h3_soc.v; no file of Hazard3 was modified.

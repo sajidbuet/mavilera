@@ -1,0 +1,17 @@
+{
+  "format": "mavilera-yosys-pack-1",
+  "version": "v0.71-a136d55b31f7",
+  "yosys": {
+    "tag": "v0.71",
+    "commit": "b4c586fd37d0ec61bb38fc1a85fd6a2fde48fcd1"
+  },
+  "core": {
+    "file": "yosys-a136d55b31f7.wasm.gz",
+    "bytes": 29417882,
+    "sha256": "a136d55b31f7968fcaff4e5133ab6c69a019530f684e042724995bf8c186984e",
+    "encoding": "gzip",
+    "transferBytes": 5482040
+  },
+  "maxMemoryBytes": 1073741824,
+  "licences": "licences/index.json"
+}

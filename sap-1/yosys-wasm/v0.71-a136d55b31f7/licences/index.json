@@ -1,0 +1,68 @@
+{
+  "files": [
+    {
+      "name": "yosys-ISC.txt",
+      "covers": "Yosys (ISC); ezsat and subcircuit (Yosys's own libs/, ISC, the same author)"
+    },
+    {
+      "name": "cxxopts-MIT.txt",
+      "covers": "cxxopts (MIT)"
+    },
+    {
+      "name": "fmt-MIT.txt",
+      "covers": "fmt (MIT)"
+    },
+    {
+      "name": "tomlplusplus-MIT.txt",
+      "covers": "toml++ (MIT)"
+    },
+    {
+      "name": "symfpu-BSD-3-Clause.txt",
+      "covers": "symfpu, used under BSD-3-Clause (the author's decision of 2026-11-23)"
+    },
+    {
+      "name": "fst-MIT-LZ4-FastLZ.txt",
+      "covers": "fst (MIT), with LZ4 (BSD-2-Clause) and FastLZ (MIT)"
+    },
+    {
+      "name": "json11-MIT.txt",
+      "covers": "json11 (MIT)"
+    },
+    {
+      "name": "minisat-MIT.txt",
+      "covers": "MiniSat (MIT)"
+    },
+    {
+      "name": "bigint-public-domain.txt",
+      "covers": "Big Integer Library (public domain)"
+    },
+    {
+      "name": "sha1-public-domain.txt",
+      "covers": "SHA-1 in C++ (public domain)"
+    },
+    {
+      "name": "wasi-libc.txt",
+      "covers": "wasi-libc (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT; parts from musl MIT, cloudlibc BSD-2-Clause, dlmalloc CC0, musl-fts BSD-3-Clause)"
+    },
+    {
+      "name": "wasi-libc-MIT.txt",
+      "covers": "wasi-libc, the MIT text"
+    },
+    {
+      "name": "llvm-libcxx.txt",
+      "covers": "libc++ (Apache-2.0 WITH LLVM-exception)"
+    },
+    {
+      "name": "llvm-libcxxabi.txt",
+      "covers": "libc++abi (Apache-2.0 WITH LLVM-exception)"
+    },
+    {
+      "name": "llvm-libunwind.txt",
+      "covers": "libunwind (Apache-2.0 WITH LLVM-exception)"
+    },
+    {
+      "name": "llvm-compiler-rt.txt",
+      "covers": "compiler-rt builtins (Apache-2.0 WITH LLVM-exception)"
+    }
+  ]
+}

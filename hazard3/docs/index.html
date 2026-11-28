@@ -1,0 +1,219 @@
+<!doctype html>
+<!--
+  content/hazard3/help/docs/index.html -- the detailed documentation of the MAVILERA Hazard3 Laboratory (HDL Design Studio DS-7 step 5),
+  published at /mavilera/hazard3/docs/ beside the application (/mavilera/hazard3/) by tools/release.mjs. Head and style as the SAP-1 page's. Approved by the author, 2026-11-26.
+  Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0.
+  Rights class: content. Apache-2.0.
+-->
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MAVILERA Hazard3 Laboratory documentation</title>
+  <meta name="description" content="Documentation of the MAVILERA Hazard3 Laboratory: Hazard3 v1.1.1 run from its RTL, the system around it, the start-up and system calls, the three-stage view, debugging and offline use.">
+  <meta name="theme-color" content="#0b2a55">
+  <!-- in a release, tools/release.mjs places the icons at the site root, two levels up -->
+  <link rel="icon" sizes="16x16 32x32 48x48" href="../../favicon.ico">
+  <link rel="icon" type="image/svg+xml" href="../../icon.svg">
+  <style>
+    /* the MAVILERA palette (W-D30): the tokens of src/ui/theme.css */
+    :root {
+      --primary: #1a4f8b; --primary-soft: #e8f1fa; --navy: #0b2a55; --blue: #3a78b5; /* the logo blue darkened for 3:1 on white (WCAG 1.4.3, large text) */ --amber: #a85a00;
+      --bg: #f4f7fb; --surface: #ffffff; --border: #d8e1ec; --text: #14243a; --text-2: #5a6b80; --code-bg: #f3f6fa;
+      --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      --font-code: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --primary: #5b9bd5; --primary-soft: #132a45; --navy: #f2f5fa; --blue: #5b9bd5; --amber: #e3a453;
+        --bg: #0d1420; --surface: #141d2b; --border: #2a3648; --text: #e3e9f2; --text-2: #9aa9bd; --code-bg: #182233;
+        color-scheme: dark;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font-ui); }
+    a { color: var(--primary); text-underline-offset: 2px; }
+    :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; border-radius: 3px; }
+    code, kbd, pre { font-family: var(--font-code); font-size: 0.9em; }
+    code { background: var(--code-bg); padding: 0 0.25em; border-radius: 3px; }
+    kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 0.35em; background: var(--surface); white-space: nowrap; }
+    pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow-x: auto; line-height: 1.45; }
+    pre code { background: none; padding: 0; }
+    .skip { position: absolute; left: -9999px; }
+    .skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 6px 10px; z-index: 10; }
+    header.top { background: var(--surface); border-bottom: 1px solid var(--border); }
+    header.top .in { max-width: 1180px; margin: 0 auto; padding: 0 16px; min-height: 56px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .word { font-weight: 800; font-size: 20px; letter-spacing: 0.01em; color: var(--navy); text-decoration: none; }
+    .word span { color: var(--blue); }
+    header.top nav { margin-left: auto; display: flex; gap: 16px; }
+    .layout { max-width: 1180px; margin: 0 auto; padding: 0 16px; display: grid; grid-template-columns: 230px 1fr; gap: 36px; }
+    .toc { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 24px 0; font-size: 14px; }
+    .toc ol { list-style: none; margin: 0; padding: 0; }
+    .toc li { margin: 2px 0; }
+    .toc a { color: var(--text); text-decoration: none; display: block; padding: 3px 8px; border-radius: 6px; }
+    .toc a:hover { background: var(--primary-soft); color: var(--primary); }
+    main { min-width: 0; padding: 24px 0 64px; }
+    h1 { font-size: 30px; margin: 8px 0 6px; line-height: 1.2; }
+    h2 { font-size: 24px; margin: 48px 0 10px; padding-top: 12px; border-top: 1px solid var(--border); line-height: 1.25; }
+    h3 { font-size: 18px; margin: 26px 0 6px; }
+    .lead { font-size: 18px; color: var(--text-2); margin-top: 0; }
+    table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 15px; background: var(--surface); }
+    th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
+    th { background: var(--code-bg); }
+    .wrap-table { overflow-x: auto; }
+    .note { border-left: 4px solid var(--primary); background: var(--surface); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+    .small { font-size: 14px; color: var(--text-2); }
+    footer { color: var(--text-2); font-size: 14px; border-top: 1px solid var(--border); margin-top: 48px; padding-top: 16px; }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; gap: 0; }
+      .toc { position: static; max-height: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="in">
+      <a class="word" href="../../">MAVILERA<span> Hazard3 Laboratory</span></a>
+      <nav aria-label="Site">
+        <a href="../">Open the application</a>
+        <a href="../../">MAVILERA Home</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Contents">
+      <ol>
+        <li><a href="#about">About Hazard3</a></li>
+        <li><a href="#start">Getting started</a></li>
+        <li><a href="#system">The system around Hazard3</a></li>
+        <li><a href="#startup">The start-up and system calls</a></li>
+        <li><a href="#views">The views</a></li>
+        <li><a href="#stages">Reading the three stages</a></li>
+        <li><a href="#debug">Running and debugging</a></li>
+        <li><a href="#offline">Offline use and privacy</a></li>
+        <li><a href="#keys">Keyboard reference</a></li>
+        <li><a href="#limits">Limits of the model</a></li>
+        <li><a href="#rights">Licence and notices</a></li>
+      </ol>
+    </nav>
+
+    <main id="main">
+      <h1>MAVILERA Hazard3 Laboratory: documentation</h1>
+      <p class="lead">Interactive Microprocessor Architecture Laboratory: Visualize. Execute. Understand.</p>
+
+      <h2 id="about">About Hazard3</h2>
+      <p>Hazard3 is an open-source RISC-V processor by Luke Wren, written in Verilog and licensed under the Apache License, Version 2.0. Its own description calls it a 3-stage RISC-V processor. The RP2350 microcontroller of Raspberry Pi uses a configuration of Hazard3 for its RISC-V cores.</p>
+      <p>This laboratory runs Hazard3 v1.1.1 (commit <code>8af9929</code>) itself: its Verilog, unchanged, is compiled by Yosys into a netlist that the application evaluates one clock cycle at a time. The processor is configured as RV32I with the M extension, the machine-mode registers and <code>fence.i</code>; it has no compressed or atomic instructions and no debug support.</p>
+      <p>Why it matters: the processors of the RISC-V Laboratory are teaching designs. Hazard3 is a production core, and its three stages divide the work differently from their five-stage teaching pipeline. Here you can see what a real pipeline does with each instruction, cycle by cycle, from the names of its own signals.</p>
+      <p>Source: <a href="https://github.com/Wren6991/Hazard3">Hazard3 on GitHub</a> (Luke Wren).</p>
+
+      <h2 id="start">Getting started</h2>
+      <ol>
+        <li>Type a program in the editor, or open one from <strong>Sample projects</strong> in the toolbar.</li>
+        <li>Press <strong>Assemble</strong> (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>). Errors are marked in the editor and explained in the console.</li>
+        <li>In the <strong>Instructions</strong> view, step through the program with <strong>Step</strong> (<kbd>F10</kbd>) and <strong>Step back</strong> (<kbd>Shift</kbd>+<kbd>F10</kbd>), or run it with <strong>Run</strong> (<kbd>F5</kbd>).</li>
+        <li>Open the <strong>Three stages</strong> view to run the same program on Hazard3 itself, one clock cycle at a time. The first time, the application loads Hazard3's netlist (about 115 kB) and keeps it in this browser.</li>
+        <li>Watch the registers, the memory and the console, where the program's output appears.</li>
+      </ol>
+      <p>A program ends with an exit call (<code>a7</code> = 93, the exit code in <code>a0</code>), with <code>ebreak</code>, or with an instruction that jumps to itself (<code>halt: j halt</code>).</p>
+      <pre><code># print a line and exit
+        .data
+msg:    .string "Hello from Hazard3\n"
+        .text
+main:   li    a0, 1           # the console
+        la    a1, msg
+        li    a2, 19          # bytes
+        li    a7, 64          # write
+        ecall
+        li    a0, 0           # exit code
+        li    a7, 93          # exit
+        ecall</code></pre>
+
+      <h2 id="system">The system around Hazard3</h2>
+      <p>Hazard3 is a processor core; the laboratory gives it a small system of its own (<code>h3_soc</code>), the same in both views.</p>
+      <div class="wrap-table"><table>
+        <thead><tr><th>Address</th><th>What is there</th></tr></thead>
+        <tbody>
+          <tr><td><code>0x0000_0000</code> to <code>0x0000_7FFF</code></td><td>32 KiB of memory for code and data. Code starts at 0, where Hazard3 starts after reset; data starts at <code>0x4000</code>.</td></tr>
+          <tr><td><code>0x8000_0000</code> CONSOLE</td><td>A store sends its low byte to the console.</td></tr>
+          <tr><td><code>0x8000_0004</code> EXIT</td><td>A store ends the run; the stored word is the exit code.</td></tr>
+          <tr><td><code>0xFFFF_0000</code> STOP</td><td>Where <code>mtvec</code> points after reset. A trap that no handler takes jumps here, and the run ends with <code>mcause</code> and <code>mepc</code> showing the trap.</td></tr>
+          <tr><td>Anywhere else</td><td>An access fault (<code>mcause</code> 1, 5 or 7).</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="startup">The start-up and system calls</h2>
+      <p>Your files are placed after a short start-up, <code>startup.s</code>, shown read-only in the listing at address 0. It sets the stack pointer to <code>0x7FF0</code> and installs a trap handler, then continues at <code>_start</code> or <code>main</code> if your program defines one, else at your first instruction. Every other register starts at 0.</p>
+      <div class="wrap-table"><table>
+        <thead><tr><th>Trap</th><th>What the handler does</th></tr></thead>
+        <tbody>
+          <tr><td><code>ecall</code> with <code>a7</code> = 64</td><td>write: sends <code>a2</code> bytes from address <code>a1</code> to CONSOLE (<code>a0</code> is 1 or 2); returns the count in <code>a0</code>.</td></tr>
+          <tr><td><code>ecall</code> with <code>a7</code> = 93</td><td>exit: stores <code>a0</code> to EXIT, which ends the run.</td></tr>
+          <tr><td><code>ebreak</code></td><td>stops the program in the handler, with its registers as they were at the <code>ebreak</code>.</td></tr>
+          <tr><td>anything else</td><td>jumps to STOP: the run ends with <code>mcause</code> and <code>mepc</code> of the trap.</td></tr>
+        </tbody>
+      </table></div>
+      <p>The handler keeps every register of your program except <code>a0</code> after a write. When the run ends by exit or at STOP, <code>t0</code> holds the address of EXIT or STOP. The handler's instructions run on Hazard3 like any others: you can step through them in the Three stages view.</p>
+
+      <h2 id="views">The views</h2>
+      <ul>
+        <li><strong>Instructions</strong>: the program on MAVILERA's instruction-level RISC-V simulator, set up as the same system. One step is one instruction. On the laboratory's test programs, its register writes, stores and stops agree with Hazard3's.</li>
+        <li><strong>Three stages</strong>: Hazard3 itself, one clock cycle per step. <strong>Step instruction</strong> runs cycles until the next instruction leaves X.</li>
+      </ul>
+
+      <h2 id="stages">Reading the three stages</h2>
+      <ul>
+        <li><strong>F (fetch)</strong> reads instruction words from memory into a small prefetch buffer. The box shows the address being fetched.</li>
+        <li><strong>X (decode and execute)</strong> holds the current instruction (<code>fd_cir</code>, at <code>d_pc</code>): it reads its registers, takes an operand from a later stage when that is newer (the bypass), computes, decides a branch or jump, and starts a load or store.</li>
+        <li><strong>M (memory and write-back)</strong> finishes a load or store and writes the register file.</li>
+      </ul>
+      <p>Each stage shows its instruction and PC and whether it moves on, is stalled (with the reason: a load whose result the next instruction needs, the multiply and divide unit, a fence, a trap, the data bus) or is empty. The arrows light up for the bypass from M or from the write-back register, a jump or a trap redirecting F, and the write into the register file.</p>
+      <p>The tabs under the drawing: <strong>Stages</strong> says what happens in this cycle; <strong>Stage by cycle</strong> shows each stage over the last cycles; <strong>Signals</strong> lists every signal the view reads, by stage, under its name in Hazard3's Verilog; <strong>Waveforms</strong> records them cycle by cycle.</p>
+      <p>Hazard3 keeps no instruction or PC for its M stage. The view follows each instruction from X into M by the rule of Hazard3's own formal monitor and marks what it derives this way (<code>view.m_instr</code>, <code>view.m_pc</code>, <code>view.m_valid</code>).</p>
+
+      <h2 id="debug">Running and debugging</h2>
+      <ul>
+        <li>Breakpoints: click an address in the listing or press <kbd>B</kbd> on a row. In the Three stages view a breakpoint stops a run at the first cycle the instruction is in X.</li>
+        <li><strong>Step back</strong> undoes one step: one instruction, or one clock cycle in the Three stages view.</li>
+        <li>In the Instructions view, watchpoints on registers and memory words stop a run after a write to them.</li>
+        <li>A run of the Three stages view stops after 100,000 clock cycles.</li>
+      </ul>
+
+      <h2 id="offline">Offline use and privacy</h2>
+      <p>Everything runs in your browser; your programs stay in it. The netlist the Three stages view runs, compiled from Hazard3's Verilog, is hosted beside the application with those Verilog sources and their licence; it is loaded when the view first opens, checked against its recorded SHA-256 hash, and kept in this browser for offline use.</p>
+
+      <h2 id="keys">Keyboard reference</h2>
+      <div class="wrap-table"><table>
+        <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Assemble</td></tr>
+          <tr><td><kbd>F5</kbd></td><td>Run, or pause a run</td></tr>
+          <tr><td><kbd>F10</kbd></td><td>Step (an instruction, or a clock cycle in the Three stages view)</td></tr>
+          <tr><td><kbd>Shift</kbd>+<kbd>F10</kbd></td><td>Step back</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="limits">Limits of the model</h2>
+      <ul>
+        <li>A simulation shows what the RTL does in MAVILERA's evaluator; it is not evidence of how a chip or an FPGA build behaves.</li>
+        <li>The system around Hazard3 is the laboratory's own, not the RP2350's: no interrupts, timers or other devices are connected.</li>
+        <li>The drawing shows the fetch's address, not the contents of Hazard3's prefetch buffer.</li>
+        <li>Clock cycles are counted, not timed: there is no clock frequency.</li>
+      </ul>
+
+      <h2 id="rights">Licence and notices</h2>
+      <p>© 2026 Sajid Muhaimin Choudhury. MAVILERA and its content (drawings, help texts, this documentation and the example programs) are licensed under the Apache License, Version 2.0. The names and the logo are not licensed as trademarks.</p>
+      <p class="small">Hazard3 is Copyright Luke Wren and licensed under the Apache License, Version 2.0; MAVILERA uses its files unchanged, publishes them beside the application with that licence and a notice of how the netlist was derived, and lists them in its third-party notices. MAVILERA is independent of, and not endorsed by, Luke Wren, Raspberry Pi or RISC-V International.</p>
+
+      <footer>
+        <p>MAVILERA Hazard3 Laboratory documentation · <a href="../../">MAVILERA Home</a> · <a href="../">Open the application</a></p>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

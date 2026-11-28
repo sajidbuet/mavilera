@@ -1,0 +1,41 @@
+{
+  "name": "MAVILERA: Hazard3 Laboratory",
+  "short_name": "MAVILERA",
+  "description": "Hazard3 v1.1.1, Luke Wren's open-source RISC-V processor, imported as RTL into the application's own system: write RV32IM programs, run them on the instruction-level simulator, and step Hazard3's three stages (fetch, execute, memory) clock by clock with its own signals, the operand bypass, stalls, jumps and traps, and the waveform.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f7",
+  "theme_color": "#145e56",
+  "categories": [
+    "education",
+    "developer"
+  ],
+  "icons": [
+    {
+      "src": "assets/114ab3368117/content/branding/mavilera/mavilera-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/114ab3368117/content/branding/mavilera/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/114ab3368117/content/branding/mavilera/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/114ab3368117/content/branding/mavilera/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
