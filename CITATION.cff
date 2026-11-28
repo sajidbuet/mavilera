@@ -25,6 +25,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.24283477
     description: Version 1.7.0-beta.2 (beta)
+  - type: doi
+    value: 10.5281/zenodo.24627332
+    description: Version 1.7.0
 version: 1.7.0
 date-released: 2026-11-28
 license: Apache-2.0

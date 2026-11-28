@@ -244,7 +244,8 @@ with the release date, or by its DOI. Every GitHub release from 1.6.1 is archive
 own; the DOI for all versions is [10.5281/zenodo.24237544](https://doi.org/10.5281/zenodo.24237544) (1.6.1:
 [10.5281/zenodo.24237545](https://doi.org/10.5281/zenodo.24237545); the beta 1.7.0-beta.1:
 [10.5281/zenodo.24271504](https://doi.org/10.5281/zenodo.24271504); the beta 1.7.0-beta.2:
-[10.5281/zenodo.24283477](https://doi.org/10.5281/zenodo.24283477)).
+[10.5281/zenodo.24283477](https://doi.org/10.5281/zenodo.24283477); 1.7.0:
+[10.5281/zenodo.24627332](https://doi.org/10.5281/zenodo.24627332)).
 [`CITATION.cff`](CITATION.cff) holds the citation metadata.
 
 ## Licence
