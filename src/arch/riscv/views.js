@@ -1,5 +1,5 @@
 // views.js -- the RISC-V processor views on the contract (v4 ViewInstance, W-D29): the single-cycle (Chapter 6),
-// multicycle (Chapter 7) and pipelined (Chapter 8) views and the comparison wrapped for the shell, which reads their
+// multicycle (Chapter 7) and pipelined (Chapter 8) views, the application's own RV32IM processor's view (DS-3b step 5b) and the comparison wrapped for the shell, which reads their
 // headings, tabs, state, counters, stop messages, memory port, waveforms and exports from here and nothing else.
 // The view classes (ui/*-view.js) are loaded by the descriptor, each with its tab (WS-N-011); this module only adapts.
 // Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0.
@@ -17,12 +17,13 @@ import { withDeviceSignals, npuPart } from '../../mem/npu-wave.js';
 import { gpuPart } from '../../mem/gpu.js';
 
 const REG_IDS = Array.from({ length: 32 }, (_, i) => `x${i}`);
-const PROFILE = { single: 'ch06', multi: 'ch07', pipe: 'ch08' };
+const PROFILE = { single: 'ch06', multi: 'ch07', pipe: 'ch08', rv32i: 'rv32im' };
 // the signals a waveform shows first (WS-F-146)
 const WAVE_DEFAULTS = {
   single: ['pc', 'instr', 'RegWrite', 'ALUSrc', 'MemWrite', 'ResultSel', 'PCSel', 'alu_y', 'result'],
   multi: ['state', 'pc', 'IRWrite', 'PCWrite', 'AddrSel', 'ALUSrcA', 'ALUSrcB', 'RegWrite', 'alu_y'],
   pipe: ['pc_if', 'instr_id', 'instr_ex', 'stall_if', 'flush_ex', 'fwd_sel_a', 'fwd_sel_b', 'PCSel_ex', 'alu_y_ex'],
+  rv32i: ['pc_if', 'instr_id', 'instr_ex', 'stall_if', 'flush_ex', 'fwd_sel_a', 'fwd_sel_b', 'PCSel_ex', 'alu_y_ex'],
 };
 
 /** A model's step result as a contract stop value ('step': the cycle completed). */
@@ -41,6 +42,8 @@ function dataAccess(id, m) {
   const s = c.signals;
   if (id === 'single') return s.MemWrite || s.ResultSel === 1 ? { address: s.alu_y >>> 0, size: 4, write: Boolean(s.MemWrite), value: (s.MemWrite ? s.rs2_val : s.rdata) >>> 0 } : null;
   if (id === 'multi') return c.state === 'MEMRD' || s.MemWrite ? { address: s.addr >>> 0, size: 4 } : null;
+  // the RV32IM processor: a load or a store in MEM (access_mem), of the size funct3 gives (size_mem: 0 byte, 1 halfword, else word)
+  if (id === 'rv32i') return s.access_mem ? { address: s.exres_mem >>> 0, size: s.size_mem === 0 ? 1 : s.size_mem === 1 ? 2 : 4, write: Boolean(s.MemWrite_mem) } : null;
   return s.MemWrite_mem || s.MemRead_mem ? { address: s.exres_mem >>> 0, size: 4 } : null;
 }
 
@@ -65,7 +68,7 @@ function datapath(id, v, ctx, { title, infoTitle, tabs, memoryTab, format = null
   let program = null;
   const m = () => v.model;
   const waits = () => (m().memsys?.timed ? m().memsys.stats.waitCycles : 0); // clock edges spent waiting for memory
-  v.dp.setLinks(v.targets, (eid) => ctx.openPanel?.(target(v.targets[eid])), RV.elementNames[PROFILE[id]]);
+  v.dp.setLinks(v.targets, (eid) => ctx.openPanel?.(target(v.targets[eid])), RV.elementNames[id === 'rv32i' ? 'rv32i' : PROFILE[id]]); // the RV32IM view's drawing has its own names (DS-3b step 5c)
   v.fsm?.setLink(() => ctx.openPanel?.(target(v.targets.cu)), (s) => STRINGS.openFor(s)); // multicycle: the state-output table
   return {
     root: v.root, title, infoTitle, status: v.status, headerTools: v.headerTools, tabs, memoryTab,
@@ -89,16 +92,24 @@ function datapath(id, v, ctx, { title, infoTitle, tabs, memoryTab, format = null
       const last = x.last;
       return {
         pc: x.pc, instruction: x.instrAddress ?? x.pc, // multicycle: the instruction the cycle works on
-        cycle: x.cycle, retired: id === 'pipe' ? x.stats.retired : id === 'multi' ? x.retired : x.cycle - waits(),
+        cycle: x.cycle, retired: id === 'pipe' || id === 'rv32i' ? x.stats.retired : id === 'multi' ? x.retired : x.cycle - waits(),
         halted: x.halted, error: x.error, dropped: x.dropped,
         registers: Object.fromEntries(REG_IDS.map((r, i) => [r, x.x[i]])),
-        changed: last?.rd ? [REG_IDS[last.rd]] : [],
-        written: last && last.mem >= 0 ? { address: last.mem & ~3, size: 4 } : null,
+        changed: last?.rd > 0 ? [REG_IDS[last.rd]] : [], // the RV32IM processor's record has rd -1 where the edge wrote no register
+        // the RV32IM processor keeps the index of the word its edge wrote in the data memory, the others its byte address
+        written: last && last.mem >= 0 ? { address: (id === 'rv32i' ? last.mem * 4 : last.mem) & ~3, size: 4 } : null,
+        // the console of the RV32IM processor (ecall with a7 = 64); the other processors have none
+        ...(id === 'rv32i' ? { output: x.outputText, outputDropped: x.outputDropped } : {}),
       };
     },
     stopMessage: (stop) => {
       if (stop !== STOP.HALT) return null;
       const x = m();
+      if (id === 'rv32i') { // how it stopped: the halt instruction, ebreak, or ecall with a7 = 93 (its exit code is a0)
+        const R = RV.rv32i;
+        const at = hex8(x.haltPc ?? 0);
+        return x.stop === 'ebreak' ? R.ebreak(at, x.cycle, x.stats.retired) : x.stop === 'exit' ? R.exited(at, x.cycle, x.stats.retired, x.x[10]) : R.halted(at, x.cycle, x.stats.retired);
+      }
       if (id === 'pipe') return RV.pipe.halted(hex8(x.haltPc ?? 0), x.cycle, x.stats.retired);
       if (id === 'multi') return RV.multi.halted(hex8(x.haltPc ?? 0), x.cycle, x.retired, x.retired ? (x.cycle / x.retired).toFixed(3) : '—');
       return RV.single.halted(hex8(x.pc), x.cycle);
@@ -107,6 +118,7 @@ function datapath(id, v, ctx, { title, infoTitle, tabs, memoryTab, format = null
       const R = RV.pipe.cpiRows;
       const s = m().stats;
       return [...(id === 'pipe' ? [[R.stalls, s.loadUse], [R.redirects, s.redirects], [R.mispredicts, s.mispredicts]] : []),
+        ...(id === 'rv32i' ? [[R.stalls, s.loadUse], [R.redirects, s.redirects]] : []), // it has no predictor, so no mispredictions to count
         ...labRows(m().memsys?.platform)]; // the Chapter 11 laboratory measurement (NPU-2)
     },
     dataAccess: () => {
@@ -122,33 +134,54 @@ function datapath(id, v, ctx, { title, infoTitle, tabs, memoryTab, format = null
     ...(v.stepInstruction ? { unit: { label: RV.multi.stepInstr, step: () => stopOf(v.stepInstruction()), back: () => v.backInstruction() } } : {}),
     exportModel: () => exportModel(v, m().memsys, ctx),
     waveform: { defaults: WAVE_DEFAULTS[id], ...(format ? { format } : {}) },
-    revision: () => `${JSON.stringify(v.options ?? null)}|${v.jalr ?? ''}|${v.early ?? ''}|${program?.subset ?? ''}`,
+    revision: () => `${JSON.stringify(v.options ?? null)}|${v.jalr ?? ''}|${v.early ?? ''}|${program?.subset ?? ''}${v.usingDesign ? `|design${v.rs?.pref === 'design-m' ? '-m' : ''}${v.working ? `#${v.designRev}` : ''}` : ''}`, // the generated design is another source of the same cycles (multicycle and pipelined views: the one with M too)
     ...(v.applyOptions ? { options: { get: () => v.options, apply: (o) => v.applyOptions(o) } } : {}),
   };
 }
 
 export function single(v, ctx) {
   const S = RV.single;
-  return datapath('single', v, ctx, { title: S.panel, infoTitle: S.info, memoryTab: S.tabMemory,
+  const x = datapath('single', v, ctx, { title: S.panel, infoTitle: S.info, memoryTab: S.tabMemory,
     tabs: [[S.tabCycle, v.cycleBox], [S.tabControl, v.controlBox], [S.tabTiming, v.timingBox]] });
+  // DS-2 (contract v16): the design workspace hands the view its working design; only where the view offers the generated design
+  return v.designOn ? { ...x, useDesign: (working, opts) => v.useDesign(working, opts) } : x;
 }
+
+/**
+ * DS-3 (contract v16 draft): the multicycle and pipelined views run a design too. `useDesign` hands them the working design; `designEntry` names
+ * the Descriptor.designs entry their "Run from" follows (the design workspace follows it); `assembleIsa` the instruction set the assembler accepts
+ * for the design that runs (the design with M widens it), null while the teaching model runs.
+ */
+const withDesigns = (x, v) => (v.rs ? { ...x, useDesign: (working, opts) => v.rs.useDesign(working, opts), designEntry: () => v.rs.entryId(), assembleIsa: () => v.rs.isa() } : x);
 
 export function multi(v, ctx, stateCode) {
   const M = RV.multi;
   const names = Object.fromEntries(Object.entries(stateCode).map(([n, c]) => [c, n]));
-  return datapath('multi', v, ctx, { title: M.panel, infoTitle: M.info, memoryTab: STRINGS.memory,
+  return withDesigns(datapath('multi', v, ctx, { title: M.panel, infoTitle: M.info, memoryTab: STRINGS.memory,
     tabs: [[M.tabFsm, v.fsmBox], [M.tabCycle, v.cycleBox], [M.tabRegisters, v.regsBox], [M.tabStrip, v.stripBox], [M.tabTiming, v.timingBox]],
-    format: (name, val) => (name === 'state' || name === 'next' ? names[val] ?? String(val) : null) });
+    format: (name, val) => (name === 'state' || name === 'next' ? names[val] ?? String(val) : null) }), v);
 }
 
 export function pipe(v, ctx) {
   const P = RV.pipe;
-  return datapath('pipe', v, ctx, { title: P.panel, infoTitle: P.info, memoryTab: RV.single.tabMemory,
+  return withDesigns(datapath('pipe', v, ctx, { title: P.panel, infoTitle: P.info, memoryTab: RV.single.tabMemory,
     tabs: [[P.tabDiagram, v.diagramBox], [P.tabHazards, v.hazardsBox], [P.tabSummary, v.summaryBox], [P.tabRegisters, v.registersBox],
-      [P.tabPredictor, v.predictorBox], [P.tabCpi, v.cpiBox], [P.tabSignals, v.signalsBox]] });
+      [P.tabPredictor, v.predictorBox], [P.tabCpi, v.cpiBox], [P.tabSignals, v.signalsBox]] }), v);
 }
 
-const NPU_WAVE_DEFAULTS = ['pc', 'instr', 'MemWrite', 'npu.sel_acc', 'npu.d_addr', 'npu.busy', 'npu.w_load', 'npu.run', 'npu.step'];
+/**
+ * DS-3b step 5b: the application's own RV32IM processor (ui/rv32im-view.js). It runs a design only, so `useDesign`, `designEntry` and `assembleIsa` are the
+ * run source's, as for the multicycle and pipelined views; it has no settings of the teaching model, so the view's options are not offered.
+ */
+export function rv32i(v, ctx) {
+  const P = { ...RV.pipe, ...RV.rv32i };
+  const { options: _options, ...x } = datapath('rv32i', v, ctx, { title: P.panel, infoTitle: P.info, memoryTab: RV.single.tabMemory,
+    tabs: [[P.tabDiagram, v.diagramBox], [P.tabHazards, v.hazardsBox], [P.tabSummary, v.summaryBox], [P.tabRegisters, v.registersBox],
+      [P.tabCpi, v.cpiBox], [P.tabSignals, v.signalsBox]] });
+  return withDesigns(x, v);
+}
+
+const NPU_WAVE_DEFAULTS =['pc', 'instr', 'MemWrite', 'npu.sel_acc', 'npu.d_addr', 'npu.busy', 'npu.w_load', 'npu.run', 'npu.step'];
 const GPU_WAVE_DEFAULTS = ['pc', 'instr', 'MemWrite', 'gpu.sel', 'gpu.d_addr', 'gpu.busy', 'gpu.warp', 'gpu.pc', 'gpu.mask'];
 
 /**

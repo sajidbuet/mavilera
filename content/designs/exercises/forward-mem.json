@@ -1,0 +1,36 @@
+{
+ "_copyright": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: content (Apache-2.0). A design exercise written for MAVILERA (spec WS-F-156), not taken from the textbook; produced by tools/make-design-exercise.mjs.",
+ "format": "risc-vista-exercise",
+ "version": 1,
+ "arch": "riscv",
+ "title": "Forward the result from MEM",
+ "task": "This is the pipelined processor of the standard design with its forwarding taken out: the Forwarding table has no rows, so an instruction in EX always uses the register value read in ID, even when the instruction just ahead of it has not written that register yet. The load-use stall is out as well. Add the forwarding from MEM by editing the table, without changing anything else. Press Check design: it runs two short programs on your design and on the instruction-level simulator, and reports the first instruction where they differ. The programs read a result in the very next instruction or three or more instructions later, and never a loaded value, so they ask for this row and no other.\n\nThings to find out: what the hit flags mem_hit and wb_hit mean for the instruction in EX; which fwd_sel value gives the result of the instruction in MEM; and which input of the row may be x for this case.",
+ "lang": "asm",
+ "design": {
+  "base": "riscv-pipe",
+  "tables": {
+   "forwarding": [],
+   "hazard": [
+    {
+     "flush_ex": "1",
+     "flush_id": "1",
+     "load_use": "0",
+     "redirect": "1",
+     "stall_id": "0",
+     "stall_if": "0",
+     "used_by": "taken branch or jump resolved in EX: bubbles into IF/ID and ID/EX"
+    }
+   ]
+  }
+ },
+ "checks": [
+  {
+   "name": "A result used by the next instruction",
+   "source": "# every instruction reads the result of the one just before it; the stores come much later\n        addi x10, x0, 0x200\n        addi x1, x0, 5\n        addi x2, x1, 7            # 12\n        add  x3, x2, x2           # both operands: 24\n        addi x4, x3, -4           # 20\n        slli x5, x4, 2            # 80\n        xori x6, x5, 0x55\n        sw   x2, 0(x10)\n        sw   x3, 4(x10)\n        sw   x4, 8(x10)\n        sw   x5, 12(x10)\n        sw   x6, 16(x10)\nhalt:   jal  x0, halt\n"
+  },
+  {
+   "name": "A result used as store data, an address and a branch operand",
+   "source": "# the value stored, the register that holds the address and a register compared by a branch are each the result just before\n        addi x10, x0, 0x200\n        addi x0, x0, 0\n        addi x0, x0, 0\n        addi x1, x0, 77\n        sw   x1, 0(x10)           # store data: the result just before\n        addi x2, x10, 8\n        sw   x1, 0(x2)            # address: the result just before\n        addi x3, x0, 3\n        addi x0, x0, 0\n        addi x4, x0, 3\n        beq  x3, x4, same         # x4 is the result just before\n        addi x5, x0, 99           # skipped when the branch is taken\nsame:   sw   x5, 8(x10)\nhalt:   jal  x0, halt\n"
+  }
+ ]
+}

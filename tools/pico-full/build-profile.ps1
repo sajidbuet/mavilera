@@ -11,10 +11,11 @@ $pb = Join-Path $B 'profile'
 cmake -G Ninja -S "$PF\profile" -B $pb "-DCMAKE_TOOLCHAIN_FILE=$PF\cmake\pico_riscv_wasmclang.cmake" `
   -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPICO_CLIB=picolibc "-DPICO_SDK_PATH=$env:PICO_SDK_PATH"
 if ($LASTEXITCODE) { throw 'profile configure failed' }
-# The SDK writes the board header into generated headers by absolute host path; the WASI clang sees C:\ as "/".
+# The SDK writes the board header into generated headers by absolute host path; the WASI clang sees C:\ as "/" and another
+# drive X: as "/@x" (ccd/ccd-client.mjs, CCD_DRIVES).
 Get-ChildItem (Join-Path $pb 'generated') -Recurse -Include *.h -File | ForEach-Object {
   $t = [IO.File]::ReadAllText($_.FullName)
-  $n = $t -replace '(?<=["<])[Cc]:/', '/'
+  $n = [regex]::Replace($t, '(?<=["<])([A-Za-z]):/', { param($m) $d = $m.Groups[1].Value.ToLower(); if ($d -eq 'c') { '/' } else { "/@$d/" } })
   if ($n -ne $t) { [IO.File]::WriteAllText($_.FullName, $n); "rewrote $($_.Name)" }
 }
 cmake --build $pb

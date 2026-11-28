@@ -25,8 +25,8 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.24283477
     description: Version 1.7.0-beta.2 (beta)
-version: 1.7.0-beta.2
-date-released: 2026-11-16
+version: 1.7.0
+date-released: 2026-11-28
 license: Apache-2.0
 repository-code: "https://github.com/sajidbuet/mavilera"
 url: "https://sajidlab.org/mavilera/"

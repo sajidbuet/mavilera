@@ -7,6 +7,8 @@
 # from it at the clk_sys chosen in the toolbar, releases IO_BANK0, PADS_BANK0 and UART0 from
 # reset, sets the baud rate and gives GPIO 0 to the UART. CLK_SYS_DIV, UART_IBRD and UART_FBRD
 # are symbols the assembler defines for that clock. MAVILERA C's start-up does the same for you.
+# On a board the bootrom leaves its own clock divisor and may leave blocks running: the start-up
+# therefore writes CLK_REF_DIV = 1 and puts each block into reset before releasing it.
 # Try: Assemble, then Run (F5): the text appears in the console. Step through puts and watch
 # the loop that waits while the FIFO is full (UARTFR bit 5, TXFF).
         .text
@@ -23,6 +25,8 @@ xosc:   lw      t1, 4(t0)               # STATUS
 ref:    lw      t1, 0x38(t0)            # CLK_REF_SELECTED
         andi    t1, t1, 4
         beqz    t1, ref
+        li      t1, 0x10000
+        sw      t1, 0x34(t0)            # CLK_REF_DIV: divide by 1 (on a board the bootrom leaves a larger divisor)
         li      t1, CLK_SYS_DIV
         sw      t1, 0x40(t0)            # CLK_SYS_DIV: clk_ref / divisor = the chosen clk_sys
         li      t1, 0x40
@@ -32,8 +36,10 @@ sys:    lw      t1, 0x44(t0)            # CLK_SYS_SELECTED
         beqz    t1, sys
         li      t1, 0x800
         sw      t1, 0x48(t0)            # CLK_PERI_CTRL: ENABLE; clk_peri from clk_sys
-        li      t0, 0x40023000          # RESETS + 0x3000: its clear alias
+        li      t0, 0x40022000          # RESETS + 0x2000: its set alias
         li      t1, 0x04000240          # bits 26 UART0, 9 PADS_BANK0, 6 IO_BANK0
+        sw      t1, 0(t0)               # into reset first: on a board the bootrom may have left them running
+        li      t0, 0x40023000          # RESETS + 0x3000: its clear alias
         sw      t1, 0(t0)               # out of reset
         li      t0, 0x40020000          # RESETS
 done:   lw      t2, 8(t0)               # RESET_DONE

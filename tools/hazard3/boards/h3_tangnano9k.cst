@@ -1,0 +1,22 @@
+// h3_tangnano9k.cst -- pins of h3_tangnano9k.v (HDL Design Studio DS-7 step 4), from DS-6's board profile of the Tang Nano 9K
+// (src/hdl/boards/tangnano9k.js on hdl/ds-6-hardware: Sipeed's example constraint files, read 2026-11-26).
+// Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0.
+// Rights class: code.
+IO_LOC "clk" 52;
+IO_PORT "clk" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "btn_s1" 4;
+IO_PORT "btn_s1" PULL_MODE=UP;
+IO_LOC "uart_tx" 17;
+IO_PORT "uart_tx" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "led[3]" 14;
+IO_LOC "led[4]" 15;
+IO_LOC "led[5]" 16;
+IO_PORT "led[0]" PULL_MODE=UP DRIVE=8;
+IO_PORT "led[1]" PULL_MODE=UP DRIVE=8;
+IO_PORT "led[2]" PULL_MODE=UP DRIVE=8;
+IO_PORT "led[3]" PULL_MODE=UP DRIVE=8;
+IO_PORT "led[4]" PULL_MODE=UP DRIVE=8;
+IO_PORT "led[5]" PULL_MODE=UP DRIVE=8;

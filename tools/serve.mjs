@@ -5,6 +5,10 @@
 // Also imported by the browser smoke tests (startServer, port 0: any free port).
 // PICO_FULL_SITE (a folder made by tools/pico-full/stage.mjs) is served under /pico-full/: the Pico Full compiler and SDK
 // pack (pico2 P1-F2), which are never in the repository.
+// YOSYS_WASM_SITE (a folder holding the own WebAssembly build of Yosys, tools/yosys-wasm/) is served under /yosys-wasm/
+// (HDL Design Studio DS-5, decision E1); never in the repository either.
+// HAZARD3_SITE (a folder made by tools/hazard3/stage.mjs) is served under /hazard3-rtl/: the Hazard3 pack (DS-7, decisions F3 and F11),
+// never in the repository.
 // --isolated (or startServer({isolated: true}); pico2 P1-M4, research D36 Q6): every response carries
 // Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp, so that the page is
 // crossOriginIsolated and the real-time run uses its SharedArrayBuffer ring, as on a site with the author's Cloudflare rule
@@ -43,13 +47,15 @@ const TYPES = {
 export const ISOLATION_HEADERS = Object.freeze({ 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' });
 
 /** Serve `root` on 127.0.0.1:`port`; resolves to {server, url} once listening. */
-export function startServer({ port = 8000, root = REPO, picoFull = process.env.PICO_FULL_SITE, isolated = false } = {}) {
+export function startServer({ port = 8000, root = REPO, picoFull = process.env.PICO_FULL_SITE, yosysWasm = process.env.YOSYS_WASM_SITE, hazard3 = process.env.HAZARD3_SITE, isolated = false } = {}) {
   const ROOT = resolve(root);
   const server = createServer(async (req, res) => {
     try {
       let urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
       let base = ROOT;
       if (picoFull && urlPath.startsWith('/pico-full/')) { base = resolve(picoFull); urlPath = urlPath.slice('/pico-full'.length); }
+      else if (yosysWasm && urlPath.startsWith('/yosys-wasm/')) { base = resolve(yosysWasm); urlPath = urlPath.slice('/yosys-wasm'.length); }
+      else if (hazard3 && urlPath.startsWith('/hazard3-rtl/')) { base = resolve(hazard3); urlPath = urlPath.slice('/hazard3-rtl'.length); }
       let path = normalize(join(base, urlPath));
       if (path !== base && !path.startsWith(base + sep)) {
         res.writeHead(403).end('Forbidden');

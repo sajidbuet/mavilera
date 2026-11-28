@@ -171,6 +171,14 @@ export class Machine {
     this.powerOn();
     const bad = this.loadChunks(image.chunks);
     if (bad !== null) return bad;
+    // P1-H3 (ADR-0013 §7): a packaged binary's LOAD_MAP: the bootrom copies each stored region into the SRAM before the image starts
+    for (const e of image.loadMap ?? []) {
+      const from = e.storage >>> 0, to = e.runtime >>> 0, n = e.size;
+      const src = from >= XIP_BASE && from + n <= XIP_BASE + this.bus.flashSize ? this.bus.fbytes.subarray(from - XIP_BASE, from - XIP_BASE + n)
+        : from >= SRAM_BASE && from + n <= SRAM_BASE + SRAM_SIZE ? this.bus.bytes.slice(from - SRAM_BASE, from - SRAM_BASE + n) : null;
+      if (!src || to < SRAM_BASE || to + n > SRAM_BASE + SRAM_SIZE) return from;
+      this.bus.bytes.set(src, to - SRAM_BASE);
+    }
     const o = this.resets.r.off('RESET');
     this.resets.r.set(o, this.resets.r.get(o) & ~((1 << 7) | (1 << 10)));
     this.resets.updateHeld();

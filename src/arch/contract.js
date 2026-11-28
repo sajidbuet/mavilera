@@ -22,7 +22,11 @@
 // (pico2 P1-R4 and P1-F3, §30: ExtraLanguage.projectOptions and Project.options, capability hardware with Descriptor.hardware
 // and the shell's Load button, Panel.capability) approved by the author on 2026-11-15 (research D60); version 14 (pico2's Hardware
 // tab and the read-only SDK headers, §31: View.capability, ExtraLanguage.headersText and the loaded part's headers) approved by
-// the author on 2026-11-15 (research D62). A change raises
+// the author on 2026-11-15 (research D62); version 15 (DRAFT, opened 2026-11-19 for pico2's MicroPython language, §32:
+// ExtraLanguage.script with its runner and texts, capability scriptRun; design docs/architecture/pico2-micropython-language.md;
+// the author chose a language of the shell on 2026-11-19, the final text awaits approval); version 16 (DRAFT, opened 2026-11-20 for the Design
+// Studio's design workspace, DS-2, §33: Descriptor.designs, ViewInstance.useDesign; the field's shape approved by the author on 2026-11-20,
+// the text awaits approval; separate from pico2's draft v15). A change raises
 // CONTRACT_VERSION and is recorded in docs/architecture/arch-contract.md.
 //
 // Decisions of 2026-10-28 that the shell implements on this contract:
@@ -34,7 +38,7 @@
 // Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0.
 // Rights class: code.
 
-export const CONTRACT_VERSION = 14;
+export const CONTRACT_VERSION = 16;
 
 /**
  * The output an engine keeps (author, 2026-10-29): when its output passes twice this many characters, the oldest are
@@ -94,6 +98,7 @@ export const CAPABILITIES = Object.freeze([
   'audio', // v10: audio output through an AudioWorklet (needs Descriptor.audio, Engine.drainAudio)
   'projects', // v10 (draft, added 2026-11-08, pico2 P1-F1, research D31): several files per program, file explorer, tabs, IndexedDB store, zip, share links v2
   'hardware', // v13 (DRAFT, pico2 P1-F3, research D20 Q5, D58 Q10 A): the module can program a physical board (needs Descriptor.hardware)
+  'scriptRun', // v15 (DRAFT, pico2 P1-P1a, 2026-11-19): files of a script language (ExtraLanguage.script) run on a connected device
 ]);
 
 /** v10 (draft). The image files the shell can pass to Language.loadImage, by extension; the default of Language.imageKinds is the first two. */
@@ -122,8 +127,8 @@ export const VIEW_KINDS = Object.freeze(['isa', 'datapath', 'bus', 'compare']);
  *           URLs, relative to the application; v6: `docs`, the documentation the help dialog links to (none: no link),
  *           `logo`, the header lockup, a file of content/branding/mavilera/ (none: mavilera-logo.svg, RISC-V's)
  * @property {Exports} [exports]         v4: the architecture's export formats
- * @property {{parse: (raw: object) => object, run: (program: Program, exercise: object) => object[]}} [exercises]
- *           v4: exercise files (capability exercises)
+ * @property {{parse: (raw: object) => object, run: (program: Program, exercise: object) => object[], checkDesign?: (design: object, exercise: object) => Promise<DesignCheck>}} [exercises]
+ *           v4: exercise files (capability exercises); v16 draft (DS-2 step 5): `checkDesign`, the check of a design exercise (see DesignCheck)
  * @property {Panel[]} [panels]           v8: the architecture's own panels, as tabs of the shared memory pane
  * @property {Record<string, {label: string, load: () => Promise<VariantOverrides>, legacy?: boolean}>} [variants]  v9: the profile variants
  *           (GPU: the micro-ISA beside the RISC-V SIMT core); a profile names its variant in `Profile.variant`, profiles
@@ -147,10 +152,86 @@ export const VIEW_KINDS = Object.freeze(['isa', 'datapath', 'bus', 'compare']);
  * @property {Edition[]} [editions]       v10 draft (pico2 P1-L1, research D34): the module's editions (pico2: Lite and
  *           Full), the first the default; resolved when the page starts (withEdition), changed by reloading the page
  * @property {string | null} [activeEdition]  v10 draft: set by withEdition on the merged descriptor (null: no editions)
+ * @property {Designs} [designs]          v16 (DRAFT, Design Studio DS-2, §33): the design files the architecture's views can run
  * @property {{load: () => Promise<{create: (ctx: HardwareContext) => HardwareInstance}>}} [hardware]  v13 (capability
  *           hardware; pico2 P1-F3): programming a physical board. The shell loads it when the page starts where the capability is
  *           on, creates one instance, and shows a Load button after Build and Run whose click calls `instance.load()` at once
  *           (a browser's device chooser needs the click's user activation, which lasts about 5 s)
+ */
+
+/**
+ * v16 (DRAFT, Design Studio DS-2, docs/architecture/arch-contract.md §33). The designs of an architecture that a student may
+ * open, edit, save and share: a generated-hardware design (src/hdl/) that one of the views runs. Nothing of it loads with the
+ * page: `load` runs when the student opens the design workspace, a design file or a link that carries a design.
+ *
+ * @typedef {object} Designs
+ * @property {string} fileKind   the `format` family of a design file ('mavilera-design': `format` is this or this + '/' + a form
+ *           number); a file of it is saved as `<name>.design.json` and opened in the entry whose view is open, else the first
+ * @property {DesignFile[]} files   at least one
+ *
+ * @typedef {object} DesignFile
+ * @property {string} id      stable: a share link names the base design by it; ID syntax, unique among the files
+ * @property {string} view    the id of the datapath view (of this descriptor) that runs the design and offers the workspace
+ * @property {string} profile the profile of that view's programs (the view's own `profile`)
+ * @property {string} title   a dotted key into Descriptor.strings that resolves to the design's title (a string)
+ * @property {string} [exercises]   DS-2 step 5: the path (relative to the application, in content/) of an index of design exercises for this design,
+ *           in the shape of the `content.exercises` index (`{groups, exercises: [{id, file, group, title, lang}]}`); the exercise dialog lists
+ *           them with the practice exercises, and one opens with the design it names in the design workspace
+ * @property {() => Promise<DesignKit>} load
+ *
+ * @typedef {object} DesignCheck   the result of `exercises.checkDesign(design, exercise)`: what the shell shows for "Check design"
+ * @property {boolean} checkable  false: the design has an error and does not run (`reason` says why; nothing was compared)
+ * @property {boolean} ok         every check program agrees (and there is at least one)
+ * @property {string} what        in words, what was compared with what (the shell shows it with every result, and it claims nothing more)
+ * @property {{what: string, expected: string, actual: string}} columns  the headings of the rows of a difference
+ * @property {string} [reason]
+ * @property {number} compared    retired instructions compared and found equal, in all
+ * @property {{name: string, pass: boolean, summary: string, rows: {what: string, expected: string, actual: string}[], compared: number}[]} programs
+ *           `summary`: one sentence, about the program (agreement, or the first difference); `rows`: the difference, simulator against design
+ *
+ * @typedef {object} DesignKit   what `DesignFile.load()` resolves to: the architecture's side of the shell's design workspace
+ * @property {(design: object) => string} name   the design's name (a file name stem is made from it)
+ * @property {() => Promise<object>} shipped     the book's design, in the current form (a fresh copy, not shared with the kit)
+ * @property {(json: object) => object} migrate  any form the architecture knows, in the current form; throws Error(message) for
+ *           another format or a file that cannot be migrated
+ * @property {(design: object) => {severity: 'error' | 'warning', code: string, message: string, component?: string, net?: string,
+ *           table?: string, row?: number, column?: number, field?: string, pending?: boolean}[]} validate  an `error` makes the design
+ *           unusable; DS-5 step 3: an error with `pending: true` (RTL not compiled yet) does not stop a file from being opened
+ * @property {(design: object) => string} serialise  the file text (sorted keys, one trailing newline)
+ * @property {(design: object, base: object) => {tables: object, isa?: string[]} | null} overlay  what a link carries: the tables that
+ *           differ from `base`, and the instruction set when it differs; null when `design` differs from `base` in anything else (a
+ *           link cannot carry it)
+ * @property {(base: object, overlay: {tables?: object, isa?: string[]}) => object} rebuild  the design a link's overlay makes on `base`;
+ *           throws Error(message) for an overlay that does not fit (a table the base does not have, by own name: `constructor` is not one)
+ * @property {(design: object) => EditableTable[]} [tables]  DS-2 step 4 (optional; the shell shows no table editor without `tables`
+ *           and `edit`): the tables a student edits as grids, in the order shown
+ * @property {(design: object, op: DesignEdit) => object} [edit]  DS-2 step 4: a new design with the change made; `design` is never
+ *           changed; throws Error(message) for a change that does not fit (shown to the student as it is)
+ * @property {() => string[]} [isaChoices]  DS-2 step 4: the mnemonics a design may declare as its instruction set (sorted)
+ * @property {(design: object) => {files: {name: string, text: string}[], top: string,
+ *           modules: {name: string, file: string, components: string[], top?: true}[]}} [rtl]  DS-5 step 1 (optional; the shell shows
+ *           no RTL tab without it): the SystemVerilog generated from the design (`emitSystemVerilog` of src/hdl/emit-sv.js), read-only;
+ *           throws Error(message) for a design it cannot be generated from (shown to the student as the reason)
+ *
+ * @typedef {object} EditableTable
+ * @property {string} id           the table's key: a validation problem's `table` is this
+ * @property {string} title
+ * @property {string} [note]
+ * @property {'rows' | 'columns'} orientation  what an item is: a row (fields run across) or a column (fields run down)
+ * @property {{key: string, label: string, kind: 'bits' | 'text' | 'number', width?: number, allowX?: boolean, note?: string}[]} fields
+ *           `bits`: a string of 0, 1 (and x where `allowX`) that is exactly `width` long; `number`: a whole number below 2^width
+ *           (written in decimal, 0x or 0b); `text`: one line
+ * @property {{key?: string, label?: string, cells: Object<string, string>}[]} items  `label` names the item (the shell shows its index
+ *           and the label); `cells`: every field's value as text. A problem's `row` (rows) or `column` (columns) is the index here
+ * @property {boolean} canAdd
+ * @property {boolean} canRemove
+ * @property {boolean} canMove
+ * @property {string[]} [locked]  DS-5 step 3: the table is shown but not edited, because only these components read it and they run
+ *           their own RTL (the shell says so)
+ *
+ * @typedef {{type: 'set', table: string, item: number, field: string, value: string} | {type: 'add', table: string, at?: number}
+ *   | {type: 'remove', table: string, item: number} | {type: 'move', table: string, item: number, to: number}
+ *   | {type: 'isa', isa: string[]}} DesignEdit
  */
 
 /**
@@ -397,6 +478,21 @@ export async function withVariant(d, variant) {
  *           the project includes from outside it, from `headers(files, options) => Promise<{name, path: string | null, kind?,
  *           text?}[] | null>` of the language's loaded part (null: not available yet, e.g. the compiler not loaded; the shell
  *           never downloads for it); this is that list's wording. A header opens in a read-only viewer
+ * @property {true} [script]  v15 draft (pico2 P1-P1a, 2026-11-19; design pico2-micropython-language.md): a script language. Its files
+ *           are project files that are not assembled, compiled or simulated: they run on a connected device. `load()` resolves to a
+ *           Runner {run(file: {name, text}) => Promise<{state: 'done' | 'failed' | 'interrupted' | 'error', stdout: string,
+ *           stderr: string, error?: {code: string, message: string}}>, interrupt() => Promise<void>, save(file) => Promise<{state:
+ *           'saved' | 'failed' | 'error', bytes?: number, error?: {code, message}}>, status() => {ready: boolean, busy: boolean},
+ *           onStatus(fn: () => void) => () => void, onOutput?(fn: (line: string) => void) => () => void}; the optional
+ *           onOutput (2026-11-23, the author's instruction) gives each output line while a run runs, and that run's result then
+ *           carries `streamed: true` (its stdout still whole, for the shell not to show twice). Needs capabilities projects and scriptRun, an `extension` and `scriptText`;
+ *           no image, options, projectOptions, headersText or saveAs; never the module's first extra language (that one is the C family)
+ * @property {{run: string, runTitle: string, interrupt: string, interruptTitle: string, save: string, saveTitle: string, offline: string,
+ *             busy: string, noProgram: string}} [scriptText]  v15 draft, script languages: the toolbar's wording (Run on board,
+ *           Interrupt, Copy to board), the reason shown while no device is connected or a run is in progress, and the notice the
+ *           simulator views show for a script entry
+ * @property {string} [scriptView]  v15 draft, script languages: the id of the module's own view of the device (it needs no such notice);
+ *           every other view shows `scriptText.noProgram` as a bar while a script file is in the editor
  */
 
 /**
@@ -455,6 +551,8 @@ export async function withVariant(d, variant) {
  * @property {{id: string, label: string}[]} [subsets]  v2: instruction subsets of the profile; the first is the
  *           default (RISC-V: the whole Chapter 6 subset)
  * @property {string} [variant]           v9: the id of its variant (Descriptor.variants); absent: the descriptor's own
+ * @property {boolean} [menu]             v16 draft (DS-3b step 5b): false: the profile is a view's (a `View.profile` names it), not one the profile menu
+ *           offers; the shell leaves it out of the menu and of the profiles a share link may name. Absent or true: offered.
  *
  * v2: `engine.profiles` lists every profile the profile menu offers; the first is the default.
  */
@@ -565,6 +663,9 @@ export async function withVariant(d, variant) {
  * @property {{key: string, defaults: Record<string, string>, values: Record<string, string[]>}} [settings]  v5: the view's
  *           settings as links, settings files and storage carry them without loading the view (`key`: their name in a link)
  * @property {(entry: object) => Promise<string | null>} [openNote]  v5: a warning when an example or template opens in the view
+ * @property {string} [defaultSource]         v16 (draft, DS-3 step 5): the program the editor starts from in this view, in place of `Language.defaultSource`,
+ *           for a view whose profile does not accept that program (RISC-V: the multicycle and pipelined views have no system calls). The shell shows
+ *           it while the editor still holds the default program of the view it came from, never a program the user has changed
  * @property {{drawing?: number, editor?: number}} [layout]  v10 (draft, added 2026-11-07 for pico2): a datapath view's default
  *           pane sizes, as fractions: `drawing` of the middle column's height for the drawing (shell default 0.64), `editor`
  *           of the width for the editor (default 0.22); the user's own resizing, which the shell keeps, still wins
@@ -585,7 +686,9 @@ export async function withVariant(d, variant) {
  *           a shell panel or one of the view's tabs
  * @property {() => void} [refresh]           v2
  * @property {(cycle: number) => void} [goToCycle]  v2
- * @property {(name: 'stepUnit'|'backUnit') => void} [command]  v4: the view's own buttons run the shell's command
+ * @property {(name: 'stepUnit'|'backUnit'|'designEntry'|'designApplied') => void | Promise<boolean | void>} [command]  v4: the view's own buttons run the
+ *           shell's command; v16 draft (DS-3): `designEntry` (the view's choice of design changed: the design workspace follows it and hands the view its
+ *           working design; resolves to true when it did) and `designApplied` (the view runs another design: the program is assembled again for its instruction set)
  * @property {() => object} [memConfig]       v4: the memory setting, for a view that builds its own models
  * @property {(name: string, data: string | Uint8Array, type?: string) => void} [download]  v4
  * @property {() => Engine | null} [engine]   v11 (draft): the page's engine (for a view with `engine: 'page'`)
@@ -634,6 +737,18 @@ export async function withVariant(d, variant) {
  * @property {{get: () => object, apply: (o: object) => void}} [options]  v2: the view's settings in share links
  * @property {(input: object) => void} [input]  v8: as Engine.input, for the view's model; without it a panel's
  *           inputs are disabled in the view
+ * @property {() => string} [designEntry]  v16 (DRAFT, DS-3): the id of the `Descriptor.designs` file the view follows now, when the view's files are
+ *           several (RISC-V's multicycle and pipelined views: the book's processor, or its extension with M, by "Run from"). The shell keeps the
+ *           design workspace on that file and hands `useDesign` its working design; the view calls `ViewContext.command('designEntry')` when its
+ *           choice changes, and `command('designApplied')` after it applied a source
+ * @property {() => string[] | null} [assembleIsa]  v16 (DRAFT, DS-3): the instruction set (mnemonics) of the design the view runs now, which the shell's
+ *           assembler accepts in place of the profile's (`Language.assemble` option `isa`); null while the view runs its own model
+ * @property {(working: {design: object, edited: boolean, name: string, id: string} | null, opts?: {run?: boolean}) => void | Promise<void>} [useDesign]
+ *           v16 (DRAFT): the shell's design workspace is open (`working`: the design to run, whether it differs from the book's, its
+ *           name) or closed (null: the book's design). Only for the view named by a `Descriptor.designs` file; the view labels its run
+ *           source with `edited` (WS-U-048). `opts.run` is true when the design came from a design file or a link (never for the
+ *           workspace's toggle or an edit): the view then selects the source that runs the design as if the student had chosen it,
+ *           where the settings allow. Calls may follow one another quickly (one per edit): a view must not apply a stale design
  * @property {(state: object) => void} [live]  v11 (draft): a page view gets each live state (Engine.live) of a real-time run,
  *           at most once per animation frame; a state the page did not draw has its `pins.busy` added into the next one
  *
@@ -743,7 +858,26 @@ export function validateDescriptor(d) {
       need(x.image === true && ['head', 'title', 'notLoaded', 'missing', 'none'].every((k) => typeof h?.[k] === 'string')
         && h.kinds && typeof h.kinds === 'object' && isFn(h.viewer) && isFn(h.from), `extra language ${x.id}: headersText (image languages; head, title, kinds, notLoaded, missing, none, viewer, from)`);
     }
+    // v15 draft (pico2 P1-P1a, 2026-11-19): a script language runs on a device
+    if (x.script !== undefined) {
+      const t = x.scriptText;
+      need(x.script === true, `extra language ${x.id}: script is true or absent`);
+      need(typeof x.extension === 'string' && /^\.[a-z0-9]{1,8}$/.test(x.extension) && x.extension !== L.extension
+        && !(L.extraLanguages ?? []).some((y) => y !== x && y.extension === x.extension), `extra language ${x.id}: a script language has its own lower-case extension`);
+      need(d.capabilities?.projects !== undefined && d.capabilities?.scriptRun !== undefined && L.extraLanguages.indexOf(x) > 0,
+        `extra language ${x.id}: a script language needs capabilities projects and scriptRun, and is not the first extra language`);
+      need(x.image === undefined && x.options === undefined && x.projectOptions === undefined && x.headersText === undefined && x.saveAs === undefined,
+        `extra language ${x.id}: a script language has no image, options, projectOptions, headersText or saveAs`);
+      need(['run', 'runTitle', 'interrupt', 'interruptTitle', 'save', 'saveTitle', 'offline', 'busy', 'noProgram'].every((k) => typeof t?.[k] === 'string' && t[k]),
+        `extra language ${x.id}: scriptText (run, runTitle, interrupt, interruptTitle, save, saveTitle, offline, busy, noProgram)`);
+      need(x.scriptView === undefined || (typeof x.scriptView === 'string' && (d.views ?? []).some((v) => v.id === x.scriptView)),
+        `extra language ${x.id}: scriptView names one of the module's views`);
+    } else {
+      need(x.scriptText === undefined && x.scriptView === undefined, `extra language ${x.id}: scriptText and scriptView belong to a script language`);
+    }
   }
+  // v15 draft: capability scriptRun on (not merely off with a reason) needs a script language to run
+  if (d.capabilities?.scriptRun === true) need((L.extraLanguages ?? []).some((x) => x.script === true), 'capability scriptRun true needs a script language');
 
   const R = d.registers ?? {};
   const ids = new Set();
@@ -774,6 +908,7 @@ export function validateDescriptor(d) {
   need(isFn(d.engine?.create), 'engine.create');
   for (const k of EXPORT_HOOKS) if (d.exports?.[k] !== undefined) need(isFn(d.exports[k]), `exports.${k} is a function`);
   if (d.exercises) need(isFn(d.exercises.parse) && isFn(d.exercises.run), 'exercises.parse and exercises.run');
+  if (d.exercises?.checkDesign !== undefined) need(isFn(d.exercises.checkDesign) && d.designs !== undefined, 'exercises.checkDesign: a function, for an architecture with designs'); // v16 (DRAFT)
   if (d.panels !== undefined) { // v8
     need(Array.isArray(d.panels), 'panels: a list');
     const pids = new Set();
@@ -861,6 +996,7 @@ export function validateDescriptor(d) {
     profiles.add(p.id);
     if (p.variant !== undefined) need(Object.hasOwn(d.variants ?? {}, p.variant), `profile ${p.id}: variant ${p.variant} is not in variants`);
     if (p.memory !== undefined) need(['sparse', 'harvard', 'unified'].includes(p.memory), `profile ${p.id}: memory ${p.memory}`);
+    if (p.menu !== undefined) need(typeof p.menu === 'boolean', `profile ${p.id}: menu ${p.menu}`); // v16 draft
     for (const s of p.subsets ?? []) need(typeof s.id === 'string' && typeof s.label === 'string', `profile ${p.id}: subset`);
   }
   const V = d.views ?? [];
@@ -894,6 +1030,24 @@ export function validateDescriptor(d) {
       for (const [k, def] of Object.entries(s.defaults ?? {})) need(s.values?.[k]?.includes(def), `view ${v.id}: setting ${k}: default among values`);
     }
     if (v.openNote !== undefined) need(isFn(v.openNote), `view ${v.id}: openNote is a function`);
+    if (v.defaultSource !== undefined) need(typeof v.defaultSource === 'string' && v.defaultSource.length > 0, `view ${v.id}: defaultSource is a non-empty string`);
+  }
+  if (d.designs !== undefined) { // v16 (DRAFT): the design files
+    const D = d.designs;
+    need(D && typeof D.fileKind === 'string' && /^[a-z][a-z0-9-]*$/.test(D.fileKind), 'designs.fileKind: a lower-case word');
+    need(Array.isArray(D?.files) && D.files.length > 0, 'designs.files: a non-empty list');
+    const dids = new Set();
+    for (const f of Array.isArray(D?.files) ? D.files : []) {
+      need(ID.test(f?.id ?? '') && !dids.has(f?.id), `designs.files: id ${f?.id}`);
+      dids.add(f?.id);
+      const v = V.find((x) => x.id === f?.view);
+      need(v?.kind === 'datapath' || v?.kind === 'bus', `designs.files ${f?.id}: view ${f?.view} is not a datapath or bus view of the descriptor`); // DS-4: SAP-1's bus view runs a design too
+      need(profiles.has(f?.profile) && (v?.profile === undefined || v.profile === f.profile), `designs.files ${f?.id}: profile ${f?.profile} is not a profile of its view`);
+      const title = typeof f?.title === 'string' ? f.title.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), d.strings) : undefined;
+      need(typeof title === 'string' && title !== '', `designs.files ${f?.id}: title ${JSON.stringify(f?.title)} is not a key of strings`);
+      need(isFn(f?.load), `designs.files ${f?.id}: load()`);
+      if (f?.exercises !== undefined) need(typeof f.exercises === 'string' && /^content\/[\w./-]+\.json$/.test(f.exercises) && !f.exercises.includes('..'), `designs.files ${f?.id}: exercises ${JSON.stringify(f.exercises)} is not a path of a JSON file in content/`);
+    }
   }
   return bad;
 }

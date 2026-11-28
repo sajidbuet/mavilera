@@ -28,7 +28,7 @@
   "EXEC_I": [
    { "rtn": "alu_q ← {alu_sym}", "val": "alu_q ← {alu_val} = {alu_y}" }
   ],
-  "ALUWB": [
+  "EXECWB": [
    { "rtn": "R[rd] ← alu_q", "val": "R[{rd}] ← {alu_q}" }
   ],
   "BRANCH": [

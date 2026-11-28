@@ -9,6 +9,7 @@
 // Rights class: code.
 
 import { parseElf } from '../core/elf.js';
+import { parseLoadMap } from '../firmware/loadmap.js';
 
 export const UF2_FAMILY = Object.freeze({ RP2350_RISCV: 0xe48bff5a, ABSOLUTE: 0xe48bff57, RP2350_ARM_S: 0xe48bff59, RP2040: 0xe48bff56 });
 export class ImageError extends Error {}
@@ -47,20 +48,23 @@ export function elfChunks(bytes) {
  * The ENTRY_POINT of the first IMAGE_DEF-shaped block in `read(offset)` (a word reader) over `window` bytes, or null.
  * Returns {block, entry: {pc, sp} | null, items}.
  */
-export function findImageDef(read, window) {
+export function findImageDef(read, window, base = 0) {
   for (let o = 0; o + 8 <= window; o += 4) {
     if (read(o) !== 0xffffded3) continue;
-    let p = o + 4; const items = []; let entry = null;
+    let p = o + 4; const items = []; let entry = null, loadMapAt = -1;
     for (let guard = 0; guard < 64; guard++) {
       const w = read(p), type = w & 0xff;
       if (type === 0xff) break;
       const words = type & 0x80 ? (w >>> 8) & 0xffff : (w >>> 8) & 0xff;
       if (!words) break;
       items.push(type);
+      if (type === 0x06) loadMapAt = p;
       if (type === 0x44) entry = { pc: read(p + 4) >>> 0, sp: read(p + 8) >>> 0 };
       p += words * 4;
     }
-    return { block: o, entry, items };
+    // P1-H3: the LOAD_MAP entries (storage, runtime, size in bytes) of a packaged binary, or null (firmware/loadmap.js)
+    const lm = loadMapAt >= 0 ? parseLoadMap((a) => read(a - base) >>> 0, base + loadMapAt) : null;
+    return { block: o, entry, items, loadMap: lm ? lm.entries : null };
   }
   return null;
 }
@@ -79,6 +83,6 @@ export function readImage(bytes) {
   const lowest = Math.min(...chunks.map((c) => c.address));
   const word = (a) => { for (const c of chunks) { const o = a - c.address; if (o >= 0 && o + 4 <= c.bytes.length) return (c.bytes[o] | (c.bytes[o + 1] << 8) | (c.bytes[o + 2] << 16) | (c.bytes[o + 3] << 24)) >>> 0; } return 0xffffffff; };
   const inFlash = lowest >= 0x10000000 && lowest < 0x20000000;
-  const def = findImageDef((o) => word(lowest + o), inFlash ? 4096 : Math.max(...chunks.map((c) => c.address + c.bytes.length)) - lowest);
-  return { kind, family, chunks, imageDef: def, entry: def?.entry ?? { pc: lowest, sp: 0x20082000 }, symbols, lowest };
+  const def = findImageDef((o) => word(lowest + o), inFlash ? 4096 : Math.max(...chunks.map((c) => c.address + c.bytes.length)) - lowest, lowest);
+  return { kind, family, chunks, loadMap: def?.loadMap ?? null, imageDef: def, entry: def?.entry ?? { pc: lowest, sp: 0x20082000 }, symbols, lowest };
 }

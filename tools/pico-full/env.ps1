@@ -3,6 +3,7 @@
 #                   Must be outside OneDrive (research CLAUDE.md, D24). The layout is that of experiment E-CC-WASM-1, so
 #                   PICO_FULL_WORK=<the E-CC-WASM-1 work folder> reuses its builds.
 #   PICO_SDK_PATH   the pinned pico-sdk checkout (pins.json picoSdk.commit).
+#   MSYS2_UCRT64_BIN  MSYS2's ucrt64\bin when MSYS2 is not at C:\msys64 (default C:\msys64\ucrt64\bin).
 # Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0.
 $ErrorActionPreference = 'Stop'
 $PF = $PSScriptRoot
@@ -11,7 +12,7 @@ if ($W -match '\\OneDrive\\') { throw "PICO_FULL_WORK must be outside OneDrive: 
 $env:PICO_FULL_WORK = $W
 $PINS = Get-Content (Join-Path $PF 'pins.json') -Raw | ConvertFrom-Json
 $WASI_SDK = Join-Path $W "tools\$($PINS.wasiSdk.folder)"
-$MSYS = 'C:\msys64\ucrt64\bin'
+$MSYS = if ($env:MSYS2_UCRT64_BIN) { $env:MSYS2_UCRT64_BIN } else { 'C:\msys64\ucrt64\bin' }   # MSYS2 elsewhere (e.g. D:\msys64\ucrt64\bin, office PC 2026-11-23)
 $LLVM_SRC = Join-Path $W 'src\llvm-project'
 $PICOLIBC_SRC = Join-Path $W 'src\picolibc'
 $B = Join-Path $W 'build'

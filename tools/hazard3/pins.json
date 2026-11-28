@@ -1,0 +1,165 @@
+{
+  "_comment": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: code. Pinned Hazard3 sources (HDL Design Studio DS-7 step 0, roadmap section 9.9). The files are Hazard3's (Copyright Luke Wren, Apache-2.0); only their names and hashes are recorded here.",
+  "repository": "https://github.com/Wren6991/Hazard3",
+  "tag": "v1.1.1",
+  "commit": "8af992930f71a69b0e06c38734c1094f41a05ca0",
+  "licence": "Apache-2.0",
+  "note": "branch stable = tag v1.1.1 on 2026-11-26 (git ls-remote); the commit spike S4 used (roadmap section 4.1)",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "hdl/hazard3.f",
+      "bytes": 604,
+      "sha256": "fb11b82287d4ff58dd2a1d4529b6b2be715f05850594ec7b122c82bab44c8e86"
+    },
+    {
+      "path": "hdl/hazard3_core.v",
+      "bytes": 55122,
+      "sha256": "6bd75985884c9cca0153c94a19e5c5540dc36900c9d4b8200a761641cb544864"
+    },
+    {
+      "path": "hdl/hazard3_cpu_1port.v",
+      "bytes": 11011,
+      "sha256": "31697f3730326f4e679fc64887ae0034a10fb620129463d584bfbf23252c34f5"
+    },
+    {
+      "path": "hdl/hazard3_cpu_2port.v",
+      "bytes": 10875,
+      "sha256": "a3074ca551a99b60291f351c019f7eb4f75880b7d3eaebede2d4a6b873c140d1"
+    },
+    {
+      "path": "hdl/arith/hazard3_alu.v",
+      "bytes": 9002,
+      "sha256": "41ce9cc63b0e70841656b62b4179103d29cc4e91d5507e80e7d69b4d43e6177f"
+    },
+    {
+      "path": "hdl/arith/hazard3_branchcmp.v",
+      "bytes": 1436,
+      "sha256": "8bd4a431d0d1d4fabb4ab7c7b7a85c05698477e083412abb0d45e2f36bf2411b"
+    },
+    {
+      "path": "hdl/arith/hazard3_mul_fast.v",
+      "bytes": 4164,
+      "sha256": "3ee0eca1db78071d08d4bedaf5b25d6bd193bc761d3a5a0afd70515ccea5a9bb"
+    },
+    {
+      "path": "hdl/arith/hazard3_muldiv_seq.v",
+      "bytes": 9387,
+      "sha256": "5e9cd9f939aede0fc1e767436df603b18fddebd57cbcee2831b0d5bf74e380d6"
+    },
+    {
+      "path": "hdl/arith/hazard3_onehot_encode.v",
+      "bytes": 812,
+      "sha256": "be599236007909aa47da934129af2ce0cc27fd195f2f4dbbb0eb3a2e31c752d6"
+    },
+    {
+      "path": "hdl/arith/hazard3_onehot_priority.v",
+      "bytes": 911,
+      "sha256": "355d6516cb8da6b4da69d227a0d609121fb0dfc6d04582c00d7b4286108f1084"
+    },
+    {
+      "path": "hdl/arith/hazard3_onehot_priority_dynamic.v",
+      "bytes": 2515,
+      "sha256": "52bb7595980d83540a9d3f72bc24ed7a564ba3fa7b01715b2add94636afd80b5"
+    },
+    {
+      "path": "hdl/arith/hazard3_priority_encode.v",
+      "bytes": 964,
+      "sha256": "40e97539f9b74111d5169d80417e1f286d3f088fb668513fdc7e03ae09a30fc7"
+    },
+    {
+      "path": "hdl/arith/hazard3_shift_barrel.v",
+      "bytes": 1914,
+      "sha256": "60e9275389fe4f9e5df333bd7d3744a7161a9023ccacef106122e0e2e8f65a14"
+    },
+    {
+      "path": "hdl/hazard3_csr.v",
+      "bytes": 56601,
+      "sha256": "7d415cbe92c6c034f162cf78e370cf4449f00eb36fde6e7220e5e0db010284a2"
+    },
+    {
+      "path": "hdl/hazard3_decode.v",
+      "bytes": 33615,
+      "sha256": "76c7c6f842824aabe6c1ddac2a046092c3cda2505e19c261953b438ba0491ca8"
+    },
+    {
+      "path": "hdl/hazard3_frontend.v",
+      "bytes": 35561,
+      "sha256": "a1c63b595743c20ab6165bdfcc2eee985ad2e3f069d7aee8a244a47d4e55c524"
+    },
+    {
+      "path": "hdl/hazard3_instr_decompress.v",
+      "bytes": 16500,
+      "sha256": "6b9e35d93e72f7caf9c4d73eceb331f0c7a4ec672f0e1325c629e440eca21319"
+    },
+    {
+      "path": "hdl/hazard3_irq_ctrl.v",
+      "bytes": 10459,
+      "sha256": "bab40d33b371faafa518e2c43d2b92dd07f813d353234cd999d4d80324db6bc4"
+    },
+    {
+      "path": "hdl/hazard3_pmp.v",
+      "bytes": 12220,
+      "sha256": "5ecd50932873f25c8d5c192bbb04da475508701188649e50a1511a9d3c191ec3"
+    },
+    {
+      "path": "hdl/hazard3_power_ctrl.v",
+      "bytes": 5776,
+      "sha256": "4bacfc8cb45d0e82058b7c035a65dc7d0b833e4bae1e2f0764db89501f66b744"
+    },
+    {
+      "path": "hdl/hazard3_regfile_1w2r.v",
+      "bytes": 2179,
+      "sha256": "b34eb529ce5d486a9b8e8b91a6da448200d2838375dc0f07ae33ace38809c038"
+    },
+    {
+      "path": "hdl/hazard3_triggers.v",
+      "bytes": 17867,
+      "sha256": "cc034af5a55e12f0015be33a64337f8723c8b899af9afeda65e85411194d3174"
+    },
+    {
+      "path": "hdl/hazard3_config.vh",
+      "bytes": 11504,
+      "sha256": "97fe2ce66d7575c0e298946a046a2a38417dccbbbff438689fde08253c0ec593"
+    },
+    {
+      "path": "hdl/hazard3_config_inst.vh",
+      "bytes": 2416,
+      "sha256": "2a828e076587b4358b4ffd9b6741a01fb4ffd4729b0708e5b523e3b66146b3d4"
+    },
+    {
+      "path": "hdl/hazard3_csr_addr.vh",
+      "bytes": 9735,
+      "sha256": "2a534cd55887da990657538bed7d4ca4d25390fc69fd5a167c21dfac4ea72153"
+    },
+    {
+      "path": "hdl/hazard3_ops.vh",
+      "bytes": 4149,
+      "sha256": "d08330fcecc9c4a3bc398206f87a9dccafa4340253811f7163a384133263222f"
+    },
+    {
+      "path": "hdl/hazard3_rvfi_monitor.vh",
+      "bytes": 13366,
+      "sha256": "534b15100b0eccfc9f7631b396a3fb9f72ea34cf9c855125ea73f02ae063b7b8"
+    },
+    {
+      "path": "hdl/hazard3_rvfi_standalone_defs.vh",
+      "bytes": 3240,
+      "sha256": "50d9f08dfde4122db164d24fb6404ffe439c693d606af232dca6b66a8b781340"
+    },
+    {
+      "path": "hdl/hazard3_width_const.vh",
+      "bytes": 813,
+      "sha256": "f5e473a0fa29b880736b395b5f5b3985ff435a80dddeeb4c07976996f57b73a4"
+    },
+    {
+      "path": "hdl/rv_opcodes.vh",
+      "bytes": 14673,
+      "sha256": "9274adcd08b245fa5c8db615c6e1d7188d408973ca0374478702a58d076ce1ae"
+    }
+  ]
+}

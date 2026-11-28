@@ -51,11 +51,11 @@ test('WS-F-072: the drawing and the signal dictionary name the same signals', ()
     assert.ok(SIGNAL_INFO[c.signal]?.kind === 'control', `control stub ${c.signal}`);
     drawn.add(c.signal);
   }
-  // Fields that leave the instruction bus by name (op, funct3, funct7b5 to the control unit;
+  // Fields that leave the instruction bus by name (op, funct3, instr30 to the control unit;
   // rs1, rs2, rd to the register file) are drawn as labels on the bus.
   const labels = GEOM.labels.map((l) => l.text).join(' ');
-  for (const s of ['op', 'funct3', 'funct7b5', 'zero', 'lt', 'ltu']) assert.match(labels, new RegExp(`\\b${s}\\b`), s);
-  for (const s of ['op', 'funct3', 'funct7b5']) drawn.add(s);
+  for (const s of ['op', 'funct3', 'instr30', 'zero', 'lt', 'ltu']) assert.match(labels, new RegExp(`\\b${s}\\b`), s);
+  for (const s of ['op', 'funct3', 'instr30']) drawn.add(s);
   // Control signals inside the control unit (FIG-0009, not this drawing).
   const internal = new Set(['Branch', 'Jump', 'ALUOp', 'BranchTaken']);
   const missing = SINGLE_SIGNALS.filter((s) => !drawn.has(s.name) && !internal.has(s.name)).map((s) => s.name);

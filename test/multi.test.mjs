@@ -136,10 +136,10 @@ test('controller: state outputs of the chapter table, don\'t-cares 0, next state
   assert.equal(next('DECODE', null), 'FETCH');
   assert.equal(next('ADDR', 'lw'), 'MEMRD');
   assert.equal(next('ADDR', 'sw'), 'MEMWR');
-  assert.equal(next('JAL', 'jal'), 'ALUWB');
+  assert.equal(next('JAL', 'jal'), 'EXECWB');
   assert.equal(next('JAL', 'jalr'), 'FETCH');
   assert.equal(next('JALR', 'jalr'), 'JAL');
-  for (const s of ['LOADWB', 'MEMWR', 'ALUWB', 'BRANCH']) assert.equal(next(s, 'R'), 'FETCH');
+  for (const s of ['LOADWB', 'MEMWR', 'EXECWB', 'BRANCH']) assert.equal(next(s, 'R'), 'FETCH');
   // every table column's step list follows the next-state rule
   const cls = { 'R-type': 'R', 'I-type ALU': 'I-ALU', lw: 'lw', sw: 'sw', branch: 'branch', jal: 'jal', jalr: 'jalr', lui: 'lui', auipc: 'auipc' };
   for (const row of T7.cycles) {

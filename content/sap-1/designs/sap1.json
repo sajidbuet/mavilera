@@ -1,0 +1,1039 @@
+{
+  "_copyright": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: content (Apache-2.0). SAP-1 as a design of library components, written for the application by tools/make-design-sap1.mjs; its behaviour is the SAP-1 bus model's (src/arch/sap-1/bus-model.js), its arrangement the application's own (C4).",
+  "format": "mavilera-design/2",
+  "hardware": {
+    "clock": "clk",
+    "components": [
+      {
+        "connect": {
+          "conflict": "conflict",
+          "d0": "pc_bus",
+          "d1": "A",
+          "d2": "ram_out",
+          "d3": "alu_y",
+          "d4": "ir_bus",
+          "e0": "Ep",
+          "e1": "Ea",
+          "e2": "CE",
+          "e3": "Eu",
+          "e4": "Ei",
+          "y": "bus"
+        },
+        "id": "w_bus",
+        "params": {
+          "inputs": 5,
+          "width": 8
+        },
+        "type": "bus"
+      },
+      {
+        "connect": {
+          "in": "bus",
+          "out": "bus_lo"
+        },
+        "id": "bus_lo",
+        "params": {
+          "inWidth": 8,
+          "lsb": 0,
+          "width": 4
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "d": "pc_next",
+          "en": "Cp",
+          "q": "PC"
+        },
+        "id": "pc",
+        "params": {
+          "enable": true,
+          "resetValue": 0,
+          "width": 4
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "y": "one4"
+        },
+        "id": "one4",
+        "params": {
+          "value": 1,
+          "width": 4
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "a": "PC",
+          "b": "one4",
+          "y": "pc_next"
+        },
+        "id": "pc_inc",
+        "params": {
+          "width": 4
+        },
+        "type": "adder"
+      },
+      {
+        "connect": {
+          "in": "PC",
+          "out": "pc_bus"
+        },
+        "id": "pc_w",
+        "params": {
+          "inWidth": 4,
+          "outWidth": 8
+        },
+        "type": "extend"
+      },
+      {
+        "connect": {
+          "d": "bus_lo",
+          "en": "Lm",
+          "q": "MAR"
+        },
+        "id": "mar",
+        "params": {
+          "enable": true,
+          "resetValue": 0,
+          "width": 4
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "addr": "MAR",
+          "rdata": "ram_out"
+        },
+        "id": "ram",
+        "params": {
+          "addrWidth": 4,
+          "width": 8,
+          "wordAddressed": true,
+          "words": 16
+        },
+        "type": "instruction_memory"
+      },
+      {
+        "connect": {
+          "d": "bus",
+          "en": "Li",
+          "q": "IR"
+        },
+        "id": "ir",
+        "params": {
+          "enable": true,
+          "resetValue": 0,
+          "width": 8
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "in": "IR",
+          "out": "op"
+        },
+        "id": "ir_op",
+        "params": {
+          "inWidth": 8,
+          "lsb": 4,
+          "width": 4
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in": "IR",
+          "out": "ir_lo"
+        },
+        "id": "ir_addr",
+        "params": {
+          "inWidth": 8,
+          "lsb": 0,
+          "width": 4
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in": "ir_lo",
+          "out": "ir_bus"
+        },
+        "id": "ir_w",
+        "params": {
+          "inWidth": 4,
+          "outWidth": 8
+        },
+        "type": "extend"
+      },
+      {
+        "connect": {
+          "d": "bus",
+          "en": "La",
+          "q": "A"
+        },
+        "id": "a",
+        "params": {
+          "enable": true,
+          "resetValue": 0,
+          "width": 8
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "d": "bus",
+          "en": "Lb",
+          "q": "B"
+        },
+        "id": "b",
+        "params": {
+          "enable": true,
+          "resetValue": 0,
+          "width": 8
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "d": "bus",
+          "en": "Lo",
+          "q": "OUT"
+        },
+        "id": "out",
+        "params": {
+          "enable": true,
+          "resetValue": 0,
+          "width": 8
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "a": "A",
+          "b": "B",
+          "ctrl": "Su",
+          "lt": "alu_lt",
+          "ltu": "alu_ltu",
+          "y": "alu_y",
+          "zero": "alu_zero"
+        },
+        "id": "alu",
+        "params": {
+          "ctrlWidth": 1,
+          "table": "alu_ops",
+          "width": 8
+        },
+        "type": "alu"
+      },
+      {
+        "connect": {
+          "d": "T_next",
+          "en": "run",
+          "q": "T"
+        },
+        "id": "ring",
+        "params": {
+          "enable": true,
+          "resetValue": 1,
+          "width": 6
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "in": "T",
+          "out": "T_hi"
+        },
+        "id": "ring_hi",
+        "params": {
+          "inWidth": 6,
+          "lsb": 5,
+          "width": 1
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in": "T",
+          "out": "T_lo"
+        },
+        "id": "ring_lo",
+        "params": {
+          "inWidth": 6,
+          "lsb": 0,
+          "width": 5
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in0": "T_hi",
+          "in1": "T_lo",
+          "out": "T_next"
+        },
+        "id": "ring_next",
+        "params": {
+          "widths": [
+            1,
+            5
+          ]
+        },
+        "type": "concat"
+      },
+      {
+        "connect": {
+          "in0": "HLT",
+          "y": "run"
+        },
+        "id": "run_g",
+        "params": {
+          "inputs": 1,
+          "op": "not"
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "CE": "CE",
+          "Cp": "Cp",
+          "Ea": "Ea",
+          "Ei": "Ei",
+          "Ep": "Ep",
+          "Eu": "Eu",
+          "HLT": "HLT",
+          "La": "La",
+          "Lb": "Lb",
+          "Li": "Li",
+          "Lm": "Lm",
+          "Lo": "Lo",
+          "Su": "Su",
+          "T": "T",
+          "known": "known",
+          "op": "op"
+        },
+        "id": "control",
+        "params": {
+          "form": "pattern-rows",
+          "inputs": [
+            {
+              "name": "T",
+              "width": 6
+            },
+            {
+              "name": "op",
+              "width": 4
+            }
+          ],
+          "outputs": [
+            {
+              "name": "Cp",
+              "width": 1
+            },
+            {
+              "name": "Ep",
+              "width": 1
+            },
+            {
+              "name": "Lm",
+              "width": 1
+            },
+            {
+              "name": "CE",
+              "width": 1
+            },
+            {
+              "name": "Li",
+              "width": 1
+            },
+            {
+              "name": "Ei",
+              "width": 1
+            },
+            {
+              "name": "La",
+              "width": 1
+            },
+            {
+              "name": "Ea",
+              "width": 1
+            },
+            {
+              "name": "Su",
+              "width": 1
+            },
+            {
+              "name": "Eu",
+              "width": 1
+            },
+            {
+              "name": "Lb",
+              "width": 1
+            },
+            {
+              "name": "Lo",
+              "width": 1
+            },
+            {
+              "name": "HLT",
+              "width": 1
+            },
+            {
+              "name": "known",
+              "width": 1
+            }
+          ],
+          "table": "control"
+        },
+        "type": "table_decoder"
+      },
+      {
+        "connect": {
+          "in": "T",
+          "out": "T4"
+        },
+        "id": "t4",
+        "params": {
+          "inWidth": 6,
+          "lsb": 3,
+          "width": 1
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in0": "known",
+          "y": "nknown"
+        },
+        "id": "unknown",
+        "params": {
+          "inputs": 1,
+          "op": "not"
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "T4",
+          "in1": "nknown",
+          "y": "error"
+        },
+        "id": "bad",
+        "params": {
+          "inputs": 2,
+          "op": "and"
+        },
+        "type": "gate"
+      }
+    ],
+    "isa": [
+      "ADD",
+      "HLT",
+      "LDA",
+      "OUT",
+      "SUB"
+    ],
+    "name": "sap1",
+    "nets": [
+      {
+        "input": true,
+        "name": "clk",
+        "width": 1
+      },
+      {
+        "input": true,
+        "name": "reset",
+        "width": 1
+      },
+      {
+        "name": "bus",
+        "width": 8
+      },
+      {
+        "name": "conflict",
+        "width": 1
+      },
+      {
+        "name": "bus_lo",
+        "width": 4
+      },
+      {
+        "name": "PC",
+        "width": 4
+      },
+      {
+        "name": "pc_next",
+        "width": 4
+      },
+      {
+        "name": "one4",
+        "width": 4
+      },
+      {
+        "name": "pc_bus",
+        "width": 8
+      },
+      {
+        "name": "MAR",
+        "width": 4
+      },
+      {
+        "name": "ram_out",
+        "width": 8
+      },
+      {
+        "name": "IR",
+        "width": 8
+      },
+      {
+        "name": "op",
+        "width": 4
+      },
+      {
+        "name": "ir_lo",
+        "width": 4
+      },
+      {
+        "name": "ir_bus",
+        "width": 8
+      },
+      {
+        "name": "A",
+        "width": 8
+      },
+      {
+        "name": "B",
+        "width": 8
+      },
+      {
+        "name": "OUT",
+        "width": 8
+      },
+      {
+        "name": "alu_y",
+        "width": 8
+      },
+      {
+        "name": "alu_zero",
+        "width": 1
+      },
+      {
+        "name": "alu_lt",
+        "width": 1
+      },
+      {
+        "name": "alu_ltu",
+        "width": 1
+      },
+      {
+        "name": "T",
+        "width": 6
+      },
+      {
+        "name": "T_next",
+        "width": 6
+      },
+      {
+        "name": "T_hi",
+        "width": 1
+      },
+      {
+        "name": "T_lo",
+        "width": 5
+      },
+      {
+        "name": "run",
+        "width": 1
+      },
+      {
+        "name": "T4",
+        "width": 1
+      },
+      {
+        "name": "nknown",
+        "width": 1
+      },
+      {
+        "name": "error",
+        "width": 1
+      },
+      {
+        "name": "Cp",
+        "width": 1
+      },
+      {
+        "name": "Ep",
+        "width": 1
+      },
+      {
+        "name": "Lm",
+        "width": 1
+      },
+      {
+        "name": "CE",
+        "width": 1
+      },
+      {
+        "name": "Li",
+        "width": 1
+      },
+      {
+        "name": "Ei",
+        "width": 1
+      },
+      {
+        "name": "La",
+        "width": 1
+      },
+      {
+        "name": "Ea",
+        "width": 1
+      },
+      {
+        "name": "Su",
+        "width": 1
+      },
+      {
+        "name": "Eu",
+        "width": 1
+      },
+      {
+        "name": "Lb",
+        "width": 1
+      },
+      {
+        "name": "Lo",
+        "width": 1
+      },
+      {
+        "name": "HLT",
+        "width": 1
+      },
+      {
+        "name": "known",
+        "width": 1
+      }
+    ],
+    "reset": "reset",
+    "tables": {
+      "alu_ops": [
+        {
+          "ALUCtrl": "0",
+          "op": "add"
+        },
+        {
+          "ALUCtrl": "1",
+          "op": "sub"
+        }
+      ],
+      "control": [
+        {
+          "CE": "0",
+          "Cp": "0",
+          "Ea": "0",
+          "Ei": "0",
+          "Ep": "1",
+          "Eu": "0",
+          "HLT": "0",
+          "La": "0",
+          "Lb": "0",
+          "Li": "0",
+          "Lm": "1",
+          "Lo": "0",
+          "Su": "0",
+          "T": "000001",
+          "known": "0",
+          "op": "xxxx",
+          "used_by": "fetch T1: address state"
+        },
+        {
+          "CE": "0",
+          "Cp": "1",
+          "Ea": "0",
+          "Ei": "0",
+          "Ep": "0",
+          "Eu": "0",
+          "HLT": "0",
+          "La": "0",
+          "Lb": "0",
+          "Li": "0",
+          "Lm": "0",
+          "Lo": "0",
+          "Su": "0",
+          "T": "000010",
+          "known": "0",
+          "op": "xxxx",
+          "used_by": "fetch T2: increment state"
+        },
+        {
+          "CE": "1",
+          "Cp": "0",
+          "Ea": "0",
+          "Ei": "0",
+          "Ep": "0",
+          "Eu": "0",
+          "HLT": "0",
+          "La": "0",
+          "Lb": "0",
+          "Li": "1",
+          "Lm": "0",
+          "Lo": "0",
+          "Su": "0",
+          "T": "000100",
+          "known": "0",
+          "op": "xxxx",
+          "used_by": "fetch T3: memory state"
+        },
+        {
+          "CE": "0",
+          "Cp": "0",
+          "Ea": "0",
+          "Ei": "1",
+          "Ep": "0",
+          "Eu": "0",
+          "HLT": "0",
+          "La": "0",
+          "Lb": "0",
+          "Li": "0",
+          "Lm": "1",
+          "Lo": "0",
+          "Su": "0",
+          "T": "001000",
+          "known": "1",
+          "op": "0000",
+          "used_by": "LDA T4"
+        },
+        {
+          "CE": "1",
+          "Cp": "0",
+          "Ea": "0",
+          "Ei": "0",
+          "Ep": "0",
+          "Eu": "0",
+          "HLT": "0",
+          "La": "1",
+          "Lb": "0",
+          "Li": "0",
+          "Lm": "0",
+          "Lo": "0",
+          "Su": "0",
+          "T": "010000",
+          "known": "0",
+          "op": "0000",
+          "used_by": "LDA T5"
+        },
+        {
+          "CE": "0",
+          "Cp": "0",
+          "Ea": "0",
+          "Ei": "1",
+          "Ep": "0",
+          "Eu": "0",
+          "HLT": "0",
+          "La": "0",
+          "Lb": "0",
+          "Li": "0",
+          "Lm": "1",
+          "Lo": "0",
+          "Su": "0",
+          "T": "001000",
+          "known": "1",
+          "op": "0001",
+          "used_by": "ADD T4"
+        },
+        {
+          "CE": "1",
+          "Cp": "0",
+          "Ea": "0",
+          "Ei": "0",
+          "Ep": "0",
+          "Eu": "0",
+          "HLT": "0",
+          "La": "0",
+          "Lb": "1",
+          "Li": "0",
+          "Lm": "0",
+          "Lo": "0",
+          "Su": "0",
+          "T": "010000",
+          "known": "0",
+          "op": "0001",
+          "used_by": "ADD T5"
+        },
+        {
+          "CE": "0",
+          "Cp": "0",
+          "Ea": "0",
+          "Ei": "0",
+          "Ep": "0",
+          "Eu": "1",
+          "HLT": "0",
+          "La": "1",
+          "Lb": "0",
+          "Li": "0",
+          "Lm": "0",
+          "Lo": "0",
+          "Su": "0",
+          "T": "100000",
+          "known": "0",
+          "op": "0001",
+          "used_by": "ADD T6"
+        },
+        {
+          "CE": "0",
+          "Cp": "0",
+          "Ea": "0",
+          "Ei": "1",
+          "Ep": "0",
+          "Eu": "0",
+          "HLT": "0",
+          "La": "0",
+          "Lb": "0",
+          "Li": "0",
+          "Lm": "1",
+          "Lo": "0",
+          "Su": "0",
+          "T": "001000",
+          "known": "1",
+          "op": "0010",
+          "used_by": "SUB T4"
+        },
+        {
+          "CE": "1",
+          "Cp": "0",
+          "Ea": "0",
+          "Ei": "0",
+          "Ep": "0",
+          "Eu": "0",
+          "HLT": "0",
+          "La": "0",
+          "Lb": "1",
+          "Li": "0",
+          "Lm": "0",
+          "Lo": "0",
+          "Su": "0",
+          "T": "010000",
+          "known": "0",
+          "op": "0010",
+          "used_by": "SUB T5"
+        },
+        {
+          "CE": "0",
+          "Cp": "0",
+          "Ea": "0",
+          "Ei": "0",
+          "Ep": "0",
+          "Eu": "1",
+          "HLT": "0",
+          "La": "1",
+          "Lb": "0",
+          "Li": "0",
+          "Lm": "0",
+          "Lo": "0",
+          "Su": "1",
+          "T": "100000",
+          "known": "0",
+          "op": "0010",
+          "used_by": "SUB T6"
+        },
+        {
+          "CE": "0",
+          "Cp": "0",
+          "Ea": "1",
+          "Ei": "0",
+          "Ep": "0",
+          "Eu": "0",
+          "HLT": "0",
+          "La": "0",
+          "Lb": "0",
+          "Li": "0",
+          "Lm": "0",
+          "Lo": "1",
+          "Su": "0",
+          "T": "001000",
+          "known": "1",
+          "op": "1110",
+          "used_by": "OUT T4"
+        },
+        {
+          "CE": "0",
+          "Cp": "0",
+          "Ea": "0",
+          "Ei": "0",
+          "Ep": "0",
+          "Eu": "0",
+          "HLT": "1",
+          "La": "0",
+          "Lb": "0",
+          "Li": "0",
+          "Lm": "0",
+          "Lo": "0",
+          "Su": "0",
+          "T": "001000",
+          "known": "1",
+          "op": "1111",
+          "used_by": "HLT T4: stop the clock"
+        }
+      ]
+    }
+  },
+  "kind": "SAP-1 from library components: a one-hot ring counter of six timing states, the control matrix as one editable table, the W bus as AND-OR logic with a conflict flag",
+  "layout": {
+    "placed": {
+      "a": {
+        "at": [
+          5.2,
+          -2.8
+        ]
+      },
+      "alu": {
+        "at": [
+          9.4,
+          -2.8
+        ]
+      },
+      "b": {
+        "at": [
+          6.2,
+          -5.4
+        ]
+      },
+      "bad": {
+        "at": [
+          0,
+          -7
+        ]
+      },
+      "bus_lo": {
+        "at": [
+          6,
+          4.4
+        ]
+      },
+      "control": {
+        "at": [
+          -3,
+          -1
+        ]
+      },
+      "ir": {
+        "at": [
+          15,
+          4.4
+        ]
+      },
+      "ir_addr": {
+        "at": [
+          15,
+          2
+        ]
+      },
+      "ir_op": {
+        "at": [
+          18,
+          4.4
+        ]
+      },
+      "ir_w": {
+        "at": [
+          12.2,
+          1.8
+        ]
+      },
+      "mar": {
+        "at": [
+          8.8,
+          4.4
+        ]
+      },
+      "one4": {
+        "at": [
+          0.6,
+          5.8
+        ]
+      },
+      "out": {
+        "at": [
+          13.6,
+          -2.8
+        ]
+      },
+      "pc": {
+        "at": [
+          3,
+          3.4
+        ]
+      },
+      "pc_inc": {
+        "at": [
+          3,
+          5.8
+        ]
+      },
+      "pc_w": {
+        "at": [
+          6,
+          1.8
+        ]
+      },
+      "ram": {
+        "at": [
+          11.8,
+          4.4
+        ]
+      },
+      "ring": {
+        "at": [
+          -6.5,
+          4
+        ]
+      },
+      "ring_hi": {
+        "at": [
+          -9.6,
+          6.6
+        ]
+      },
+      "ring_lo": {
+        "at": [
+          -9.6,
+          5.2
+        ]
+      },
+      "ring_next": {
+        "at": [
+          -6.5,
+          6.6
+        ]
+      },
+      "run_g": {
+        "at": [
+          -9.6,
+          2.6
+        ]
+      },
+      "t4": {
+        "at": [
+          -6.5,
+          -6
+        ]
+      },
+      "unknown": {
+        "at": [
+          -3,
+          -6.4
+        ]
+      },
+      "w_bus": {
+        "at": [
+          8.6,
+          0
+        ]
+      }
+    }
+  },
+  "name": "SAP-1",
+  "profile": "sap1"
+}

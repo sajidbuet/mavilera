@@ -178,7 +178,8 @@ const TEST_INPUTS = { 'adc-knob': [{ kind: 'adc', channel: 0, volts: 1.65 }], 'i
   'ntc-thermometer': [{ kind: 'env', key: 'temp', value: 40 }] };
 
 // Pico Full's samples in Pico SDK C (2026-11-15) are built by the SDK compiler: test/pico2-sdk-samples.test.mjs
-index.templates = index.templates.filter((t) => t.lang !== 'sdk-c');
+// and its samples in MicroPython (P1-P1a) run on a board, not in the simulator: test/pico2-mpy-samples.test.mjs
+index.templates = index.templates.filter((t) => t.lang !== 'sdk-c' && t.lang !== 'micropython');
 
 test('pico2 templates: the sixteen of the approved lists (D34 Q8, D39 Q10) and of P1-M6 (design Q8), in views and languages of Pico Lite', () => {
   assert.equal(index.templates.length, 35); // and Twinkle, Twinkle (the author's request, 2026-11-10); P1-M7's five (design Q6); P1-M8's three (design Q7); P1-M9's two (research D45 Q3); P1-B2's eight circuits (research D54 Q6 A)

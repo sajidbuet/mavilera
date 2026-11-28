@@ -55,7 +55,7 @@ test('the chooser comes first (the click\'s activation), filtered to 2E8A:000F; 
   let w = world({ granted: false });
   assert.equal((await w.s.load()).ok, true);
   assert.deepEqual(w.calls, ['chooser', 'build', 'confirm']);
-  assert.deepEqual(w.mu.requests[0], [{ vendorId: 0x2e8a, productId: 0x000f }]);
+  assert.deepEqual(w.mu.requests[0], [{ vendorId: 0x2e8a, productId: 0x000f }, { vendorId: 0x2e8a, productId: 0x0009 }], 'Load lists running boards too (P1-H2)');
   w = world({ granted: false, choose: () => null });
   const r = await w.s.load();
   assert.equal(r.error.code, 'denied');
@@ -164,7 +164,7 @@ test('serial: opens 8N1 at 115200 with DTR on, never at 1200; receives lines (mu
   const lines = [];
   const m = new SerialMonitor({ serial: ms, onLine: (l) => lines.push(l) });
   const p = await m.choose({ pico: true });
-  assert.deepEqual(ms.requests[0], { filters: [{ usbVendorId: 0x2e8a, usbProductId: 0x0009 }] });
+  assert.deepEqual(ms.requests[0], { filters: [{ usbVendorId: 0x2e8a, usbProductId: 0x0009 }, { usbVendorId: 0x2e8a, usbProductId: 0x0005 }] });
   await assert.rejects(m.open(p, 1200), (e) => e.code === 'not-permitted');
   assert.equal(port.opened, null, '1200 bit/s never reaches the port');
   await m.open(p);

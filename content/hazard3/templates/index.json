@@ -1,0 +1,11 @@
+{
+  "_copyright": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: content (Apache-2.0). Hazard3 templates written for the application (HDL Design Studio DS-7 step 2); what each one does is checked by test/hazard3-module.test.mjs.",
+  "groups": {
+    "isa": "Programs"
+  },
+  "templates": [
+    { "id": "hello", "file": "hello.s", "group": "isa", "view": "isa", "lang": "asm", "title": "Print a line and exit with a code" },
+    { "id": "sum", "file": "sum.s", "group": "isa", "view": "isa", "lang": "asm", "title": "Add the words of an array; the sum is the exit code" },
+    { "id": "access-fault", "file": "access-fault.s", "group": "isa", "view": "isa", "lang": "asm", "title": "A load outside the memory map: a trap no handler takes" }
+  ]
+}

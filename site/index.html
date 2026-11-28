@@ -65,6 +65,15 @@
     .lab-go { margin-left: auto; color: var(--primary); font-weight: 600; }
     .coming { margin: 16px 0 0; color: var(--text-2); font-size: 15px; }
 
+    /* what is new and what is planned (P1-R4, 2026-11-25): two columns, the registry's `news` and `roadmap` */
+    .news { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 760px) { .news { grid-template-columns: 1fr; } }
+    .news-col { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+    .news-col h3 { margin: 0 0 8px; }
+    .news-col ul { margin: 0; padding-left: 20px; }
+    .news-col li { margin: 0 0 8px; }
+    .news-note { margin: 12px 0 0; color: var(--text-2); font-size: 14px; }
+
     /* learning paths by topic (author, 2026-11-05) */
     .paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     @media (max-width: 760px) { .paths { grid-template-columns: 1fr; } }
@@ -92,6 +101,7 @@
       <a class="brand" href="./" aria-label="MAVILERA home"><img src="brand/mavilera-wordmark.svg" alt="" width="1590" height="192"></a>
       <nav aria-label="Site">
         <a href="#laboratories">Laboratories</a>
+        <a href="#news">What is new</a>
         <a href="#learn">Learn</a>
         <a href="docs/">Documentation</a>
         <a href="download/">Download</a>
@@ -141,7 +151,8 @@
       </script>
       <p class="lead">MAVILERA is an open-source educational platform for exploring microprocessor architecture through
         interactive simulation, visualization, and instruction execution. It runs entirely in your browser: no account,
-        no installation, and no program or data is uploaded.</p>
+        no installation, and no program or data is uploaded. From a simulated Raspberry Pi Pico 2 your program can go onto a
+        real one, and the RISC-V processors can be changed as hardware designs.</p>
       <div class="actions">
         <a class="btn btn-primary" href="#laboratories">Choose a laboratory</a>
         <a class="btn btn-secondary" href="#learn">Start learning</a>
@@ -156,6 +167,24 @@
 {{LABS}}
         </div>
 {{COMING}}
+      </div>
+    </section>
+
+    <section id="news" aria-labelledby="h-news">
+      <div class="wrap">
+        <h2 id="h-news">What is new, and what comes next</h2>
+        <div class="news">
+          <article class="news-col"><h3>New in {{VERSION}}</h3>
+            <ul>
+{{NEWS}}
+            </ul></article>
+          <article class="news-col"><h3>Planned</h3>
+            <ul>
+{{ROADMAP}}
+            </ul>
+            <p class="news-note">Plans from the development roadmaps, without dates. The <a href="docs/">documentation</a> says what each
+              laboratory has been checked against.</p></article>
+        </div>
       </div>
     </section>
 

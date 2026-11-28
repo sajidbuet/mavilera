@@ -76,6 +76,17 @@ export const descriptor = {
   exercises: {
     parse: async (raw) => (await import('./exercise.js')).parseExercise(raw),
     run: async (program, exercise) => (await import('./exercise.js')).runExercise(program, exercise),
+    // v16 draft (DS-4 step 6): Check design compares the working design with the bus model, instruction by instruction
+    checkDesign: async (design, exercise) => (await import('./design-check.js')).checkDesign(design, exercise),
+  },
+  // v16 draft (DS-4 step 5): SAP-1 built from library components (content/sap-1/designs/sap1.json), run by the bus view (Run from) and edited in
+  // the design workspace (the control matrix as a table, the datapath editor); nothing of it loads until it is used
+  designs: {
+    fileKind: 'mavilera-design',
+    files: [
+      { id: 'sap1', view: 'bus', profile: 'sap1', title: 'design.title', exercises: 'content/sap-1/design-exercises/index.json',
+        load: async () => (await import('./design-kit.js')).createKit() },
+    ],
   },
   content: { templates: 'content/sap-1/templates/index.json', exercises: 'content/sap-1/exercises/index.json', logo: 'mavilera-logo-sap-1.svg', // v6
     help: 'content/sap-1/help/help.json', docs: 'content/sap-1/help/docs/index.html' },

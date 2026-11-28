@@ -5,7 +5,8 @@
 // Rights class: code.
 
 export const HW_CODES = Object.freeze(['unsupported', 'insecure', 'denied', 'not-found', 'busy', 'access', 'disconnected', 'invalid-firmware',
-  'not-bootable', 'not-permitted', 'wrong-chip', 'timeout', 'verify-failed', 'cancelled', 'failed']);
+  'not-bootable', 'not-permitted', 'wrong-chip', 'timeout', 'verify-failed', 'cancelled', 'failed',
+  'no-reset', 'restart-failed', 'needs-click', 'mpy-needs-click']); // P1-H2 (hw/reset.js): restarting a running board into BOOTSEL
 
 export class HardwareError extends Error {
   /** @param {string} code one of HW_CODES  @param {string} message  @param {object} [data] e.g. {sector} for verify-failed */

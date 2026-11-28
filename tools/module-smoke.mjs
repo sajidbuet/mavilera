@@ -7,7 +7,9 @@
 // worker (the page reloads with the network off, WS-N-012), and with --offline the single-file build opened from
 // the disk (WS-N-002). RISC-V's own, deeper checks are in tools/browser-smoke.mjs.
 //
-//   node tools/module-smoke.mjs --arch <id> [--browser chrome|edge] [--root dir --path sub/] [--offline file.html] [--out report.json]
+//   node tools/module-smoke.mjs --arch <id> [--tool <tool id>] [--browser chrome|edge] [--root dir --path sub/] [--offline file.html] [--out report.json]
+//   --tool: a tool inside the module (src/shell/platform-archs.js, e.g. `--arch pico2 --tool py`): its page, its
+//           views and its edition (development page only)
 //
 // Without --root the development page is tested with ?arch=<id>. Exit status 1 if any check fails. Development
 // only (axe-core is a dev dependency, THIRD_PARTY.md); nothing here is part of the site.
@@ -40,8 +42,10 @@ const { PLATFORM_ARCHS, toolViews } = await import(pathToFileURL(join(ROOT, 'src
 // v14 View.capability (pico2's Hardware tab, Full only): a fresh page opens the module's first edition, which shows only
 // the views whose capability it has on (as src/main.js filters them)
 const { withEdition } = await import(pathToFileURL(join(ROOT, 'src/arch/contract.js')).href);
-const FIRST = arch.editions ? withEdition(arch, null) : arch;
-const PAGE_VIEWS = toolViews(arch, PLATFORM_ARCHS.find((a) => a.id === ID && !a.module)).filter((v) => !v.capability || FIRST.capabilities?.[v.capability] === true);
+const TOOL = opt('--tool') ? PLATFORM_ARCHS.find((a) => a.id === opt('--tool') && a.module === ID) : null;
+if (opt('--tool') && !TOOL) throw new Error(`--tool: not a tool of ${ID}`);
+const FIRST = arch.editions ? withEdition(arch, TOOL?.edition ?? null) : arch;
+const PAGE_VIEWS = toolViews(arch, TOOL ?? PLATFORM_ARCHS.find((a) => a.id === ID && !a.module)).filter((v) => !v.capability || FIRST.capabilities?.[v.capability] === true);
 const { STRINGS } = await import(pathToFileURL(join(ROOT, 'src/ui/strings.js')).href);
 const TITLE = `${STRINGS.appName}: ${arch.strings.appFull}`;
 
@@ -96,6 +100,8 @@ async function checks(b, base) {
   });
 
   await check('assemble the default program, step three times, step back once (WS-F-090)', async () => {
+    // a tool that opens on a script file (pico2's MicroPython tool) has no simulated program to step: tools/pico2-mpy-smoke.mjs covers it
+    if (TOOL?.scriptStart) return 'not applicable: the tool opens on a script file, which runs on a device';
     const p = await fresh();
     await p.key('Enter', { keyCode: 13, modifiers: 2 });
     const seen = [await p.eval(pc)];
@@ -121,7 +127,8 @@ async function checks(b, base) {
       await p.waitFor(loaded(i));
       // the drawings the shell attached pan and zoom to (ViewInstance.diagrams), as shown
       const d = await p.eval(`[...document.querySelectorAll('svg.pz-svg')].filter((s) => s.getBoundingClientRect().width > 0).length`);
-      if (['datapath', 'bus'].includes(PAGE_VIEWS[i].kind) && !d) throw new Error(`${PAGE_VIEWS[i].id}: no drawing`);
+      // a view shown only where a capability is on (pico2's Hardware tab and MicroPython view: panels on a real board) has no drawing
+      if (['datapath', 'bus'].includes(PAGE_VIEWS[i].kind) && !PAGE_VIEWS[i].capability && !d) throw new Error(`${PAGE_VIEWS[i].id}: no drawing`);
       seen.push(`${PAGE_VIEWS[i].id} ${d}`);
     }
     const other = await p.eval(foreign);
@@ -237,8 +244,8 @@ async function checks(b, base) {
 }
 
 const { server, url: origin } = await startServer({ port: 0, ...(opt('--root') ? { root: opt('--root') } : {}) });
-const url = origin + (opt('--root') ? opt('--path') ?? '' : `?arch=${encodeURIComponent(ID)}`);
-const report = { tool: 'tools/module-smoke.mjs', arch: ID, date: new Date().toISOString(), axeCore: AXE_VERSION, browsers: [] };
+const url = origin + (opt('--root') ? opt('--path') ?? '' : `?arch=${encodeURIComponent(ID)}${TOOL ? `&tool=${TOOL.id}${TOOL.edition ? `&edition=${TOOL.edition}` : ''}` : ''}`);
+const report = { tool: 'tools/module-smoke.mjs', arch: ID, ...(TOOL ? { moduleTool: TOOL.id } : {}), date: new Date().toISOString(), axeCore: AXE_VERSION, browsers: [] };
 let failed = false;
 try {
   for (const name of BROWSERS) {

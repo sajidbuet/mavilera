@@ -112,7 +112,7 @@ export class Multicycle {
     s.funct3 = (w >>> 12) & 7;
     s.rs1 = (w >>> 15) & 31;
     s.rs2 = (w >>> 20) & 31;
-    s.funct7b5 = (w >>> 30) & 1;
+    s.instr30 = (w >>> 30) & 1;
     const m = this.dec.main(s.op); // its ImmSel column and its class (the next-state input)
     s.ImmSel = m.ImmSel;
     s.imm = IMM[s.ImmSel] ? IMM[s.ImmSel](w) >>> 0 : 0;
@@ -122,7 +122,7 @@ export class Multicycle {
     s.rdata = (this.state === 'FETCH' ? this.imem : this.mem).read(s.addr, 4);
     s.src_a = s.ALUSrcA === 0 ? this.pc : s.ALUSrcA === 1 ? this.instr_pc : this.rs1_q;
     s.src_b = s.ALUSrcB === 0 ? this.rs2_q : s.ALUSrcB === 1 ? 4 : s.imm;
-    const ad = this.dec.alu(s.ALUOp, (s.op >>> 5) & 1, s.funct3, s.funct7b5);
+    const ad = this.dec.alu(s.ALUOp, (s.op >>> 5) & 1, s.funct3, s.instr30);
     s.ALUCtrl = ad.ALUCtrl;
     const f = ALU_FUNCS[this.dec.aluOp(s.ALUCtrl)];
     s.alu_y = f ? f(s.src_a, s.src_b) : 0;

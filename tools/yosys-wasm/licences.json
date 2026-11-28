@@ -1,0 +1,21 @@
+{
+  "_comment": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: code. The licence texts published with the Yosys pack (HDL Design Studio DS-5 step 2; read 2026-11-23, roadmap section 9.7): each `from` is relative to the work folder of build.sh (YOSYS_WASM_WORK); `licences/` there is filled by fetch-licences.sh (the wasi-sdk tarball has none). `covers` says what of the core the text belongs to.",
+  "files": [
+    { "name": "yosys-ISC.txt", "from": "src/yosys/COPYING", "covers": "Yosys (ISC); ezsat and subcircuit (Yosys's own libs/, ISC, the same author)" },
+    { "name": "cxxopts-MIT.txt", "from": "src/yosys/libs/cxxopts/LICENSE", "covers": "cxxopts (MIT)" },
+    { "name": "fmt-MIT.txt", "from": "src/yosys/libs/fmt/LICENSE", "covers": "fmt (MIT)" },
+    { "name": "tomlplusplus-MIT.txt", "from": "src/yosys/libs/tomlplusplus/LICENSE", "covers": "toml++ (MIT)" },
+    { "name": "symfpu-BSD-3-Clause.txt", "from": "src/yosys/libs/symfpu/LICENSE-BSD", "covers": "symfpu, used under BSD-3-Clause (the author's decision of 2026-11-23)" },
+    { "name": "fst-MIT-LZ4-FastLZ.txt", "from": "src/yosys/libs/fst/LICENSE.txt", "covers": "fst (MIT), with LZ4 (BSD-2-Clause) and FastLZ (MIT)" },
+    { "name": "json11-MIT.txt", "from": "src/yosys/libs/json11/LICENSE.txt", "covers": "json11 (MIT)" },
+    { "name": "minisat-MIT.txt", "from": "src/yosys/libs/minisat/LICENSE", "covers": "MiniSat (MIT)" },
+    { "name": "bigint-public-domain.txt", "from": "src/yosys/libs/bigint/COPYING.txt", "covers": "Big Integer Library (public domain)" },
+    { "name": "sha1-public-domain.txt", "from": "src/yosys/libs/sha1/COPYING.txt", "covers": "SHA-1 in C++ (public domain)" },
+    { "name": "wasi-libc.txt", "from": "licences/wasi-libc-LICENSE", "covers": "wasi-libc (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT; parts from musl MIT, cloudlibc BSD-2-Clause, dlmalloc CC0, musl-fts BSD-3-Clause)" },
+    { "name": "wasi-libc-MIT.txt", "from": "licences/wasi-libc-LICENSE-MIT", "covers": "wasi-libc, the MIT text" },
+    { "name": "llvm-libcxx.txt", "from": "licences/llvm-libcxx.txt", "covers": "libc++ (Apache-2.0 WITH LLVM-exception)" },
+    { "name": "llvm-libcxxabi.txt", "from": "licences/llvm-libcxxabi.txt", "covers": "libc++abi (Apache-2.0 WITH LLVM-exception)" },
+    { "name": "llvm-libunwind.txt", "from": "licences/llvm-libunwind.txt", "covers": "libunwind (Apache-2.0 WITH LLVM-exception)" },
+    { "name": "llvm-compiler-rt.txt", "from": "licences/llvm-compiler-rt.txt", "covers": "compiler-rt builtins (Apache-2.0 WITH LLVM-exception)" }
+  ]
+}

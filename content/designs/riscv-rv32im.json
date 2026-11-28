@@ -1,0 +1,5248 @@
+{
+  "_copyright": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: content (book-derived; Apache-2.0).",
+  "format": "mavilera-design/2",
+  "hardware": {
+    "clock": "clk",
+    "components": [
+      {
+        "connect": {
+          "d": "pc_next",
+          "en": "pc_en",
+          "q": "pc_if"
+        },
+        "id": "pc",
+        "params": {
+          "enable": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "in0": "stall_if",
+          "y": "nstall_if"
+        },
+        "id": "g_nstall_if",
+        "params": {
+          "inputs": 1,
+          "op": "not",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "imem_ready",
+          "in1": "PCSel_ex",
+          "y": "fetch_go"
+        },
+        "id": "g_fetch_go",
+        "params": {
+          "inputs": 2,
+          "op": "or",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "nstall_if",
+          "in1": "adv_en",
+          "in2": "fetch_go",
+          "y": "pc_en"
+        },
+        "id": "g_pc_en",
+        "params": {
+          "inputs": 3,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "addr": "pc_if",
+          "rdata": "instr_raw_if"
+        },
+        "id": "imem",
+        "params": {
+          "addrWidth": 32,
+          "width": 32,
+          "words": 1024
+        },
+        "type": "instruction_memory"
+      },
+      {
+        "connect": {
+          "y": "four"
+        },
+        "id": "four",
+        "params": {
+          "value": 4,
+          "width": 32
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "a": "pc_if",
+          "b": "four",
+          "y": "pc_plus4_if"
+        },
+        "id": "add4",
+        "params": {
+          "width": 32
+        },
+        "type": "adder"
+      },
+      {
+        "connect": {
+          "in": "pc_if",
+          "out": "pc_low_if"
+        },
+        "id": "s_pc_low",
+        "params": {
+          "inWidth": 32,
+          "lsb": 0,
+          "width": 2
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "y": "zero2"
+        },
+        "id": "zero2",
+        "params": {
+          "value": 0,
+          "width": 2
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "a": "pc_low_if",
+          "b": "zero2",
+          "y": "pc_mis_if"
+        },
+        "id": "c_pc_mis",
+        "params": {
+          "op": "ne",
+          "width": 2
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "in0": "pc_mis_if",
+          "y": "npc_mis_if"
+        },
+        "id": "g_npc_mis",
+        "params": {
+          "inputs": 1,
+          "op": "not",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "imem_ready",
+          "in1": "npc_mis_if",
+          "y": "fetch_ok_if"
+        },
+        "id": "g_fetch_ok",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "imem_ready",
+          "in1": "pc_mis_if",
+          "y": "ifault_if"
+        },
+        "id": "g_ifault",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "y": "zero32"
+        },
+        "id": "zero32",
+        "params": {
+          "value": 0,
+          "width": 32
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "in0": "zero32",
+          "in1": "instr_raw_if",
+          "sel": "fetch_ok_if",
+          "y": "instr_if"
+        },
+        "id": "im",
+        "params": {
+          "inputs": 2,
+          "width": 32
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "a": "instr_if",
+          "b": "zero32",
+          "y": "instr_nz_if"
+        },
+        "id": "c_instr_nz",
+        "params": {
+          "op": "ne",
+          "width": 32
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "in0": "instr_nz_if",
+          "in1": "ifault_if",
+          "y": "valid_if"
+        },
+        "id": "g_valid_if",
+        "params": {
+          "inputs": 2,
+          "op": "or",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "pc_plus4_if",
+          "in1": "pc_redirect_ex",
+          "sel": "PCSel_ex",
+          "y": "pc_next"
+        },
+        "id": "pcm",
+        "params": {
+          "inputs": 2,
+          "width": 32
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "clear": "clear_id",
+          "d": "instr_if",
+          "en": "id_en",
+          "q": "instr_id"
+        },
+        "id": "r1_instr",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_id",
+          "d": "pc_if",
+          "en": "id_en",
+          "q": "pc_id"
+        },
+        "id": "r1_pc",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_id",
+          "d": "pc_plus4_if",
+          "en": "id_en",
+          "q": "pc_plus4_id"
+        },
+        "id": "r1_pc_plus4",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_id",
+          "d": "valid_if",
+          "en": "id_en",
+          "q": "valid_id"
+        },
+        "id": "r1_valid",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_id",
+          "d": "ifault_if",
+          "en": "id_en",
+          "q": "ifault_id"
+        },
+        "id": "r1_ifault",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "instr_id",
+          "en": "adv_en",
+          "q": "instr_ex"
+        },
+        "id": "r2_instr",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "pc_id",
+          "en": "adv_en",
+          "q": "pc_ex"
+        },
+        "id": "r2_pc",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "pc_plus4_id",
+          "en": "adv_en",
+          "q": "pc_plus4_ex"
+        },
+        "id": "r2_pc_plus4",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "rs1_val_d",
+          "q": "rs1_val_ex"
+        },
+        "id": "r2_rs1_val",
+        "params": {
+          "clear": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "rs2_val_d",
+          "q": "rs2_val_ex"
+        },
+        "id": "r2_rs2_val",
+        "params": {
+          "clear": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "imm_id",
+          "en": "adv_en",
+          "q": "imm_ex"
+        },
+        "id": "r2_imm",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "rs1_id",
+          "en": "adv_en",
+          "q": "rs1_ex"
+        },
+        "id": "r2_rs1",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 5
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "rs2_id",
+          "en": "adv_en",
+          "q": "rs2_ex"
+        },
+        "id": "r2_rs2",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 5
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "rd_id",
+          "en": "adv_en",
+          "q": "rd_ex"
+        },
+        "id": "r2_rd",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 5
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "funct3_id",
+          "en": "adv_en",
+          "q": "funct3_ex"
+        },
+        "id": "r2_funct3",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 3
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "RegWrite_id",
+          "en": "adv_en",
+          "q": "RegWrite_ex"
+        },
+        "id": "r2_RegWrite",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "ALUSrc_id",
+          "en": "adv_en",
+          "q": "ALUSrc_ex"
+        },
+        "id": "r2_ALUSrc",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "MemWrite_id",
+          "en": "adv_en",
+          "q": "MemWrite_ex"
+        },
+        "id": "r2_MemWrite",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "Branch_id",
+          "en": "adv_en",
+          "q": "Branch_ex"
+        },
+        "id": "r2_Branch",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "Jump_id",
+          "en": "adv_en",
+          "q": "Jump_ex"
+        },
+        "id": "r2_Jump",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "TargetSrc_id",
+          "en": "adv_en",
+          "q": "TargetSrc_ex"
+        },
+        "id": "r2_TargetSrc",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "ResultSel_id",
+          "en": "adv_en",
+          "q": "ResultSel_ex"
+        },
+        "id": "r2_ResultSel",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 2
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "ALUCtrl_id",
+          "en": "adv_en",
+          "q": "ALUCtrl_ex"
+        },
+        "id": "r2_ALUCtrl",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 4
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "valid_id",
+          "en": "adv_en",
+          "q": "valid_ex"
+        },
+        "id": "r2_valid",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_ex",
+          "d": "event_id",
+          "en": "adv_en",
+          "q": "event_ex"
+        },
+        "id": "r2_event",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 3
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_mem",
+          "d": "instr_ex",
+          "en": "adv_en",
+          "q": "instr_mem"
+        },
+        "id": "r3_instr",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_mem",
+          "d": "exres_ex",
+          "en": "adv_en",
+          "q": "exres_mem"
+        },
+        "id": "r3_exres",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_mem",
+          "d": "fwd_b_ex",
+          "en": "adv_en",
+          "q": "store_data_mem"
+        },
+        "id": "r3_store_data",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_mem",
+          "d": "rd_ex",
+          "en": "adv_en",
+          "q": "rd_mem"
+        },
+        "id": "r3_rd",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 5
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_mem",
+          "d": "RegWrite_ex_eff",
+          "en": "adv_en",
+          "q": "RegWrite_mem"
+        },
+        "id": "r3_RegWrite",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_mem",
+          "d": "MemWrite_ex",
+          "en": "adv_en",
+          "q": "MemWrite_mem"
+        },
+        "id": "r3_MemWrite",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_mem",
+          "d": "ResultSel_ex",
+          "en": "adv_en",
+          "q": "ResultSel_mem"
+        },
+        "id": "r3_ResultSel",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 2
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_mem",
+          "d": "pc_ex",
+          "en": "adv_en",
+          "q": "pc_mem"
+        },
+        "id": "r3_pc",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_mem",
+          "d": "valid_ex",
+          "en": "adv_en",
+          "q": "valid_mem"
+        },
+        "id": "r3_valid",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "clear_mem",
+          "d": "event_ex_x",
+          "en": "adv_en",
+          "q": "event_mem"
+        },
+        "id": "r3_event",
+        "params": {
+          "clear": true,
+          "enable": true,
+          "resetValue": 0,
+          "width": 3
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "mem_stall",
+          "d": "instr_mem",
+          "q": "instr_wb"
+        },
+        "id": "r4_instr",
+        "params": {
+          "clear": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "mem_stall",
+          "d": "exres_mem",
+          "q": "exres_wb"
+        },
+        "id": "r4_exres",
+        "params": {
+          "clear": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "mem_stall",
+          "d": "rdata_mem",
+          "q": "rdata_wb"
+        },
+        "id": "r4_rdata",
+        "params": {
+          "clear": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "mem_stall",
+          "d": "rd_mem",
+          "q": "rd_wb"
+        },
+        "id": "r4_rd",
+        "params": {
+          "clear": true,
+          "resetValue": 0,
+          "width": 5
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "mem_stall",
+          "d": "RegWrite_mem",
+          "q": "RegWrite_wb"
+        },
+        "id": "r4_RegWrite",
+        "params": {
+          "clear": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "mem_stall",
+          "d": "ResultSel_mem",
+          "q": "ResultSel_wb"
+        },
+        "id": "r4_ResultSel",
+        "params": {
+          "clear": true,
+          "resetValue": 0,
+          "width": 2
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "mem_stall",
+          "d": "pc_mem",
+          "q": "pc_wb"
+        },
+        "id": "r4_pc",
+        "params": {
+          "clear": true,
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "mem_stall",
+          "d": "valid_mem",
+          "q": "valid_wb"
+        },
+        "id": "r4_valid",
+        "params": {
+          "clear": true,
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "clear": "mem_stall",
+          "d": "event_mem_x",
+          "q": "event_wb"
+        },
+        "id": "r4_event",
+        "params": {
+          "clear": true,
+          "resetValue": 0,
+          "width": 3
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "in": "instr_id",
+          "out": "op_id"
+        },
+        "id": "s_op_id",
+        "params": {
+          "inWidth": 32,
+          "lsb": 0,
+          "width": 7
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in": "instr_id",
+          "out": "rd_raw"
+        },
+        "id": "s_rd_id",
+        "params": {
+          "inWidth": 32,
+          "lsb": 7,
+          "width": 5
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in": "instr_id",
+          "out": "funct3_id"
+        },
+        "id": "s_funct3_id",
+        "params": {
+          "inWidth": 32,
+          "lsb": 12,
+          "width": 3
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in": "instr_id",
+          "out": "rs1_raw"
+        },
+        "id": "s_rs1_raw",
+        "params": {
+          "inWidth": 32,
+          "lsb": 15,
+          "width": 5
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in": "instr_id",
+          "out": "rs2_raw"
+        },
+        "id": "s_rs2_raw",
+        "params": {
+          "inWidth": 32,
+          "lsb": 20,
+          "width": 5
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in": "instr_id",
+          "out": "instr30_id"
+        },
+        "id": "s_instr30_id",
+        "params": {
+          "inWidth": 32,
+          "lsb": 30,
+          "width": 1
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in": "instr_id",
+          "out": "funct7_id"
+        },
+        "id": "s_funct7_id",
+        "params": {
+          "inWidth": 32,
+          "lsb": 25,
+          "width": 7
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in": "op_id",
+          "out": "is_rtype"
+        },
+        "id": "s_is_rtype",
+        "params": {
+          "inWidth": 7,
+          "lsb": 5,
+          "width": 1
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "y": "op_lui"
+        },
+        "id": "op_lui",
+        "params": {
+          "value": 55,
+          "width": 7
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "op_auipc"
+        },
+        "id": "op_auipc",
+        "params": {
+          "value": 23,
+          "width": 7
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "op_jal"
+        },
+        "id": "op_jal",
+        "params": {
+          "value": 111,
+          "width": 7
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "op_r"
+        },
+        "id": "op_r",
+        "params": {
+          "value": 51,
+          "width": 7
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "op_store"
+        },
+        "id": "op_store",
+        "params": {
+          "value": 35,
+          "width": 7
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "op_branch"
+        },
+        "id": "op_branch",
+        "params": {
+          "value": 99,
+          "width": 7
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "op_misc"
+        },
+        "id": "op_misc",
+        "params": {
+          "value": 15,
+          "width": 7
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "op_system"
+        },
+        "id": "op_system",
+        "params": {
+          "value": 115,
+          "width": 7
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "a": "op_id",
+          "b": "op_lui",
+          "y": "is_lui"
+        },
+        "id": "c_is_lui",
+        "params": {
+          "op": "eq",
+          "width": 7
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "op_id",
+          "b": "op_auipc",
+          "y": "is_auipc"
+        },
+        "id": "c_is_auipc",
+        "params": {
+          "op": "eq",
+          "width": 7
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "op_id",
+          "b": "op_jal",
+          "y": "is_jal"
+        },
+        "id": "c_is_jal",
+        "params": {
+          "op": "eq",
+          "width": 7
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "op_id",
+          "b": "op_r",
+          "y": "is_r"
+        },
+        "id": "c_is_r",
+        "params": {
+          "op": "eq",
+          "width": 7
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "op_id",
+          "b": "op_store",
+          "y": "is_store"
+        },
+        "id": "c_is_store",
+        "params": {
+          "op": "eq",
+          "width": 7
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "op_id",
+          "b": "op_branch",
+          "y": "is_branch_id"
+        },
+        "id": "c_is_branch_id",
+        "params": {
+          "op": "eq",
+          "width": 7
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "op_id",
+          "b": "op_misc",
+          "y": "is_misc"
+        },
+        "id": "c_is_misc",
+        "params": {
+          "op": "eq",
+          "width": 7
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "op_id",
+          "b": "op_system",
+          "y": "is_system"
+        },
+        "id": "c_is_system",
+        "params": {
+          "op": "eq",
+          "width": 7
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "y": "ecall_word"
+        },
+        "id": "ecall_word",
+        "params": {
+          "value": 115,
+          "width": 32
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "ebreak_word"
+        },
+        "id": "ebreak_word",
+        "params": {
+          "value": 1048691,
+          "width": 32
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "halt_word"
+        },
+        "id": "halt_word",
+        "params": {
+          "value": 111,
+          "width": 32
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "a": "instr_id",
+          "b": "ecall_word",
+          "y": "is_ecall_id"
+        },
+        "id": "c_is_ecall_id",
+        "params": {
+          "op": "eq",
+          "width": 32
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "instr_id",
+          "b": "ebreak_word",
+          "y": "is_ebreak_id"
+        },
+        "id": "c_is_ebreak_id",
+        "params": {
+          "op": "eq",
+          "width": 32
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "instr_id",
+          "b": "halt_word",
+          "y": "is_halt_id"
+        },
+        "id": "c_is_halt_id",
+        "params": {
+          "op": "eq",
+          "width": 32
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "in0": "is_ecall_id",
+          "in1": "is_ebreak_id",
+          "y": "sys_ok_id"
+        },
+        "id": "g_sys_ok",
+        "params": {
+          "inputs": 2,
+          "op": "or",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "is_halt_id",
+          "in1": "is_ebreak_id",
+          "y": "haltlike_id"
+        },
+        "id": "g_haltlike",
+        "params": {
+          "inputs": 2,
+          "op": "or",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "is_lui",
+          "in1": "is_auipc",
+          "in2": "is_jal",
+          "in3": "is_misc",
+          "in4": "is_system",
+          "y": "no_rs1"
+        },
+        "id": "g_no_rs1",
+        "params": {
+          "inputs": 5,
+          "op": "or",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "no_rs1",
+          "y": "uses_rs1"
+        },
+        "id": "g_uses_rs1",
+        "params": {
+          "inputs": 1,
+          "op": "not",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "is_r",
+          "in1": "is_store",
+          "in2": "is_branch_id",
+          "y": "uses_rs2"
+        },
+        "id": "g_uses_rs2",
+        "params": {
+          "inputs": 3,
+          "op": "or",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "y": "zero5"
+        },
+        "id": "zero5",
+        "params": {
+          "value": 0,
+          "width": 5
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "a0_reg"
+        },
+        "id": "a0_reg",
+        "params": {
+          "value": 10,
+          "width": 5
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "a2_reg"
+        },
+        "id": "a2_reg",
+        "params": {
+          "value": 12,
+          "width": 5
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "a7_reg"
+        },
+        "id": "a7_reg",
+        "params": {
+          "value": 17,
+          "width": 5
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "in0": "zero5",
+          "in1": "rs1_raw",
+          "sel": "uses_rs1",
+          "y": "rs1_sel_id"
+        },
+        "id": "m_rs1",
+        "params": {
+          "inputs": 2,
+          "width": 5
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "in0": "zero5",
+          "in1": "rs2_raw",
+          "sel": "uses_rs2",
+          "y": "rs2_sel_id"
+        },
+        "id": "m_rs2",
+        "params": {
+          "inputs": 2,
+          "width": 5
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "in0": "rs1_sel_id",
+          "in1": "a7_reg",
+          "sel": "is_ecall_id",
+          "y": "rs1_id"
+        },
+        "id": "m_rs1_sys",
+        "params": {
+          "inputs": 2,
+          "width": 5
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "in0": "rs2_sel_id",
+          "in1": "a2_reg",
+          "sel": "is_ecall_id",
+          "y": "rs2_id"
+        },
+        "id": "m_rs2_sys",
+        "params": {
+          "inputs": 2,
+          "width": 5
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "in0": "rd_raw",
+          "in1": "a0_reg",
+          "sel": "is_ecall_id",
+          "y": "rd_id"
+        },
+        "id": "m_rd_sys",
+        "params": {
+          "inputs": 2,
+          "width": 5
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "ALUOp": "ALUOp_id",
+          "ALUSrc": "ALUSrc_id",
+          "Branch": "Branch_id",
+          "ImmSel": "ImmSel_id",
+          "Jump": "Jump_id",
+          "MemWrite": "MemWrite_dec",
+          "RegWrite": "RegWrite_id",
+          "ResultSel": "ResultSel_id",
+          "TargetSrc": "TargetSrc_id",
+          "op": "op_id"
+        },
+        "id": "dec",
+        "params": {
+          "form": "opcode-columns",
+          "inputs": [
+            {
+              "name": "op",
+              "width": 7
+            }
+          ],
+          "outputs": [
+            {
+              "name": "RegWrite",
+              "width": 1
+            },
+            {
+              "name": "ImmSel",
+              "width": 3
+            },
+            {
+              "name": "ALUSrc",
+              "width": 1
+            },
+            {
+              "name": "MemWrite",
+              "width": 1
+            },
+            {
+              "name": "ResultSel",
+              "width": 2
+            },
+            {
+              "name": "Branch",
+              "width": 1
+            },
+            {
+              "name": "Jump",
+              "width": 1
+            },
+            {
+              "name": "ALUOp",
+              "width": 2
+            },
+            {
+              "name": "TargetSrc",
+              "width": 1
+            }
+          ],
+          "table": "main_decoder"
+        },
+        "type": "table_decoder"
+      },
+      {
+        "connect": {
+          "ALUCtrl": "ALUCtrl_id",
+          "ALUOp": "ALUOp_id",
+          "funct3": "funct3_id",
+          "instr30": "instr30_id",
+          "is_rtype": "is_rtype",
+          "mext": "mext_id"
+        },
+        "id": "alu_dec",
+        "params": {
+          "form": "pattern-rows",
+          "inputs": [
+            {
+              "name": "ALUOp",
+              "width": 2
+            },
+            {
+              "name": "is_rtype",
+              "width": 1
+            },
+            {
+              "name": "funct3",
+              "width": 3
+            },
+            {
+              "name": "instr30",
+              "width": 1
+            },
+            {
+              "name": "mext",
+              "width": 1
+            }
+          ],
+          "outputs": [
+            {
+              "name": "ALUCtrl",
+              "width": 4
+            }
+          ],
+          "table": "alu_decoder"
+        },
+        "type": "table_decoder"
+      },
+      {
+        "connect": {
+          "funct3": "funct3_id",
+          "funct7": "funct7_id",
+          "legal": "legal_id",
+          "op": "op_id",
+          "sys": "sys_ok_id"
+        },
+        "id": "leg",
+        "params": {
+          "form": "pattern-rows",
+          "inputs": [
+            {
+              "name": "op",
+              "width": 7
+            },
+            {
+              "name": "funct3",
+              "width": 3
+            },
+            {
+              "name": "funct7",
+              "width": 7
+            },
+            {
+              "name": "sys",
+              "width": 1
+            }
+          ],
+          "outputs": [
+            {
+              "name": "legal",
+              "width": 1
+            }
+          ],
+          "table": "legality"
+        },
+        "type": "table_decoder"
+      },
+      {
+        "connect": {
+          "in0": "MemWrite_dec",
+          "in1": "legal_id",
+          "y": "MemWrite_id"
+        },
+        "id": "g_mw_id",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "imm": "imm_id",
+          "instr": "instr_id",
+          "sel": "ImmSel_id"
+        },
+        "id": "imm",
+        "params": {
+          "selWidth": 3,
+          "table": "imm_sel"
+        },
+        "type": "immediate_generator"
+      },
+      {
+        "connect": {
+          "y": "ev_none"
+        },
+        "id": "ev_none",
+        "params": {
+          "value": 0,
+          "width": 3
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "ev_halt"
+        },
+        "id": "ev_halt",
+        "params": {
+          "value": 1,
+          "width": 3
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "ev_write"
+        },
+        "id": "ev_write",
+        "params": {
+          "value": 2,
+          "width": 3
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "ev_ecall"
+        },
+        "id": "ev_ecall",
+        "params": {
+          "value": 3,
+          "width": 3
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "ev_illegal"
+        },
+        "id": "ev_illegal",
+        "params": {
+          "value": 4,
+          "width": 3
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "ev_ifault"
+        },
+        "id": "ev_ifault",
+        "params": {
+          "value": 5,
+          "width": 3
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "ev_misal"
+        },
+        "id": "ev_misal",
+        "params": {
+          "value": 6,
+          "width": 3
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "in0": "haltlike_id",
+          "in1": "zero2",
+          "out": "ev_halt_id"
+        },
+        "id": "ev_cat",
+        "params": {
+          "widths": [
+            1,
+            2
+          ]
+        },
+        "type": "concat"
+      },
+      {
+        "connect": {
+          "in0": "ev_illegal",
+          "in1": "ev_halt_id",
+          "sel": "legal_id",
+          "y": "ev_legal_id"
+        },
+        "id": "m_ev_legal",
+        "params": {
+          "inputs": 2,
+          "width": 3
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "in0": "ev_legal_id",
+          "in1": "ev_ifault",
+          "sel": "ifault_id",
+          "y": "event_id"
+        },
+        "id": "m_ev_ifault",
+        "params": {
+          "inputs": 2,
+          "width": 3
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "ra1": "rs1_id",
+          "ra2": "rs2_id",
+          "rd1": "rs1_val_id",
+          "rd2": "rs2_val_id",
+          "wa": "rd_wb",
+          "wd": "result_wb",
+          "we": "reg_we"
+        },
+        "id": "rf",
+        "params": {
+          "width": 32,
+          "words": 32,
+          "writeFirst": true
+        },
+        "type": "register_file"
+      },
+      {
+        "connect": {
+          "in0": "MemRead_mem",
+          "in1": "MemWrite_mem",
+          "y": "access_mem"
+        },
+        "id": "g_access",
+        "params": {
+          "inputs": 2,
+          "op": "or",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "dmem_ready",
+          "y": "dmem_wait"
+        },
+        "id": "g_dmem_wait",
+        "params": {
+          "inputs": 1,
+          "op": "not",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "access_mem",
+          "in1": "dmem_wait",
+          "y": "mem_stall"
+        },
+        "id": "g_mem_stall",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "mem_stall",
+          "in1": "div_stall",
+          "y": "ex_hold"
+        },
+        "id": "g_ex_hold",
+        "params": {
+          "inputs": 2,
+          "op": "or",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "ex_hold",
+          "y": "adv_en"
+        },
+        "id": "g_adv_en",
+        "params": {
+          "inputs": 1,
+          "op": "not",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "stall_id",
+          "in1": "ex_hold",
+          "y": "id_en"
+        },
+        "id": "g_id_en",
+        "params": {
+          "inputs": 2,
+          "op": "nor",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "flush_id",
+          "in1": "adv_en",
+          "y": "clear_id"
+        },
+        "id": "g_clear_id",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "flush_ex",
+          "in1": "adv_en",
+          "y": "clear_ex"
+        },
+        "id": "g_clear_ex",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "mem_stall",
+          "y": "nmem_stall"
+        },
+        "id": "g_nmem_stall",
+        "params": {
+          "inputs": 1,
+          "op": "not",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "div_stall",
+          "in1": "nmem_stall",
+          "y": "clear_mem"
+        },
+        "id": "g_clear_mem",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "rs1_val_id",
+          "in1": "src_a_ex",
+          "sel": "ex_hold",
+          "y": "rs1_val_d"
+        },
+        "id": "rc_a",
+        "params": {
+          "inputs": 2,
+          "width": 32
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "in0": "rs2_val_id",
+          "in1": "fwd_b_ex",
+          "sel": "ex_hold",
+          "y": "rs2_val_d"
+        },
+        "id": "rc_b",
+        "params": {
+          "inputs": 2,
+          "width": 32
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "y": "rs_load"
+        },
+        "id": "rs_load",
+        "params": {
+          "value": 1,
+          "width": 2
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "a": "ResultSel_ex",
+          "b": "rs_load",
+          "y": "MemRead_ex"
+        },
+        "id": "c_memread_ex",
+        "params": {
+          "op": "eq",
+          "width": 2
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "ResultSel_mem",
+          "b": "rs_load",
+          "y": "MemRead_mem"
+        },
+        "id": "c_memread_mem",
+        "params": {
+          "op": "eq",
+          "width": 2
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "rd_mem",
+          "b": "zero5",
+          "y": "rd_mem_nz"
+        },
+        "id": "c_rd_mem_nz",
+        "params": {
+          "op": "ne",
+          "width": 5
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "rd_wb",
+          "b": "zero5",
+          "y": "rd_wb_nz"
+        },
+        "id": "c_rd_wb_nz",
+        "params": {
+          "op": "ne",
+          "width": 5
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "rd_mem",
+          "b": "rs1_ex",
+          "y": "eq_mem_a"
+        },
+        "id": "c_eq_mem_a",
+        "params": {
+          "op": "eq",
+          "width": 5
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "rd_wb",
+          "b": "rs1_ex",
+          "y": "eq_wb_a"
+        },
+        "id": "c_eq_wb_a",
+        "params": {
+          "op": "eq",
+          "width": 5
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "rd_mem",
+          "b": "rs2_ex",
+          "y": "eq_mem_b"
+        },
+        "id": "c_eq_mem_b",
+        "params": {
+          "op": "eq",
+          "width": 5
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "rd_wb",
+          "b": "rs2_ex",
+          "y": "eq_wb_b"
+        },
+        "id": "c_eq_wb_b",
+        "params": {
+          "op": "eq",
+          "width": 5
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "in0": "RegWrite_mem",
+          "in1": "rd_mem_nz",
+          "in2": "eq_mem_a",
+          "y": "mem_hit_a"
+        },
+        "id": "g_mem_hit_a",
+        "params": {
+          "inputs": 3,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "RegWrite_wb",
+          "in1": "rd_wb_nz",
+          "in2": "eq_wb_a",
+          "y": "wb_hit_a"
+        },
+        "id": "g_wb_hit_a",
+        "params": {
+          "inputs": 3,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "RegWrite_mem",
+          "in1": "rd_mem_nz",
+          "in2": "eq_mem_b",
+          "y": "mem_hit_b"
+        },
+        "id": "g_mem_hit_b",
+        "params": {
+          "inputs": 3,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "RegWrite_wb",
+          "in1": "rd_wb_nz",
+          "in2": "eq_wb_b",
+          "y": "wb_hit_b"
+        },
+        "id": "g_wb_hit_b",
+        "params": {
+          "inputs": 3,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "fwd_sel": "fwd_sel_a",
+          "mem_hit": "mem_hit_a",
+          "wb_hit": "wb_hit_a"
+        },
+        "id": "hu_fwd_a",
+        "params": {
+          "form": "pattern-rows",
+          "inputs": [
+            {
+              "name": "mem_hit",
+              "width": 1
+            },
+            {
+              "name": "wb_hit",
+              "width": 1
+            }
+          ],
+          "outputs": [
+            {
+              "name": "fwd_sel",
+              "width": 2
+            }
+          ],
+          "table": "forwarding"
+        },
+        "type": "table_decoder"
+      },
+      {
+        "connect": {
+          "fwd_sel": "fwd_sel_b",
+          "mem_hit": "mem_hit_b",
+          "wb_hit": "wb_hit_b"
+        },
+        "id": "hu_fwd_b",
+        "params": {
+          "form": "pattern-rows",
+          "inputs": [
+            {
+              "name": "mem_hit",
+              "width": 1
+            },
+            {
+              "name": "wb_hit",
+              "width": 1
+            }
+          ],
+          "outputs": [
+            {
+              "name": "fwd_sel",
+              "width": 2
+            }
+          ],
+          "table": "forwarding"
+        },
+        "type": "table_decoder"
+      },
+      {
+        "connect": {
+          "a": "rd_ex",
+          "b": "zero5",
+          "y": "rd_ex_nz"
+        },
+        "id": "c_rd_ex_nz",
+        "params": {
+          "op": "ne",
+          "width": 5
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "rd_ex",
+          "b": "rs1_id",
+          "y": "eq_lu_a"
+        },
+        "id": "c_eq_lu_a",
+        "params": {
+          "op": "eq",
+          "width": 5
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "rd_ex",
+          "b": "rs2_id",
+          "y": "eq_lu_b"
+        },
+        "id": "c_eq_lu_b",
+        "params": {
+          "op": "eq",
+          "width": 5
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "in0": "eq_lu_a",
+          "in1": "eq_lu_b",
+          "y": "lu_any"
+        },
+        "id": "g_lu_any",
+        "params": {
+          "inputs": 2,
+          "op": "or",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "MemRead_ex",
+          "in1": "rd_ex_nz",
+          "in2": "lu_any",
+          "y": "load_use"
+        },
+        "id": "g_load_use",
+        "params": {
+          "inputs": 3,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "flush_ex": "flush_ex",
+          "flush_id": "flush_id",
+          "load_use": "load_use",
+          "redirect": "PCSel_ex",
+          "stall_id": "stall_id",
+          "stall_if": "stall_if"
+        },
+        "id": "hu_hazard",
+        "params": {
+          "form": "pattern-rows",
+          "inputs": [
+            {
+              "name": "load_use",
+              "width": 1
+            },
+            {
+              "name": "redirect",
+              "width": 1
+            }
+          ],
+          "outputs": [
+            {
+              "name": "stall_if",
+              "width": 1
+            },
+            {
+              "name": "stall_id",
+              "width": 1
+            },
+            {
+              "name": "flush_id",
+              "width": 1
+            },
+            {
+              "name": "flush_ex",
+              "width": 1
+            }
+          ],
+          "table": "hazard"
+        },
+        "type": "table_decoder"
+      },
+      {
+        "connect": {
+          "in0": "rs1_val_ex",
+          "in1": "result_wb",
+          "in2": "exres_mem",
+          "sel": "fwd_sel_a",
+          "y": "src_a_ex"
+        },
+        "id": "fa",
+        "params": {
+          "inputs": 3,
+          "width": 32
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "in0": "rs2_val_ex",
+          "in1": "result_wb",
+          "in2": "exres_mem",
+          "sel": "fwd_sel_b",
+          "y": "fwd_b_ex"
+        },
+        "id": "fb",
+        "params": {
+          "inputs": 3,
+          "width": 32
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "in0": "fwd_b_ex",
+          "in1": "imm_ex",
+          "sel": "ALUSrc_ex",
+          "y": "src_b_ex"
+        },
+        "id": "bm",
+        "params": {
+          "inputs": 2,
+          "width": 32
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "a": "src_a_ex",
+          "b": "src_b_ex",
+          "ctrl": "ALUCtrl_ex",
+          "lt": "lt_ex",
+          "ltu": "ltu_ex",
+          "y": "alu_y_ex",
+          "zero": "zero_ex"
+        },
+        "id": "alu",
+        "params": {
+          "ctrlWidth": 4,
+          "table": "alu_ops",
+          "width": 32
+        },
+        "type": "alu"
+      },
+      {
+        "connect": {
+          "BranchTaken": "BranchTaken_ex",
+          "funct3": "funct3_ex",
+          "lt": "lt_ex",
+          "ltu": "ltu_ex",
+          "zero": "zero_ex"
+        },
+        "id": "bc",
+        "params": {
+          "form": "flag-rows",
+          "inputs": [
+            {
+              "name": "funct3",
+              "width": 3
+            },
+            {
+              "name": "zero",
+              "width": 1
+            },
+            {
+              "name": "lt",
+              "width": 1
+            },
+            {
+              "name": "ltu",
+              "width": 1
+            }
+          ],
+          "outputs": [
+            {
+              "name": "BranchTaken",
+              "width": 1
+            }
+          ],
+          "select": "funct3",
+          "table": "branch_cond"
+        },
+        "type": "table_decoder"
+      },
+      {
+        "connect": {
+          "in0": "pc_ex",
+          "in1": "src_a_ex",
+          "sel": "TargetSrc_ex",
+          "y": "target_base_ex"
+        },
+        "id": "tm",
+        "params": {
+          "inputs": 2,
+          "width": 32
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "a": "target_base_ex",
+          "b": "imm_ex",
+          "y": "target_sum_ex"
+        },
+        "id": "tadd",
+        "params": {
+          "width": 32
+        },
+        "type": "adder"
+      },
+      {
+        "connect": {
+          "in": "target_sum_ex",
+          "out": "target_hi_ex"
+        },
+        "id": "s_target_hi",
+        "params": {
+          "inWidth": 32,
+          "lsb": 1,
+          "width": 31
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "y": "zero1"
+        },
+        "id": "zero1",
+        "params": {
+          "value": 0,
+          "width": 1
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "in0": "zero1",
+          "in1": "target_hi_ex",
+          "out": "pc_target_ex"
+        },
+        "id": "tclr",
+        "params": {
+          "widths": [
+            1,
+            31
+          ]
+        },
+        "type": "concat"
+      },
+      {
+        "connect": {
+          "in0": "ex_y_ex",
+          "in1": "ex_y_ex",
+          "in2": "pc_plus4_ex",
+          "in3": "pc_target_ex",
+          "sel": "ResultSel_ex",
+          "y": "exres_ex"
+        },
+        "id": "xm",
+        "params": {
+          "inputs": 4,
+          "width": 32
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "in0": "Branch_ex",
+          "in1": "BranchTaken_ex",
+          "y": "br_hit_ex"
+        },
+        "id": "g_br_hit",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "Jump_ex",
+          "in1": "br_hit_ex",
+          "y": "PCSel_ex"
+        },
+        "id": "g_pcsel",
+        "params": {
+          "inputs": 2,
+          "op": "or",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "pc_plus4_ex",
+          "in1": "pc_target_ex",
+          "sel": "PCSel_ex",
+          "y": "pc_redirect_ex"
+        },
+        "id": "rdm",
+        "params": {
+          "inputs": 2,
+          "width": 32
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "a": "instr_ex",
+          "b": "ecall_word",
+          "y": "is_ecall_ex"
+        },
+        "id": "c_is_ecall_ex",
+        "params": {
+          "op": "eq",
+          "width": 32
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "y": "a7_exit"
+        },
+        "id": "a7_exit",
+        "params": {
+          "value": 93,
+          "width": 32
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "y": "a7_write"
+        },
+        "id": "a7_write",
+        "params": {
+          "value": 64,
+          "width": 32
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "a": "src_a_ex",
+          "b": "a7_exit",
+          "y": "a7_exit_ex"
+        },
+        "id": "c_a7_exit",
+        "params": {
+          "op": "eq",
+          "width": 32
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "src_a_ex",
+          "b": "a7_write",
+          "y": "a7_write_ex"
+        },
+        "id": "c_a7_write",
+        "params": {
+          "op": "eq",
+          "width": 32
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "in0": "ev_ecall",
+          "in1": "ev_write",
+          "sel": "a7_write_ex",
+          "y": "ec_ev_a_ex"
+        },
+        "id": "m_ec_a",
+        "params": {
+          "inputs": 2,
+          "width": 3
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "in0": "ec_ev_a_ex",
+          "in1": "ev_halt",
+          "sel": "a7_exit_ex",
+          "y": "ec_ev_b_ex"
+        },
+        "id": "m_ec_b",
+        "params": {
+          "inputs": 2,
+          "width": 3
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "in0": "event_ex",
+          "in1": "ec_ev_b_ex",
+          "sel": "is_ecall_ex",
+          "y": "event_ex_x"
+        },
+        "id": "m_ev_ex",
+        "params": {
+          "inputs": 2,
+          "width": 3
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "in0": "is_ecall_ex",
+          "in1": "a7_write_ex",
+          "y": "ecall_wr_ex"
+        },
+        "id": "g_ecall_wr",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "RegWrite_ex",
+          "in1": "ecall_wr_ex",
+          "y": "RegWrite_ex_eff"
+        },
+        "id": "g_rw_eff",
+        "params": {
+          "inputs": 2,
+          "op": "or",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in": "exres_mem",
+          "out": "off_mem"
+        },
+        "id": "s_off_mem",
+        "params": {
+          "inWidth": 32,
+          "lsb": 0,
+          "width": 2
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in": "instr_mem",
+          "out": "size_mem"
+        },
+        "id": "s_size_mem",
+        "params": {
+          "inWidth": 32,
+          "lsb": 12,
+          "width": 2
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "en": "access_mem",
+          "misaligned": "misal_mem",
+          "offset": "off_mem",
+          "size": "size_mem"
+        },
+        "id": "ac",
+        "params": {},
+        "type": "align_check"
+      },
+      {
+        "connect": {
+          "in0": "misal_mem",
+          "y": "nmisal_mem"
+        },
+        "id": "g_nmisal",
+        "params": {
+          "inputs": 1,
+          "op": "not",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "reset",
+          "y": "run"
+        },
+        "id": "g_run",
+        "params": {
+          "inputs": 1,
+          "op": "not",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "MemWrite_mem",
+          "in1": "run",
+          "in2": "nmisal_mem",
+          "in3": "dmem_ready",
+          "in4": "nstop_wb",
+          "y": "mem_we"
+        },
+        "id": "g_mem_we",
+        "params": {
+          "inputs": 5,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "be": "dm_be_mem",
+          "data": "store_data_mem",
+          "en": "mem_we",
+          "offset": "off_mem",
+          "size": "size_mem",
+          "wdata": "dm_wdata_mem"
+        },
+        "id": "sa",
+        "params": {},
+        "type": "store_align"
+      },
+      {
+        "connect": {
+          "addr": "exres_mem",
+          "be": "dm_be_mem",
+          "rdata": "rdata_mem",
+          "wdata": "dm_wdata_mem",
+          "we": "mem_we"
+        },
+        "id": "dm",
+        "params": {
+          "addrWidth": 32,
+          "byteEnable": true,
+          "width": 32,
+          "words": 1024
+        },
+        "type": "data_memory"
+      },
+      {
+        "connect": {
+          "a": "event_mem",
+          "b": "ev_none",
+          "y": "ev_free_mem"
+        },
+        "id": "c_ev_free_mem",
+        "params": {
+          "op": "eq",
+          "width": 3
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "in0": "ev_free_mem",
+          "in1": "misal_mem",
+          "y": "ev_misal_mem"
+        },
+        "id": "g_ev_misal",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "event_mem",
+          "in1": "ev_misal",
+          "sel": "ev_misal_mem",
+          "y": "event_mem_x"
+        },
+        "id": "m_ev_mem",
+        "params": {
+          "inputs": 2,
+          "width": 3
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "a": "ResultSel_wb",
+          "b": "rs_load",
+          "y": "load_wb"
+        },
+        "id": "c_load_wb",
+        "params": {
+          "op": "eq",
+          "width": 2
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "in": "exres_wb",
+          "out": "off_wb"
+        },
+        "id": "s_off_wb",
+        "params": {
+          "inWidth": 32,
+          "lsb": 0,
+          "width": 2
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in": "instr_wb",
+          "out": "funct3_wb"
+        },
+        "id": "s_funct3_wb",
+        "params": {
+          "inWidth": 32,
+          "lsb": 12,
+          "width": 3
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "funct3": "funct3_wb",
+          "offset": "off_wb",
+          "rdata": "rdata_wb",
+          "y": "load_val_wb"
+        },
+        "id": "le",
+        "params": {},
+        "type": "load_extend"
+      },
+      {
+        "connect": {
+          "in0": "exres_wb",
+          "in1": "load_val_wb",
+          "sel": "load_wb",
+          "y": "result_wb"
+        },
+        "id": "rm",
+        "params": {
+          "inputs": 2,
+          "width": 32
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "in0": "RegWrite_wb",
+          "in1": "run",
+          "in2": "nstop_wb",
+          "y": "reg_we"
+        },
+        "id": "g_reg_we",
+        "params": {
+          "inputs": 3,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "a": "event_wb",
+          "b": "ev_none",
+          "y": "ev_none_wb"
+        },
+        "id": "c_ev_none_wb",
+        "params": {
+          "op": "eq",
+          "width": 3
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "a": "event_wb",
+          "b": "ev_write",
+          "y": "ev_write_wb"
+        },
+        "id": "c_ev_write_wb",
+        "params": {
+          "op": "eq",
+          "width": 3
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "in0": "ev_none_wb",
+          "in1": "ev_write_wb",
+          "y": "nostop_wb"
+        },
+        "id": "g_nostop",
+        "params": {
+          "inputs": 2,
+          "op": "or",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "nostop_wb",
+          "y": "event_stop_wb"
+        },
+        "id": "g_event_stop",
+        "params": {
+          "inputs": 1,
+          "op": "not",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "valid_wb",
+          "in1": "event_stop_wb",
+          "y": "stop_wb"
+        },
+        "id": "g_stop",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "stop_wb",
+          "y": "nstop_wb"
+        },
+        "id": "g_nstop",
+        "params": {
+          "inputs": 1,
+          "op": "not",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in": "instr_id",
+          "out": "instr25_id"
+        },
+        "id": "s_instr25_id",
+        "params": {
+          "inWidth": 32,
+          "lsb": 25,
+          "width": 1
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in0": "is_rtype",
+          "in1": "instr25_id",
+          "y": "mext_id"
+        },
+        "id": "g_mext",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in": "funct3_ex",
+          "out": "md_op_ex"
+        },
+        "id": "s_md_op",
+        "params": {
+          "inWidth": 3,
+          "lsb": 0,
+          "width": 2
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in": "funct3_ex",
+          "out": "md_hi_ex"
+        },
+        "id": "s_md_hi",
+        "params": {
+          "inWidth": 3,
+          "lsb": 2,
+          "width": 1
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "a": "src_a_ex",
+          "b": "src_b_ex",
+          "op": "md_op_ex",
+          "y": "mul_y_ex"
+        },
+        "id": "md_mul",
+        "params": {
+          "width": 32
+        },
+        "type": "multiplier"
+      },
+      {
+        "connect": {
+          "a": "src_a_ex",
+          "b": "src_b_ex",
+          "busy": "div_busy",
+          "done": "div_done",
+          "op": "md_op_ex",
+          "start": "div_stall",
+          "y": "div_y_ex"
+        },
+        "id": "md_div",
+        "params": {
+          "width": 32
+        },
+        "type": "divider"
+      },
+      {
+        "connect": {
+          "in0": "mul_y_ex",
+          "in1": "div_y_ex",
+          "sel": "md_hi_ex",
+          "y": "md_y_ex"
+        },
+        "id": "md_ymux",
+        "params": {
+          "inputs": 2,
+          "width": 32
+        },
+        "type": "mux"
+      },
+      {
+        "connect": {
+          "a": "event_ex",
+          "b": "ev_none",
+          "y": "ev_free_ex"
+        },
+        "id": "c_ev_free_ex",
+        "params": {
+          "op": "eq",
+          "width": 3
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "in0": "valid_ex",
+          "in1": "is_md_ex",
+          "in2": "md_hi_ex",
+          "in3": "ev_free_ex",
+          "y": "div_ex"
+        },
+        "id": "g_div_ex",
+        "params": {
+          "inputs": 4,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "div_done",
+          "in1": "div_fin",
+          "y": "div_cmp"
+        },
+        "id": "g_div_cmp",
+        "params": {
+          "inputs": 2,
+          "op": "or",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "div_cmp",
+          "y": "ndiv_cmp"
+        },
+        "id": "g_ndiv_cmp",
+        "params": {
+          "inputs": 1,
+          "op": "not",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "div_ex",
+          "in1": "ndiv_cmp",
+          "y": "div_stall"
+        },
+        "id": "g_div_stall",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "in0": "ex_hold",
+          "in1": "div_cmp",
+          "y": "div_fin_d"
+        },
+        "id": "g_div_fin_d",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "d": "div_fin_d",
+          "q": "div_fin"
+        },
+        "id": "r_div_fin",
+        "params": {
+          "resetValue": 0,
+          "width": 1
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "y": "md_code"
+        },
+        "id": "c_md_code",
+        "params": {
+          "value": 14,
+          "width": 4
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "a": "ALUCtrl_ex",
+          "b": "md_code",
+          "y": "is_md_ex"
+        },
+        "id": "c_is_md",
+        "params": {
+          "op": "eq",
+          "width": 4
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "in0": "alu_y_ex",
+          "in1": "md_y_ex",
+          "sel": "is_md_ex",
+          "y": "ex_y_ex"
+        },
+        "id": "exm",
+        "params": {
+          "inputs": 2,
+          "width": 32
+        },
+        "type": "mux"
+      }
+    ],
+    "isa": [
+      "add",
+      "addi",
+      "and",
+      "andi",
+      "auipc",
+      "beq",
+      "bge",
+      "bgeu",
+      "blt",
+      "bltu",
+      "bne",
+      "div",
+      "divu",
+      "ebreak",
+      "ecall",
+      "fence",
+      "fence.i",
+      "jal",
+      "jalr",
+      "lb",
+      "lbu",
+      "lh",
+      "lhu",
+      "lui",
+      "lw",
+      "mul",
+      "mulh",
+      "mulhsu",
+      "mulhu",
+      "or",
+      "ori",
+      "rem",
+      "remu",
+      "sb",
+      "sh",
+      "sll",
+      "slli",
+      "slt",
+      "slti",
+      "sltiu",
+      "sltu",
+      "sra",
+      "srai",
+      "srl",
+      "srli",
+      "sub",
+      "sw",
+      "xor",
+      "xori"
+    ],
+    "name": "riscv_rv32im",
+    "nets": [
+      {
+        "input": true,
+        "name": "clk",
+        "width": 1
+      },
+      {
+        "input": true,
+        "name": "reset",
+        "width": 1
+      },
+      {
+        "input": true,
+        "name": "imem_ready",
+        "width": 1
+      },
+      {
+        "input": true,
+        "name": "dmem_ready",
+        "width": 1
+      },
+      {
+        "name": "pc_next",
+        "width": 32
+      },
+      {
+        "name": "pc_if",
+        "width": 32
+      },
+      {
+        "name": "pc_en",
+        "width": 1
+      },
+      {
+        "name": "stall_if",
+        "width": 1
+      },
+      {
+        "name": "nstall_if",
+        "width": 1
+      },
+      {
+        "name": "PCSel_ex",
+        "width": 1
+      },
+      {
+        "name": "fetch_go",
+        "width": 1
+      },
+      {
+        "name": "adv_en",
+        "width": 1
+      },
+      {
+        "name": "instr_raw_if",
+        "width": 32
+      },
+      {
+        "name": "four",
+        "width": 32
+      },
+      {
+        "name": "pc_plus4_if",
+        "width": 32
+      },
+      {
+        "name": "pc_low_if",
+        "width": 2
+      },
+      {
+        "name": "zero2",
+        "width": 2
+      },
+      {
+        "name": "pc_mis_if",
+        "width": 1
+      },
+      {
+        "name": "npc_mis_if",
+        "width": 1
+      },
+      {
+        "name": "fetch_ok_if",
+        "width": 1
+      },
+      {
+        "name": "ifault_if",
+        "width": 1
+      },
+      {
+        "name": "zero32",
+        "width": 32
+      },
+      {
+        "name": "instr_if",
+        "width": 32
+      },
+      {
+        "name": "instr_nz_if",
+        "width": 1
+      },
+      {
+        "name": "valid_if",
+        "width": 1
+      },
+      {
+        "name": "pc_redirect_ex",
+        "width": 32
+      },
+      {
+        "name": "instr_id",
+        "width": 32
+      },
+      {
+        "name": "id_en",
+        "width": 1
+      },
+      {
+        "name": "clear_id",
+        "width": 1
+      },
+      {
+        "name": "pc_id",
+        "width": 32
+      },
+      {
+        "name": "pc_plus4_id",
+        "width": 32
+      },
+      {
+        "name": "valid_id",
+        "width": 1
+      },
+      {
+        "name": "ifault_id",
+        "width": 1
+      },
+      {
+        "name": "instr_ex",
+        "width": 32
+      },
+      {
+        "name": "clear_ex",
+        "width": 1
+      },
+      {
+        "name": "pc_ex",
+        "width": 32
+      },
+      {
+        "name": "pc_plus4_ex",
+        "width": 32
+      },
+      {
+        "name": "rs1_val_d",
+        "width": 32
+      },
+      {
+        "name": "rs1_val_ex",
+        "width": 32
+      },
+      {
+        "name": "rs2_val_d",
+        "width": 32
+      },
+      {
+        "name": "rs2_val_ex",
+        "width": 32
+      },
+      {
+        "name": "imm_id",
+        "width": 32
+      },
+      {
+        "name": "imm_ex",
+        "width": 32
+      },
+      {
+        "name": "rs1_id",
+        "width": 5
+      },
+      {
+        "name": "rs1_ex",
+        "width": 5
+      },
+      {
+        "name": "rs2_id",
+        "width": 5
+      },
+      {
+        "name": "rs2_ex",
+        "width": 5
+      },
+      {
+        "name": "rd_id",
+        "width": 5
+      },
+      {
+        "name": "rd_ex",
+        "width": 5
+      },
+      {
+        "name": "funct3_id",
+        "width": 3
+      },
+      {
+        "name": "funct3_ex",
+        "width": 3
+      },
+      {
+        "name": "RegWrite_id",
+        "width": 1
+      },
+      {
+        "name": "RegWrite_ex",
+        "width": 1
+      },
+      {
+        "name": "ALUSrc_id",
+        "width": 1
+      },
+      {
+        "name": "ALUSrc_ex",
+        "width": 1
+      },
+      {
+        "name": "MemWrite_id",
+        "width": 1
+      },
+      {
+        "name": "MemWrite_ex",
+        "width": 1
+      },
+      {
+        "name": "Branch_id",
+        "width": 1
+      },
+      {
+        "name": "Branch_ex",
+        "width": 1
+      },
+      {
+        "name": "Jump_id",
+        "width": 1
+      },
+      {
+        "name": "Jump_ex",
+        "width": 1
+      },
+      {
+        "name": "TargetSrc_id",
+        "width": 1
+      },
+      {
+        "name": "TargetSrc_ex",
+        "width": 1
+      },
+      {
+        "name": "ResultSel_id",
+        "width": 2
+      },
+      {
+        "name": "ResultSel_ex",
+        "width": 2
+      },
+      {
+        "name": "ALUCtrl_id",
+        "width": 4
+      },
+      {
+        "name": "ALUCtrl_ex",
+        "width": 4
+      },
+      {
+        "name": "valid_ex",
+        "width": 1
+      },
+      {
+        "name": "event_id",
+        "width": 3
+      },
+      {
+        "name": "event_ex",
+        "width": 3
+      },
+      {
+        "name": "instr_mem",
+        "width": 32
+      },
+      {
+        "name": "clear_mem",
+        "width": 1
+      },
+      {
+        "name": "exres_ex",
+        "width": 32
+      },
+      {
+        "name": "exres_mem",
+        "width": 32
+      },
+      {
+        "name": "fwd_b_ex",
+        "width": 32
+      },
+      {
+        "name": "store_data_mem",
+        "width": 32
+      },
+      {
+        "name": "rd_mem",
+        "width": 5
+      },
+      {
+        "name": "RegWrite_ex_eff",
+        "width": 1
+      },
+      {
+        "name": "RegWrite_mem",
+        "width": 1
+      },
+      {
+        "name": "MemWrite_mem",
+        "width": 1
+      },
+      {
+        "name": "ResultSel_mem",
+        "width": 2
+      },
+      {
+        "name": "pc_mem",
+        "width": 32
+      },
+      {
+        "name": "valid_mem",
+        "width": 1
+      },
+      {
+        "name": "event_ex_x",
+        "width": 3
+      },
+      {
+        "name": "event_mem",
+        "width": 3
+      },
+      {
+        "name": "instr_wb",
+        "width": 32
+      },
+      {
+        "name": "mem_stall",
+        "width": 1
+      },
+      {
+        "name": "exres_wb",
+        "width": 32
+      },
+      {
+        "name": "rdata_mem",
+        "width": 32
+      },
+      {
+        "name": "rdata_wb",
+        "width": 32
+      },
+      {
+        "name": "rd_wb",
+        "width": 5
+      },
+      {
+        "name": "RegWrite_wb",
+        "width": 1
+      },
+      {
+        "name": "ResultSel_wb",
+        "width": 2
+      },
+      {
+        "name": "pc_wb",
+        "width": 32
+      },
+      {
+        "name": "valid_wb",
+        "width": 1
+      },
+      {
+        "name": "event_mem_x",
+        "width": 3
+      },
+      {
+        "name": "event_wb",
+        "width": 3
+      },
+      {
+        "name": "op_id",
+        "width": 7
+      },
+      {
+        "name": "rd_raw",
+        "width": 5
+      },
+      {
+        "name": "rs1_raw",
+        "width": 5
+      },
+      {
+        "name": "rs2_raw",
+        "width": 5
+      },
+      {
+        "name": "instr30_id",
+        "width": 1
+      },
+      {
+        "name": "funct7_id",
+        "width": 7
+      },
+      {
+        "name": "is_rtype",
+        "width": 1
+      },
+      {
+        "name": "op_lui",
+        "width": 7
+      },
+      {
+        "name": "op_auipc",
+        "width": 7
+      },
+      {
+        "name": "op_jal",
+        "width": 7
+      },
+      {
+        "name": "op_r",
+        "width": 7
+      },
+      {
+        "name": "op_store",
+        "width": 7
+      },
+      {
+        "name": "op_branch",
+        "width": 7
+      },
+      {
+        "name": "op_misc",
+        "width": 7
+      },
+      {
+        "name": "op_system",
+        "width": 7
+      },
+      {
+        "name": "is_lui",
+        "width": 1
+      },
+      {
+        "name": "is_auipc",
+        "width": 1
+      },
+      {
+        "name": "is_jal",
+        "width": 1
+      },
+      {
+        "name": "is_r",
+        "width": 1
+      },
+      {
+        "name": "is_store",
+        "width": 1
+      },
+      {
+        "name": "is_branch_id",
+        "width": 1
+      },
+      {
+        "name": "is_misc",
+        "width": 1
+      },
+      {
+        "name": "is_system",
+        "width": 1
+      },
+      {
+        "name": "ecall_word",
+        "width": 32
+      },
+      {
+        "name": "ebreak_word",
+        "width": 32
+      },
+      {
+        "name": "halt_word",
+        "width": 32
+      },
+      {
+        "name": "is_ecall_id",
+        "width": 1
+      },
+      {
+        "name": "is_ebreak_id",
+        "width": 1
+      },
+      {
+        "name": "is_halt_id",
+        "width": 1
+      },
+      {
+        "name": "sys_ok_id",
+        "width": 1
+      },
+      {
+        "name": "haltlike_id",
+        "width": 1
+      },
+      {
+        "name": "no_rs1",
+        "width": 1
+      },
+      {
+        "name": "uses_rs1",
+        "width": 1
+      },
+      {
+        "name": "uses_rs2",
+        "width": 1
+      },
+      {
+        "name": "zero5",
+        "width": 5
+      },
+      {
+        "name": "a0_reg",
+        "width": 5
+      },
+      {
+        "name": "a2_reg",
+        "width": 5
+      },
+      {
+        "name": "a7_reg",
+        "width": 5
+      },
+      {
+        "name": "rs1_sel_id",
+        "width": 5
+      },
+      {
+        "name": "rs2_sel_id",
+        "width": 5
+      },
+      {
+        "name": "ImmSel_id",
+        "width": 3
+      },
+      {
+        "name": "MemWrite_dec",
+        "width": 1
+      },
+      {
+        "name": "ALUOp_id",
+        "width": 2
+      },
+      {
+        "name": "legal_id",
+        "width": 1
+      },
+      {
+        "name": "ev_none",
+        "width": 3
+      },
+      {
+        "name": "ev_halt",
+        "width": 3
+      },
+      {
+        "name": "ev_write",
+        "width": 3
+      },
+      {
+        "name": "ev_ecall",
+        "width": 3
+      },
+      {
+        "name": "ev_illegal",
+        "width": 3
+      },
+      {
+        "name": "ev_ifault",
+        "width": 3
+      },
+      {
+        "name": "ev_misal",
+        "width": 3
+      },
+      {
+        "name": "ev_halt_id",
+        "width": 3
+      },
+      {
+        "name": "ev_legal_id",
+        "width": 3
+      },
+      {
+        "name": "result_wb",
+        "width": 32
+      },
+      {
+        "name": "reg_we",
+        "width": 1
+      },
+      {
+        "name": "rs1_val_id",
+        "width": 32
+      },
+      {
+        "name": "rs2_val_id",
+        "width": 32
+      },
+      {
+        "name": "MemRead_mem",
+        "width": 1
+      },
+      {
+        "name": "access_mem",
+        "width": 1
+      },
+      {
+        "name": "dmem_wait",
+        "width": 1
+      },
+      {
+        "name": "div_stall",
+        "width": 1
+      },
+      {
+        "name": "ex_hold",
+        "width": 1
+      },
+      {
+        "name": "stall_id",
+        "width": 1
+      },
+      {
+        "name": "flush_id",
+        "width": 1
+      },
+      {
+        "name": "flush_ex",
+        "width": 1
+      },
+      {
+        "name": "nmem_stall",
+        "width": 1
+      },
+      {
+        "name": "src_a_ex",
+        "width": 32
+      },
+      {
+        "name": "rs_load",
+        "width": 2
+      },
+      {
+        "name": "MemRead_ex",
+        "width": 1
+      },
+      {
+        "name": "rd_mem_nz",
+        "width": 1
+      },
+      {
+        "name": "rd_wb_nz",
+        "width": 1
+      },
+      {
+        "name": "eq_mem_a",
+        "width": 1
+      },
+      {
+        "name": "eq_wb_a",
+        "width": 1
+      },
+      {
+        "name": "eq_mem_b",
+        "width": 1
+      },
+      {
+        "name": "eq_wb_b",
+        "width": 1
+      },
+      {
+        "name": "mem_hit_a",
+        "width": 1
+      },
+      {
+        "name": "wb_hit_a",
+        "width": 1
+      },
+      {
+        "name": "mem_hit_b",
+        "width": 1
+      },
+      {
+        "name": "wb_hit_b",
+        "width": 1
+      },
+      {
+        "name": "fwd_sel_a",
+        "width": 2
+      },
+      {
+        "name": "fwd_sel_b",
+        "width": 2
+      },
+      {
+        "name": "rd_ex_nz",
+        "width": 1
+      },
+      {
+        "name": "eq_lu_a",
+        "width": 1
+      },
+      {
+        "name": "eq_lu_b",
+        "width": 1
+      },
+      {
+        "name": "lu_any",
+        "width": 1
+      },
+      {
+        "name": "load_use",
+        "width": 1
+      },
+      {
+        "name": "src_b_ex",
+        "width": 32
+      },
+      {
+        "name": "lt_ex",
+        "width": 1
+      },
+      {
+        "name": "ltu_ex",
+        "width": 1
+      },
+      {
+        "name": "alu_y_ex",
+        "width": 32
+      },
+      {
+        "name": "zero_ex",
+        "width": 1
+      },
+      {
+        "name": "BranchTaken_ex",
+        "width": 1
+      },
+      {
+        "name": "target_base_ex",
+        "width": 32
+      },
+      {
+        "name": "target_sum_ex",
+        "width": 32
+      },
+      {
+        "name": "target_hi_ex",
+        "width": 31
+      },
+      {
+        "name": "zero1",
+        "width": 1
+      },
+      {
+        "name": "pc_target_ex",
+        "width": 32
+      },
+      {
+        "name": "br_hit_ex",
+        "width": 1
+      },
+      {
+        "name": "is_ecall_ex",
+        "width": 1
+      },
+      {
+        "name": "a7_exit",
+        "width": 32
+      },
+      {
+        "name": "a7_write",
+        "width": 32
+      },
+      {
+        "name": "a7_exit_ex",
+        "width": 1
+      },
+      {
+        "name": "a7_write_ex",
+        "width": 1
+      },
+      {
+        "name": "ec_ev_a_ex",
+        "width": 3
+      },
+      {
+        "name": "ec_ev_b_ex",
+        "width": 3
+      },
+      {
+        "name": "ecall_wr_ex",
+        "width": 1
+      },
+      {
+        "name": "off_mem",
+        "width": 2
+      },
+      {
+        "name": "size_mem",
+        "width": 2
+      },
+      {
+        "name": "misal_mem",
+        "width": 1
+      },
+      {
+        "name": "nmisal_mem",
+        "width": 1
+      },
+      {
+        "name": "run",
+        "width": 1
+      },
+      {
+        "name": "nstop_wb",
+        "width": 1
+      },
+      {
+        "name": "mem_we",
+        "width": 1
+      },
+      {
+        "name": "dm_wdata_mem",
+        "width": 32
+      },
+      {
+        "name": "dm_be_mem",
+        "width": 4
+      },
+      {
+        "name": "ev_free_mem",
+        "width": 1
+      },
+      {
+        "name": "ev_misal_mem",
+        "width": 1
+      },
+      {
+        "name": "load_wb",
+        "width": 1
+      },
+      {
+        "name": "off_wb",
+        "width": 2
+      },
+      {
+        "name": "funct3_wb",
+        "width": 3
+      },
+      {
+        "name": "load_val_wb",
+        "width": 32
+      },
+      {
+        "name": "ev_none_wb",
+        "width": 1
+      },
+      {
+        "name": "ev_write_wb",
+        "width": 1
+      },
+      {
+        "name": "nostop_wb",
+        "width": 1
+      },
+      {
+        "name": "event_stop_wb",
+        "width": 1
+      },
+      {
+        "name": "stop_wb",
+        "width": 1
+      },
+      {
+        "name": "instr25_id",
+        "width": 1
+      },
+      {
+        "name": "mext_id",
+        "width": 1
+      },
+      {
+        "name": "md_y_ex",
+        "width": 32
+      },
+      {
+        "name": "md_code",
+        "width": 4
+      },
+      {
+        "name": "is_md_ex",
+        "width": 1
+      },
+      {
+        "name": "ex_y_ex",
+        "width": 32
+      },
+      {
+        "name": "md_op_ex",
+        "width": 2
+      },
+      {
+        "name": "md_hi_ex",
+        "width": 1
+      },
+      {
+        "name": "mul_y_ex",
+        "width": 32
+      },
+      {
+        "name": "div_y_ex",
+        "width": 32
+      },
+      {
+        "name": "div_busy",
+        "width": 1
+      },
+      {
+        "name": "div_done",
+        "width": 1
+      },
+      {
+        "name": "ev_free_ex",
+        "width": 1
+      },
+      {
+        "name": "div_ex",
+        "width": 1
+      },
+      {
+        "name": "div_cmp",
+        "width": 1
+      },
+      {
+        "name": "ndiv_cmp",
+        "width": 1
+      },
+      {
+        "name": "div_fin_d",
+        "width": 1
+      },
+      {
+        "name": "div_fin",
+        "width": 1
+      }
+    ],
+    "reset": "reset",
+    "tables": {
+      "alu_decoder": [
+        {
+          "ALUCtrl": "0000",
+          "ALUOp": "00",
+          "funct3": "xxx",
+          "instr30": "x",
+          "is_rtype": "x",
+          "mext": "x",
+          "used_by": "lw, sw: add"
+        },
+        {
+          "ALUCtrl": "1000",
+          "ALUOp": "01",
+          "funct3": "xxx",
+          "instr30": "x",
+          "is_rtype": "x",
+          "mext": "x",
+          "used_by": "branches: subtract"
+        },
+        {
+          "ALUCtrl": "0000",
+          "ALUOp": "10",
+          "funct3": "000",
+          "instr30": "x",
+          "is_rtype": "0",
+          "mext": "0",
+          "used_by": "addi"
+        },
+        {
+          "ALUCtrl": "0000",
+          "ALUOp": "10",
+          "funct3": "000",
+          "instr30": "0",
+          "is_rtype": "1",
+          "mext": "0",
+          "used_by": "add"
+        },
+        {
+          "ALUCtrl": "1000",
+          "ALUOp": "10",
+          "funct3": "000",
+          "instr30": "1",
+          "is_rtype": "1",
+          "mext": "0",
+          "used_by": "sub"
+        },
+        {
+          "ALUCtrl": "0001",
+          "ALUOp": "10",
+          "funct3": "001",
+          "instr30": "x",
+          "is_rtype": "x",
+          "mext": "0",
+          "used_by": "sll, slli"
+        },
+        {
+          "ALUCtrl": "0010",
+          "ALUOp": "10",
+          "funct3": "010",
+          "instr30": "x",
+          "is_rtype": "x",
+          "mext": "0",
+          "used_by": "slt, slti"
+        },
+        {
+          "ALUCtrl": "0011",
+          "ALUOp": "10",
+          "funct3": "011",
+          "instr30": "x",
+          "is_rtype": "x",
+          "mext": "0",
+          "used_by": "sltu, sltiu"
+        },
+        {
+          "ALUCtrl": "0100",
+          "ALUOp": "10",
+          "funct3": "100",
+          "instr30": "x",
+          "is_rtype": "x",
+          "mext": "0",
+          "used_by": "xor, xori"
+        },
+        {
+          "ALUCtrl": "0101",
+          "ALUOp": "10",
+          "funct3": "101",
+          "instr30": "0",
+          "is_rtype": "x",
+          "mext": "0",
+          "used_by": "srl, srli"
+        },
+        {
+          "ALUCtrl": "1101",
+          "ALUOp": "10",
+          "funct3": "101",
+          "instr30": "1",
+          "is_rtype": "x",
+          "mext": "0",
+          "used_by": "sra, srai"
+        },
+        {
+          "ALUCtrl": "1110",
+          "ALUOp": "10",
+          "funct3": "xxx",
+          "instr30": "x",
+          "is_rtype": "1",
+          "mext": "1",
+          "used_by": "mul, mulh, mulhsu, mulhu, div, divu, rem, remu: the unit md"
+        },
+        {
+          "ALUCtrl": "0110",
+          "ALUOp": "10",
+          "funct3": "110",
+          "instr30": "x",
+          "is_rtype": "x",
+          "mext": "0",
+          "used_by": "or, ori"
+        },
+        {
+          "ALUCtrl": "0111",
+          "ALUOp": "10",
+          "funct3": "111",
+          "instr30": "x",
+          "is_rtype": "x",
+          "mext": "0",
+          "used_by": "and, andi"
+        },
+        {
+          "ALUCtrl": "1111",
+          "ALUOp": "11",
+          "funct3": "xxx",
+          "instr30": "x",
+          "is_rtype": "x",
+          "mext": "x",
+          "used_by": "lui: pass"
+        }
+      ],
+      "alu_ops": [
+        {
+          "ALUCtrl": "0000",
+          "op": "add"
+        },
+        {
+          "ALUCtrl": "1000",
+          "op": "sub"
+        },
+        {
+          "ALUCtrl": "0001",
+          "op": "sll"
+        },
+        {
+          "ALUCtrl": "0010",
+          "op": "slt"
+        },
+        {
+          "ALUCtrl": "0011",
+          "op": "sltu"
+        },
+        {
+          "ALUCtrl": "0100",
+          "op": "xor"
+        },
+        {
+          "ALUCtrl": "0101",
+          "op": "srl"
+        },
+        {
+          "ALUCtrl": "1101",
+          "op": "sra"
+        },
+        {
+          "ALUCtrl": "0110",
+          "op": "or"
+        },
+        {
+          "ALUCtrl": "0111",
+          "op": "and"
+        },
+        {
+          "ALUCtrl": "1111",
+          "op": "pass"
+        }
+      ],
+      "branch_cond": [
+        {
+          "BranchTaken": "zero",
+          "funct3": "000",
+          "instr": "beq"
+        },
+        {
+          "BranchTaken": "~zero",
+          "funct3": "001",
+          "instr": "bne"
+        },
+        {
+          "BranchTaken": "lt",
+          "funct3": "100",
+          "instr": "blt"
+        },
+        {
+          "BranchTaken": "~lt",
+          "funct3": "101",
+          "instr": "bge"
+        },
+        {
+          "BranchTaken": "ltu",
+          "funct3": "110",
+          "instr": "bltu"
+        },
+        {
+          "BranchTaken": "~ltu",
+          "funct3": "111",
+          "instr": "bgeu"
+        }
+      ],
+      "forwarding": [
+        {
+          "fwd_sel": "10",
+          "mem_hit": "1",
+          "used_by": "forward from MEM: the result of the instruction one ahead (exres_mem)",
+          "wb_hit": "x"
+        },
+        {
+          "fwd_sel": "01",
+          "mem_hit": "0",
+          "used_by": "forward from WB: the result of the instruction two ahead (result_wb)",
+          "wb_hit": "1"
+        }
+      ],
+      "hazard": [
+        {
+          "flush_ex": "1",
+          "flush_id": "0",
+          "load_use": "1",
+          "redirect": "x",
+          "stall_id": "1",
+          "stall_if": "1",
+          "used_by": "load-use stall: hold the PC and IF/ID, a bubble into ID/EX"
+        },
+        {
+          "flush_ex": "1",
+          "flush_id": "1",
+          "load_use": "0",
+          "redirect": "1",
+          "stall_id": "0",
+          "stall_if": "0",
+          "used_by": "taken branch or jump resolved in EX: bubbles into IF/ID and ID/EX"
+        }
+      ],
+      "imm_sel": [
+        {
+          "ImmSel": "000",
+          "format": "I (ALU, lw, jalr)"
+        },
+        {
+          "ImmSel": "001",
+          "format": "S (sw)"
+        },
+        {
+          "ImmSel": "010",
+          "format": "B (branches)"
+        },
+        {
+          "ImmSel": "011",
+          "format": "U (lui, auipc)"
+        },
+        {
+          "ImmSel": "100",
+          "format": "J (jal)"
+        }
+      ],
+      "legality": [
+        {
+          "funct3": "xxx",
+          "funct7": "0000000",
+          "legal": "1",
+          "op": "0110011",
+          "sys": "x",
+          "used_by": "add, sll, slt, sltu, xor, srl, or, and"
+        },
+        {
+          "funct3": "xxx",
+          "funct7": "0000001",
+          "legal": "1",
+          "op": "0110011",
+          "sys": "x",
+          "used_by": "mul, mulh, mulhsu, mulhu, div, divu, rem, remu"
+        },
+        {
+          "funct3": "000",
+          "funct7": "0100000",
+          "legal": "1",
+          "op": "0110011",
+          "sys": "x",
+          "used_by": "sub"
+        },
+        {
+          "funct3": "101",
+          "funct7": "0100000",
+          "legal": "1",
+          "op": "0110011",
+          "sys": "x",
+          "used_by": "sra"
+        },
+        {
+          "funct3": "0x0",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "0010011",
+          "sys": "x",
+          "used_by": "addi, slti"
+        },
+        {
+          "funct3": "011",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "0010011",
+          "sys": "x",
+          "used_by": "sltiu"
+        },
+        {
+          "funct3": "1x0",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "0010011",
+          "sys": "x",
+          "used_by": "xori, ori"
+        },
+        {
+          "funct3": "111",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "0010011",
+          "sys": "x",
+          "used_by": "andi"
+        },
+        {
+          "funct3": "001",
+          "funct7": "0000000",
+          "legal": "1",
+          "op": "0010011",
+          "sys": "x",
+          "used_by": "slli"
+        },
+        {
+          "funct3": "101",
+          "funct7": "0000000",
+          "legal": "1",
+          "op": "0010011",
+          "sys": "x",
+          "used_by": "srli"
+        },
+        {
+          "funct3": "101",
+          "funct7": "0100000",
+          "legal": "1",
+          "op": "0010011",
+          "sys": "x",
+          "used_by": "srai"
+        },
+        {
+          "funct3": "00x",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "0000011",
+          "sys": "x",
+          "used_by": "lb, lh"
+        },
+        {
+          "funct3": "010",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "0000011",
+          "sys": "x",
+          "used_by": "lw"
+        },
+        {
+          "funct3": "10x",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "0000011",
+          "sys": "x",
+          "used_by": "lbu, lhu"
+        },
+        {
+          "funct3": "00x",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "0100011",
+          "sys": "x",
+          "used_by": "sb, sh"
+        },
+        {
+          "funct3": "010",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "0100011",
+          "sys": "x",
+          "used_by": "sw"
+        },
+        {
+          "funct3": "00x",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "1100011",
+          "sys": "x",
+          "used_by": "beq, bne"
+        },
+        {
+          "funct3": "1xx",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "1100011",
+          "sys": "x",
+          "used_by": "blt, bge, bltu, bgeu"
+        },
+        {
+          "funct3": "xxx",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "1101111",
+          "sys": "x",
+          "used_by": "jal"
+        },
+        {
+          "funct3": "000",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "1100111",
+          "sys": "x",
+          "used_by": "jalr"
+        },
+        {
+          "funct3": "xxx",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "0110111",
+          "sys": "x",
+          "used_by": "lui"
+        },
+        {
+          "funct3": "xxx",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "0010111",
+          "sys": "x",
+          "used_by": "auipc"
+        },
+        {
+          "funct3": "xxx",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "0001111",
+          "sys": "x",
+          "used_by": "fence, fence.i: no-operations"
+        },
+        {
+          "funct3": "xxx",
+          "funct7": "xxxxxxx",
+          "legal": "1",
+          "op": "1110011",
+          "sys": "1",
+          "used_by": "ecall, ebreak (exactly these two words)"
+        }
+      ],
+      "main_decoder": {
+        "columns": [
+          {
+            "class": "R",
+            "op": 51,
+            "values": {
+              "ALUOp": "10",
+              "ALUSrc": "0",
+              "Branch": "0",
+              "ImmSel": "xxx",
+              "Jump": "0",
+              "MemWrite": "0",
+              "RegWrite": "1",
+              "ResultSel": "00",
+              "TargetSrc": "x"
+            }
+          },
+          {
+            "class": "I-ALU",
+            "op": 19,
+            "values": {
+              "ALUOp": "10",
+              "ALUSrc": "1",
+              "Branch": "0",
+              "ImmSel": "000",
+              "Jump": "0",
+              "MemWrite": "0",
+              "RegWrite": "1",
+              "ResultSel": "00",
+              "TargetSrc": "x"
+            }
+          },
+          {
+            "class": "load",
+            "op": 3,
+            "values": {
+              "ALUOp": "00",
+              "ALUSrc": "1",
+              "Branch": "0",
+              "ImmSel": "000",
+              "Jump": "0",
+              "MemWrite": "0",
+              "RegWrite": "1",
+              "ResultSel": "01",
+              "TargetSrc": "x"
+            }
+          },
+          {
+            "class": "store",
+            "op": 35,
+            "values": {
+              "ALUOp": "00",
+              "ALUSrc": "1",
+              "Branch": "0",
+              "ImmSel": "001",
+              "Jump": "0",
+              "MemWrite": "1",
+              "RegWrite": "0",
+              "ResultSel": "xx",
+              "TargetSrc": "x"
+            }
+          },
+          {
+            "class": "branch",
+            "op": 99,
+            "values": {
+              "ALUOp": "01",
+              "ALUSrc": "0",
+              "Branch": "1",
+              "ImmSel": "010",
+              "Jump": "0",
+              "MemWrite": "0",
+              "RegWrite": "0",
+              "ResultSel": "xx",
+              "TargetSrc": "0"
+            }
+          },
+          {
+            "class": "jal",
+            "op": 111,
+            "values": {
+              "ALUOp": "xx",
+              "ALUSrc": "x",
+              "Branch": "x",
+              "ImmSel": "100",
+              "Jump": "1",
+              "MemWrite": "0",
+              "RegWrite": "1",
+              "ResultSel": "10",
+              "TargetSrc": "0"
+            }
+          },
+          {
+            "class": "jalr",
+            "op": 103,
+            "values": {
+              "ALUOp": "xx",
+              "ALUSrc": "x",
+              "Branch": "x",
+              "ImmSel": "000",
+              "Jump": "1",
+              "MemWrite": "0",
+              "RegWrite": "1",
+              "ResultSel": "10",
+              "TargetSrc": "1"
+            }
+          },
+          {
+            "class": "lui",
+            "op": 55,
+            "values": {
+              "ALUOp": "11",
+              "ALUSrc": "1",
+              "Branch": "0",
+              "ImmSel": "011",
+              "Jump": "0",
+              "MemWrite": "0",
+              "RegWrite": "1",
+              "ResultSel": "00",
+              "TargetSrc": "x"
+            }
+          },
+          {
+            "class": "auipc",
+            "op": 23,
+            "values": {
+              "ALUOp": "xx",
+              "ALUSrc": "x",
+              "Branch": "0",
+              "ImmSel": "011",
+              "Jump": "0",
+              "MemWrite": "0",
+              "RegWrite": "1",
+              "ResultSel": "11",
+              "TargetSrc": "0"
+            }
+          },
+          {
+            "class": "fence",
+            "op": 15,
+            "values": {
+              "ALUOp": "xx",
+              "ALUSrc": "0",
+              "Branch": "0",
+              "ImmSel": "xxx",
+              "Jump": "0",
+              "MemWrite": "0",
+              "RegWrite": "0",
+              "ResultSel": "00",
+              "TargetSrc": "x"
+            }
+          },
+          {
+            "class": "system",
+            "op": 115,
+            "values": {
+              "ALUOp": "11",
+              "ALUSrc": "0",
+              "Branch": "0",
+              "ImmSel": "xxx",
+              "Jump": "0",
+              "MemWrite": "0",
+              "RegWrite": "0",
+              "ResultSel": "00",
+              "TargetSrc": "x"
+            }
+          }
+        ],
+        "default": "every output 0 for any other opcode (the reference RTL sets every don't-care to 0)",
+        "signals": [
+          "RegWrite",
+          "ImmSel",
+          "ALUSrc",
+          "MemWrite",
+          "ResultSel",
+          "Branch",
+          "Jump",
+          "ALUOp",
+          "TargetSrc"
+        ]
+      }
+    },
+    "tablesFrom": {
+      "_source": {
+        "ch06": {
+          "book_commit": "c2dc4c4892163ae96951a8584bf5b9ce7e55b490",
+          "exported_by": "tools/export_ch06.py",
+          "files": {
+            "chapters/chapter06/chapter06.tex": "17136d6f3736bfeea9c81bd13217bffe0d40364dacf4220d5d31159c43bcdc58"
+          }
+        }
+      },
+      "path": [
+        "content/data/ch06-tables.json"
+      ],
+      "written": [
+        "forwarding",
+        "hazard",
+        "legality",
+        "main_decoder"
+      ]
+    }
+  },
+  "kind": "graph-constrained RTL (tiers 1 and 2), the application's own five-stage RV32I processor: the Chapter 8 pipeline (branches resolved in EX, no predictor, forwarding and load-use stall from editable tables) widened to the whole base instruction set with byte lanes, environment calls, illegal-instruction and misalignment events, and ready inputs on both memories; with RV32M: a multiplier in EX (the ALU decoder widened by funct7[0]) and a sequential divider that holds EX for 34 cycles (div_stall), their result forwarded like the ALU's",
+  "layout": {
+    "blocks": {
+      "a0_reg": "rsel",
+      "a2_reg": "rsel",
+      "a7_exit": "ecx",
+      "a7_reg": "rsel",
+      "a7_write": "ecx",
+      "ac": "ac",
+      "add4": "add4",
+      "alu": "alu",
+      "alu_dec": "alu_dec",
+      "bc": "bc",
+      "bm": "bm",
+      "c_a7_exit": "ecx",
+      "c_a7_write": "ecx",
+      "c_eq_lu_a": "hz",
+      "c_eq_lu_b": "hz",
+      "c_eq_mem_a": "hz",
+      "c_eq_mem_b": "hz",
+      "c_eq_wb_a": "hz",
+      "c_eq_wb_b": "hz",
+      "c_ev_free_ex": "md",
+      "c_ev_free_mem": "evm",
+      "c_ev_none_wb": "stp",
+      "c_ev_write_wb": "stp",
+      "c_instr_nz": "fck",
+      "c_is_auipc": "rsel",
+      "c_is_branch_id": "rsel",
+      "c_is_ebreak_id": "evt",
+      "c_is_ecall_ex": "ecx",
+      "c_is_ecall_id": "evt",
+      "c_is_halt_id": "evt",
+      "c_is_jal": "rsel",
+      "c_is_lui": "rsel",
+      "c_is_md": "mdc",
+      "c_is_misc": "rsel",
+      "c_is_r": "rsel",
+      "c_is_store": "rsel",
+      "c_is_system": "rsel",
+      "c_load_wb": "rm",
+      "c_md_code": "mdc",
+      "c_memread_ex": "hz",
+      "c_memread_mem": "stl",
+      "c_pc_mis": "fck",
+      "c_rd_ex_nz": "hz",
+      "c_rd_mem_nz": "hz",
+      "c_rd_wb_nz": "hz",
+      "dec": "dec",
+      "dm": "dm",
+      "ebreak_word": "evt",
+      "ecall_word": "evt",
+      "ev_cat": "evt",
+      "ev_ecall": "ecx",
+      "ev_halt": "evt",
+      "ev_ifault": "evt",
+      "ev_illegal": "evt",
+      "ev_misal": "evm",
+      "ev_none": "stp",
+      "ev_write": "ecx",
+      "exm": "exm",
+      "fa": "fa",
+      "fb": "fb",
+      "four": "add4",
+      "g_access": "stl",
+      "g_adv_en": "stl",
+      "g_br_hit": "rdr",
+      "g_clear_ex": "stl",
+      "g_clear_id": "stl",
+      "g_clear_mem": "stl",
+      "g_div_cmp": "md",
+      "g_div_ex": "md",
+      "g_div_fin_d": "md",
+      "g_div_stall": "md",
+      "g_dmem_wait": "stl",
+      "g_ecall_wr": "ecx",
+      "g_ev_misal": "evm",
+      "g_event_stop": "stp",
+      "g_ex_hold": "stl",
+      "g_fetch_go": "stl",
+      "g_fetch_ok": "fck",
+      "g_haltlike": "evt",
+      "g_id_en": "stl",
+      "g_ifault": "fck",
+      "g_load_use": "hz",
+      "g_lu_any": "hz",
+      "g_mem_hit_a": "hz",
+      "g_mem_hit_b": "hz",
+      "g_mem_stall": "stl",
+      "g_mem_we": "mwe",
+      "g_mext": "alu_dec",
+      "g_mw_id": "gmw",
+      "g_ndiv_cmp": "md",
+      "g_nmem_stall": "stl",
+      "g_nmisal": "ac",
+      "g_no_rs1": "rsel",
+      "g_nostop": "stp",
+      "g_npc_mis": "fck",
+      "g_nstall_if": "stl",
+      "g_nstop": "stp",
+      "g_pc_en": "stl",
+      "g_pcsel": "rdr",
+      "g_reg_we": "rwe",
+      "g_run": "mwe",
+      "g_rw_eff": "ecx",
+      "g_stop": "stp",
+      "g_sys_ok": "evt",
+      "g_uses_rs1": "rsel",
+      "g_uses_rs2": "rsel",
+      "g_valid_if": "fck",
+      "g_wb_hit_a": "hz",
+      "g_wb_hit_b": "hz",
+      "halt_word": "evt",
+      "hu_fwd_a": "hz",
+      "hu_fwd_b": "hz",
+      "hu_hazard": "hz",
+      "im": "im",
+      "imem": "imem",
+      "imm": "imm",
+      "le": "le",
+      "leg": "leg",
+      "m_ec_a": "ecx",
+      "m_ec_b": "ecx",
+      "m_ev_ex": "ecx",
+      "m_ev_ifault": "evt",
+      "m_ev_legal": "evt",
+      "m_ev_mem": "evm",
+      "m_rd_sys": "rsel",
+      "m_rs1": "rsel",
+      "m_rs1_sys": "rsel",
+      "m_rs2": "rsel",
+      "m_rs2_sys": "rsel",
+      "md_div": "md",
+      "md_mul": "md",
+      "md_ymux": "md",
+      "op_auipc": "rsel",
+      "op_branch": "rsel",
+      "op_jal": "rsel",
+      "op_lui": "rsel",
+      "op_misc": "rsel",
+      "op_r": "rsel",
+      "op_store": "rsel",
+      "op_system": "rsel",
+      "pc": "pc",
+      "pcm": "pcm",
+      "r1_ifault": "r1",
+      "r1_instr": "r1",
+      "r1_pc": "r1",
+      "r1_pc_plus4": "r1",
+      "r1_valid": "r1",
+      "r2_ALUCtrl": "r2_c",
+      "r2_ALUSrc": "r2_c",
+      "r2_Branch": "r2_c",
+      "r2_Jump": "r2_c",
+      "r2_MemWrite": "r2_c",
+      "r2_RegWrite": "r2_c",
+      "r2_ResultSel": "r2_c",
+      "r2_TargetSrc": "r2_c",
+      "r2_event": "r2",
+      "r2_funct3": "r2_c",
+      "r2_imm": "r2",
+      "r2_instr": "r2",
+      "r2_pc": "r2",
+      "r2_pc_plus4": "r2",
+      "r2_rd": "r2",
+      "r2_rs1": "r2",
+      "r2_rs1_val": "r2",
+      "r2_rs2": "r2",
+      "r2_rs2_val": "r2",
+      "r2_valid": "r2",
+      "r3_MemWrite": "r3_c",
+      "r3_RegWrite": "r3_c",
+      "r3_ResultSel": "r3_c",
+      "r3_event": "r3",
+      "r3_exres": "r3",
+      "r3_instr": "r3",
+      "r3_pc": "r3",
+      "r3_rd": "r3",
+      "r3_store_data": "r3",
+      "r3_valid": "r3",
+      "r4_RegWrite": "r4_c",
+      "r4_ResultSel": "r4_c",
+      "r4_event": "r4",
+      "r4_exres": "r4",
+      "r4_instr": "r4",
+      "r4_pc": "r4",
+      "r4_rd": "r4",
+      "r4_rdata": "r4",
+      "r4_valid": "r4",
+      "r_div_fin": "md",
+      "rc_a": "rca",
+      "rc_b": "rcb",
+      "rdm": "rdm",
+      "rf": "rf",
+      "rm": "rm",
+      "rs_load": "hz",
+      "s_funct3_wb": "le",
+      "s_instr25_id": "alu_dec",
+      "s_is_rtype": "alu_dec",
+      "s_md_hi": "md",
+      "s_md_op": "md",
+      "s_off_mem": "ac",
+      "s_off_wb": "le",
+      "s_pc_low": "fck",
+      "s_size_mem": "ac",
+      "s_target_hi": "tclr",
+      "sa": "sa",
+      "tadd": "tadd",
+      "tclr": "tclr",
+      "tm": "tm",
+      "xm": "xm",
+      "zero1": "tclr",
+      "zero2": "fck",
+      "zero32": "im",
+      "zero5": "rsel"
+    },
+    "geometry": "content/geometry/rv32i.json"
+  },
+  "name": "riscv_rv32im",
+  "profile": "rv32im",
+  "teaching": {
+    "dictionary": "src/uarch/signals.js#RV32IM_SIGNALS",
+    "signals": {
+      "ALUCtrl_ex": "ALUCtrl_ex",
+      "ALUCtrl_id": "ALUCtrl_id",
+      "ALUOp_id": "ALUOp_id",
+      "ALUSrc_ex": "ALUSrc_ex",
+      "ALUSrc_id": "ALUSrc_id",
+      "BranchTaken_ex": "BranchTaken_ex",
+      "Branch_ex": "Branch_ex",
+      "Branch_id": "Branch_id",
+      "ImmSel_id": "ImmSel_id",
+      "Jump_ex": "Jump_ex",
+      "Jump_id": "Jump_id",
+      "MemWrite_dec": "MemWrite_dec",
+      "MemWrite_ex": "MemWrite_ex",
+      "MemWrite_id": "MemWrite_id",
+      "MemWrite_mem": "MemWrite_mem",
+      "PCSel_ex": "PCSel_ex",
+      "RegWrite_ex": "RegWrite_ex",
+      "RegWrite_ex_eff": "RegWrite_ex_eff",
+      "RegWrite_id": "RegWrite_id",
+      "RegWrite_mem": "RegWrite_mem",
+      "RegWrite_wb": "RegWrite_wb",
+      "ResultSel_ex": "ResultSel_ex",
+      "ResultSel_id": "ResultSel_id",
+      "ResultSel_mem": "ResultSel_mem",
+      "TargetSrc_ex": "TargetSrc_ex",
+      "TargetSrc_id": "TargetSrc_id",
+      "access_mem": "access_mem",
+      "adv_en": "adv_en",
+      "alu_y_ex": "alu_y_ex",
+      "clear_ex": "clear_ex",
+      "clear_id": "clear_id",
+      "clear_mem": "clear_mem",
+      "div_stall": "div_stall",
+      "dm_be_mem": "dm_be_mem",
+      "dm_wdata_mem": "dm_wdata_mem",
+      "dmem_ready": "dmem_ready",
+      "event_ex": "event_ex",
+      "event_ex_x": "event_ex_x",
+      "event_id": "event_id",
+      "event_mem": "event_mem",
+      "event_mem_x": "event_mem_x",
+      "event_wb": "event_wb",
+      "ex_hold": "ex_hold",
+      "ex_y_ex": "ex_y_ex",
+      "exres_ex": "exres_ex",
+      "exres_mem": "exres_mem",
+      "exres_wb": "exres_wb",
+      "fetch_ok_if": "fetch_ok_if",
+      "flush_ex": "flush_ex",
+      "flush_id": "flush_id",
+      "funct3_ex": "funct3_ex",
+      "funct3_id": "funct3_id",
+      "funct3_wb": "funct3_wb",
+      "funct7_id": "funct7_id",
+      "fwd_b_ex": "fwd_b_ex",
+      "fwd_sel_a": "fwd_sel_a",
+      "fwd_sel_b": "fwd_sel_b",
+      "id_en": "id_en",
+      "ifault_id": "ifault_id",
+      "ifault_if": "ifault_if",
+      "imem_ready": "imem_ready",
+      "imm_ex": "imm_ex",
+      "imm_id": "imm_id",
+      "instr25_id": "instr25_id",
+      "instr30_id": "instr30_id",
+      "instr_ex": "instr_ex",
+      "instr_id": "instr_id",
+      "instr_if": "instr_if",
+      "instr_raw_if": "instr_raw_if",
+      "is_ecall_id": "is_ecall_id",
+      "is_md_ex": "is_md_ex",
+      "is_rtype": "is_rtype",
+      "legal_id": "legal_id",
+      "load_val_wb": "load_val_wb",
+      "load_wb": "load_wb",
+      "lt_ex": "lt_ex",
+      "ltu_ex": "ltu_ex",
+      "md_y_ex": "md_y_ex",
+      "mem_stall": "mem_stall",
+      "mem_we": "mem_we",
+      "misal_mem": "misal_mem",
+      "nmisal_mem": "nmisal_mem",
+      "nstop_wb": "nstop_wb",
+      "off_mem": "off_mem",
+      "off_wb": "off_wb",
+      "op_id": "op_id",
+      "pc_en": "pc_en",
+      "pc_ex": "pc_ex",
+      "pc_id": "pc_id",
+      "pc_if": "pc_if",
+      "pc_next": "pc_next",
+      "pc_plus4_ex": "pc_plus4_ex",
+      "pc_plus4_id": "pc_plus4_id",
+      "pc_plus4_if": "pc_plus4_if",
+      "pc_redirect_ex": "pc_redirect_ex",
+      "pc_target_ex": "pc_target_ex",
+      "rd_ex": "rd_ex",
+      "rd_id": "rd_id",
+      "rd_mem": "rd_mem",
+      "rd_raw": "rd_raw",
+      "rd_wb": "rd_wb",
+      "rdata_mem": "rdata_mem",
+      "rdata_wb": "rdata_wb",
+      "reg_we": "reg_we",
+      "result_wb": "result_wb",
+      "rs1_ex": "rs1_ex",
+      "rs1_id": "rs1_id",
+      "rs1_raw": "rs1_raw",
+      "rs1_val_d": "rs1_val_d",
+      "rs1_val_ex": "rs1_val_ex",
+      "rs1_val_id": "rs1_val_id",
+      "rs2_ex": "rs2_ex",
+      "rs2_id": "rs2_id",
+      "rs2_raw": "rs2_raw",
+      "rs2_val_d": "rs2_val_d",
+      "rs2_val_ex": "rs2_val_ex",
+      "rs2_val_id": "rs2_val_id",
+      "run": "run",
+      "size_mem": "size_mem",
+      "src_a_ex": "src_a_ex",
+      "src_b_ex": "src_b_ex",
+      "stall_id": "stall_id",
+      "stall_if": "stall_if",
+      "stop_wb": "stop_wb",
+      "store_data_mem": "store_data_mem",
+      "sys_ok_id": "sys_ok_id",
+      "target_base_ex": "target_base_ex",
+      "target_sum_ex": "target_sum_ex",
+      "valid_if": "valid_if",
+      "valid_wb": "valid_wb",
+      "zero32": "zero32",
+      "zero_ex": "zero_ex"
+    }
+  }
+}

@@ -182,6 +182,9 @@ function startup(clk) {
     I('lw', `t1, ${C('CLK_REF_SELECTED')}(t0)`),
     I('andi', 't1, t1, 4'),
     I('beqz', 't1, .Lstart_ref', 'wait until clk_ref has switched'),
+    // P1-H3 step 4 (ADR-0013 decision 3): the bootrom raises clk_ref's divisor before it enters a program on a board
+    I('li', 't1, 0x10000', 'CLK_REF_DIV: divide by 1 (INT in bits 23:16; on a board the bootrom leaves a larger divisor)'),
+    I('sw', `t1, ${C('CLK_REF_DIV')}(t0)`),
     I('li', `t1, ${hex(clk.divReg)}`, `CLK_SYS_DIV: clk_ref / ${clk.div} = ${mhz} (INT in bits 31:16), set before the switch`),
     I('sw', `t1, ${C('CLK_SYS_DIV')}(t0)`),
     I('li', 't1, 0x40', 'CLK_SYS_CTRL.SRC = 0: clk_ref (at reset 0x41: the ring oscillator)'),
@@ -192,8 +195,11 @@ function startup(clk) {
     I('beqz', 't1, .Lstart_sys', 'wait until clk_sys has switched'),
     I('li', 't1, 0x800', 'CLK_PERI_CTRL: ENABLE, from clk_sys'),
     I('sw', `t1, ${C('CLK_PERI_CTRL')}(t0)`),
-    I('li', `t0, ${hex(base('RESETS') + ATOMIC.CLR)}`, 'RESETS, clear alias'),
+    // P1-H3 step 4 (ADR-0013 decision 3): each block into reset before it is released (a board may start with them running)
+    I('li', `t0, ${hex(base('RESETS') + ATOMIC.SET)}`, 'RESETS, set alias'),
     I('li', `t1, ${hex(resetMask)}`, 'IO_BANK0, PADS_BANK0, TIMER0, UART0, PWM, DMA'),
+    I('sw', `t1, ${off('RESETS', 'RESET')}(t0)`, 'into reset first: on a board the bootrom may have left them running'),
+    I('li', `t0, ${hex(base('RESETS') + ATOMIC.CLR)}`, 'RESETS, clear alias'),
     I('sw', `t1, ${off('RESETS', 'RESET')}(t0)`, 'release them from reset'),
     I('li', `t0, ${hex(base('RESETS'))}`),
     '.Lstart_reset:',

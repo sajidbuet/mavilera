@@ -106,7 +106,7 @@ function stateFromPads(m, n) {
 test('pico2 board: the pin colours of every template follow the GPIO model at 50 points; every look occurs', () => {
   const seen = new Set();
   const led = new Set(), spk = new Set();
-  for (const t of index.templates) {
+  for (const t of index.templates.filter((x) => x.lang !== 'micropython')) { // MicroPython samples run on a board, not in the simulator (P1-P1a)
     const p = build(t);
     const e = descriptor.engine.create(p, { runLimit: Infinity });
     if (t.opts) e.configure(t.opts);
@@ -218,7 +218,7 @@ test('pico2 board: the descriptor\'s Board view is a page view, the last simulat
   const sim = descriptor.views.filter((x) => !x.capability);
   const v = sim[sim.length - 1];
   assert.equal(v.id, 'board'); assert.equal(v.engine, 'page'); assert.equal(v.kind, 'datapath');
-  assert.deepEqual(descriptor.views.slice(descriptor.views.indexOf(v) + 1).map((x) => x.id), ['hardware']);
+  assert.deepEqual(descriptor.views.slice(descriptor.views.indexOf(v) + 1).map((x) => x.id), ['hardware', 'mpy']); // mpy: the MicroPython tool's view (P1-P1a), shown by its tool only
   assert.deepEqual(validateDescriptor(descriptor), []);
   const bad = { ...descriptor, views: descriptor.views.map((x) => (x === v ? { ...v, engine: 'own' } : x)) };
   assert.ok(validateDescriptor(bad).some((m) => /engine 'page'/.test(m)));

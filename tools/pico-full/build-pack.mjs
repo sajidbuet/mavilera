@@ -44,7 +44,8 @@ const PROFILE_INFO = JSON.parse(readFileSync(join(PB, 'pack-libraries.json'), 'u
 const SETS = PROFILE_INFO.sets.split(/\s+/).filter(Boolean);
 if (SETS.join(' ') !== PACK_SETS.join(' ')) throw new Error(`the profile builds sets ${SETS.join(' ')}; the driver knows ${PACK_SETS.join(' ')}`);
 
-const toGuest = (a) => a.replace(/[Cc]:[\\/]/g, '/').replace(/\\/g, '/');
+// as ccd/ccd-client.mjs: C:\ is the guest's "/", another drive X: is "/@x" (CCD_DRIVES)
+const toGuest = (a) => a.replace(/([A-Za-z]):(?:\/(?!\/)|\\)/g, (m, d) => (d.toLowerCase() === 'c' ? '/' : `/@${d.toLowerCase()}/`)).replace(/\\/g, '/');
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 const log = (...a) => console.log(...a);
 
@@ -53,7 +54,9 @@ const MAP = [[toGuest(RESOURCE), '/pico/clang'], [toGuest(SYSROOT), '/pico/sysro
   .sort((a, b) => b[0].length - a[0].length);
 const toPack = (g) => { for (const [h, p] of MAP) { if (g === h || g.startsWith(h + '/')) return p + g.slice(h.length); } return null; };
 const mapArg = (a) => { let s = a; for (const [h, p] of MAP) s = s.split(h).join(p); return s; };
-const hostOf = (packPath) => { for (const [h, p] of MAP) if (packPath === p || packPath.startsWith(p + '/')) return 'C:' + (h + packPath.slice(p.length)).replace(/\//g, '\\'); return null; };
+// a guest path back to the host's: "/@x/..." is drive X:, any other "/..." is C:
+const guestToHost = (g) => { const m = /^\/@([a-z])(\/.*)$/.exec(g); return (m ? `${m[1].toUpperCase()}:${m[2]}` : `C:${g}`).replace(/\//g, '\\'); };
+const hostOf = (packPath) => { for (const [h, p] of MAP) if (packPath === p || packPath.startsWith(p + '/')) return guestToHost(h + packPath.slice(p.length)); return null; };
 
 async function ccd(tool, args, pwd) {
   const r = await fetch(`http://127.0.0.1:${PORT}/run`, { method: 'POST', body: JSON.stringify({ tool, args, pwd }) });

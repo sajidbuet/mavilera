@@ -21,12 +21,23 @@
 //               maxCycles: n (the run takes at most n cycles),
 //               abi: true (no calling-convention report) }
 //     limit }]                   instructions at most (default 1 000 000)
+// A design exercise (Design Studio DS-2 step 5, WS-F-156; contract v16 draft; the same version 1) adds two optional members, and may
+// then have no `tests`:
+//   design: {base, ops?, tables?, isa?}   the design the student starts from, in the form of a share link: the id of a design file of the
+//                               architecture (Descriptor.designs) and what differs from it (the tables, the instruction set); since DS-4,
+//                               `ops`: datapath operations (src/hdl/graph-edit.js) applied to the base first (a component taken out), and
+//                               `incomplete: true`: the starting design has errors by intent (parts to be built); it is opened all the same
+//   checks: [{name, source, limit?}]   assembly programs written for the exercise, in the design's instruction set; "Check design"
+//                               runs each on the working design and on the instruction-level simulator and compares them at every
+//                               retired instruction (limit: instructions at most, default 20 000). Needs `design`; the architecture's
+//                               `exercises.checkDesign` does the check (src/arch/riscv/design-check.js)
 // Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0.
 // Rights class: code.
 
 import { Hart, SimError } from './iss.js';
 import { Platform } from '../mem/platform.js';
 import { ABI_NAMES } from '../isa/encoding.js';
+import { parseDesignPart } from '../shell/design-exercise.js';
 
 export const EXERCISE_FORMAT = 'risc-vista-exercise';
 const RETURN_STOP = 0xfffffff0; // where the procedure of an `entry` test returns to
@@ -52,7 +63,10 @@ export function parseExercise(o) {
   if (o.version !== 1) fail(`version ${o.version} of the exercise format is not known to this version of MAVILERA`);
   if (o.arch !== undefined && o.arch !== 'riscv') fail(`this exercise is for ${o.arch}, not RISC-V (its file has "arch": "${o.arch}")`);
   if (typeof o.title !== 'string' || !o.title.trim()) fail('the exercise has no title');
-  if (!Array.isArray(o.tests) || !o.tests.length) fail('the exercise has no tests');
+  const design = parseDesignPart(o, fail);
+  if (!design.design && (!Array.isArray(o.tests) || !o.tests.length)) fail('the exercise has no tests');
+  if (design.design && o.tests !== undefined && !Array.isArray(o.tests)) fail('the tests of the exercise must be a list');
+  if (design.design && !(o.tests?.length || design.checks.length)) fail('the exercise has neither tests nor checks');
   const lang = o.lang ?? 'asm';
   if (!['asm', 'c'].includes(lang)) fail(`unknown language "${lang}"`);
   const profile = o.profile ?? 'iss';
@@ -76,7 +90,7 @@ export function parseExercise(o) {
     }
     return m;
   };
-  const tests = o.tests.map((t, i) => {
+  const tests = (o.tests ?? []).map((t, i) => {
     const where = `test ${i + 1}${t?.name ? ` (${t.name})` : ''}`;
     if (!t || typeof t !== 'object') fail(`${where} is not an object`);
     const e = t.expect ?? {};
@@ -90,8 +104,9 @@ export function parseExercise(o) {
     };
   });
   return { title: o.title, task: String(o.task ?? ''), lang, profile, starter: o.starter === undefined ? null : String(o.starter),
-    entry: o.entry === undefined ? null : String(o.entry), tests };
+    entry: o.entry === undefined ? null : String(o.entry), tests, ...design };
 }
+
 
 const h8 = (v) => `0x${(v >>> 0).toString(16).padStart(8, '0')}`;
 

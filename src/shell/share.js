@@ -84,7 +84,37 @@ function normalise(S, s, version = s?.files ? SHARE_VERSION_PROJECT : SHARE_VERS
   // v12 draft (Language.companions; pico2 P1-B2, research D51 Q1 A): a single program's view companions (pico2: its circuit file);
   // the module checks the content when the engine takes it
   if (Array.isArray(s.companions) && s.companions.length && !project) out.companions = normaliseViewCompanions(S, s.companions);
+  // v16 draft (Descriptor.designs; Design Studio DS-2): an edited design as the base design's id and what differs; optional, so that
+  // a link written before it reads as before
+  if (s.design !== undefined && s.design !== null) out.design = normaliseDesign(S, s.design);
   if (project) Object.assign(out, project);
+  return out;
+}
+
+/** The longest overlay of a design in a state, in characters of JSON (a link is far shorter: LINK_LIMIT). */
+export const DESIGN_OVERLAY_LIMIT = 200_000;
+
+/**
+ * v16 draft: the design of a state, {base: the id of a Descriptor.designs file, tables?: {name: table}, isa?: [mnemonic]}: the
+ * tables that differ from the base design's and its instruction set when that differs. The architecture's kit (DesignKit.rebuild)
+ * checks that it fits the base; here only its form is checked.
+ */
+function normaliseDesign(S, d) {
+  const bad = (why) => new ShareError('field', `the design in the link: ${why}`, { field: 'design' });
+  if (!S.designs?.length) throw new ShareError('field', 'this architecture has no design files', { field: 'design' });
+  if (d === null || typeof d !== 'object' || Array.isArray(d)) throw bad('not an object');
+  if (!S.designs.includes(d.base)) throw bad(`unknown base design ${JSON.stringify(String(d.base))}`);
+  const out = { base: d.base };
+  if (d.tables !== undefined) {
+    if (d.tables === null || typeof d.tables !== 'object' || Array.isArray(d.tables)) throw bad('tables is not an object');
+    for (const k of Object.keys(d.tables)) if (!/^[A-Za-z_][\w.-]{0,63}$/.test(k) || k === '__proto__') throw bad(`table name ${JSON.stringify(k)}`);
+    out.tables = JSON.parse(JSON.stringify(d.tables));
+  }
+  if (d.isa !== undefined) {
+    if (!Array.isArray(d.isa) || d.isa.length > 1000 || d.isa.some((m) => typeof m !== 'string' || m === '' || m.length > 32)) throw bad('isa is not a list of mnemonics');
+    out.isa = [...d.isa];
+  }
+  if (JSON.stringify(out).length > DESIGN_OVERLAY_LIMIT) throw bad('too large');
   return out;
 }
 

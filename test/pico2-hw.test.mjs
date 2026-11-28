@@ -35,7 +35,7 @@ test('U-01: the PICOBOOT interface is found by class 0xff/0/0 and its bulk endpo
   assert.equal(findPicoboot(reset), null, 'the SDK reset interface (protocol 1, no endpoints) is not PICOBOOT');
 });
 
-test('U-05/U-06: a flash image: preflight, confirmation, exclusive access, erase/write/read per sector with 0x10000000 last, REBOOT2 FLASH_UPDATE; progress monotonic to 100 % once', async () => {
+test('U-05/U-06: a flash image: preflight, confirmation, exclusive access, 0x10000000 erased first, erase/write/read per sector with 0x10000000 last, REBOOT2 FLASH_UPDATE; progress monotonic to 100 % once', async () => {
   const a = flashArtifact();
   const { d, t } = await open();
   const progress = [];
@@ -46,9 +46,9 @@ test('U-05/U-06: a flash image: preflight, confirmation, exclusive access, erase
   const n = d.names();
   assert.deepEqual(n.slice(0, 4), ['getinfo', 'read', 'getinfo', 'exclusive'], 'chip info, ROM header, target partition, exclusive');
   const body = n.slice(4, -1);
-  assert.deepEqual(body, Array(3).fill(['erase', 'write', 'read']).flat());
+  assert.deepEqual(body, ['exitxip', 'erase', ...Array(3).fill(['erase', 'write', 'read']).flat()], 'out of XIP (P1-H2, as picotool), then the block-loop sector erased before anything else');
   const erases = d.log.filter((e) => e.name === 'erase').map((e) => e.addr);
-  assert.deepEqual(erases, [0x10001000, 0x10003000, 0x10000000], 'the block-loop sector last');
+  assert.deepEqual(erases, [0x10000000, 0x10001000, 0x10003000, 0x10000000], 'the block-loop sector erased first and written last');
   assert.ok(d.log.filter((e) => e.name === 'erase').every((e) => e.size === 4096), 'one sector per erase');
   assert.equal(n.at(-1), 'reboot2');
   assert.deepEqual(d.reboots, [{ flags: REBOOT2.flashUpdate, delay: 500, p0: FLASH_BASE, p1: 0 }]);
@@ -94,9 +94,21 @@ test('U-08: cancelling before the first erase writes nothing; stopping afterward
   ({ d, t } = await open());
   const e = await rejectsCode(writeArtifact(t, a, { signal: ac.signal, onProgress: (p) => { if (p.phase === 'verified' && p.index === 0) ac.abort(); } }), 'cancelled');
   assert.deepEqual(e.data, { written: 1, of: 3 });
-  assert.equal(d.names().filter((x) => x === 'erase').length, 1, 'the sector under way finished, no further one');
+  assert.equal(d.names().filter((x) => x === 'erase').length, 2, 'the block-loop sector erased first, then the sector under way finished, no further one');
   assert.deepEqual(d.reboots, [], 'not rebooted: the board stays in BOOTSEL');
-  assert.equal(d.bytes(0x10000000, 4).every((b) => b === 0xff), true, 'the block-loop sector was never written');
+  assert.equal(d.bytes(0x10000000, 4).every((b) => b === 0xff), true, 'the block-loop sector is erased and was never written');
+});
+
+test('erase-first (2026-11-23): over an old image, a load stopped after either sector before the last leaves no block loop', async () => {
+  const a = flashArtifact();
+  for (const stopAt of [0, 1]) {
+    const { d, t } = await open();
+    for (const sec of [0x10000000, 0x10001000, 0x10003000]) d.flash.set(sec, new Uint8Array(4096).fill(0x5a)); // an old image
+    const ac = new AbortController();
+    await rejectsCode(writeArtifact(t, a, { signal: ac.signal, onProgress: (p) => { if (p.phase === 'verified' && p.index === stopAt) ac.abort(); } }), 'cancelled');
+    assert.ok(d.bytes(0x10000000, 4096).every((b) => b === 0xff), `stopped after sector ${stopAt}: the old block loop is gone`);
+    assert.deepEqual(d.reboots, []);
+  }
 });
 
 test('U-10: failures become named errors: unplugged mid-write, a hung transfer, a busy or inaccessible interface, partition tables, wrong chips, NOT_PERMITTED', async () => {
@@ -153,7 +165,7 @@ test('U-12: of all 256 command ids only the allow-list reaches the device; OTP_W
   await rejectsCode(t.reboot2(0x0d), 'not-permitted');
   assert.deepEqual(d.log, [], 'REBOOT2 PC_SP never reached the device');
   const methods = Object.getOwnPropertyNames(PicobootTransport.prototype).sort();
-  assert.deepEqual(methods, ['chipInfo', 'close', 'commandStatus', 'constructor', 'erase', 'exclusiveAccess', 'interfaceReset', 'open', 'read', 'reboot2', 'uf2TargetPartition', 'write']);
+  assert.deepEqual(methods, ['chipInfo', 'close', 'commandStatus', 'constructor', 'erase', 'exclusiveAccess', 'exitXip', 'interfaceReset', 'open', 'read', 'reboot2', 'uf2TargetPartition', 'write']);
 });
 
 test('U-13: a corrupted read-back is a verify failure naming the sector; nothing is rebooted; Check reads back without writing', async () => {

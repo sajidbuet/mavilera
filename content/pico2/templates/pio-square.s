@@ -7,6 +7,8 @@
 # delay cycles), low for 16 (pio-square.pio, the second tab, which Build assembles with this file). The state machine's clock divider makes 32 of its cycles one period of
 # 440 Hz: clk_sys / (440 x 32) system cycles per state machine cycle, a 16.8 fixed-point number in
 # SM0_CLKDIV (here CLK_SYS_HZ x 256 / 14080, shifted into place). The core starts it and waits a second.
+# On a board the bootrom leaves its own clock divisor and may leave blocks running: the start-up
+# therefore writes CLK_REF_DIV = 1 and puts each block into reset before releasing it.
 # Try: turn Sound on (the speaker button) and Run in Real time: you hear an A. Change 14080 to
 # 440 x 32 x 2 for the A below. The PIO tab shows the divider and the two-instruction program.
         .text
@@ -23,6 +25,8 @@ xosc:   lw      t1, 4(t0)
 ref:    lw      t1, 0x38(t0)
         andi    t1, t1, 4
         beqz    t1, ref
+        li      t1, 0x10000
+        sw      t1, 0x34(t0)            # CLK_REF_DIV: divide by 1 (on a board the bootrom leaves a larger divisor)
         li      t1, CLK_SYS_DIV
         sw      t1, 0x40(t0)            # CLK_SYS_DIV: the chosen clk_sys
         li      t1, 0x40
@@ -30,9 +34,11 @@ ref:    lw      t1, 0x38(t0)
 sys:    lw      t1, 0x44(t0)
         andi    t1, t1, 1
         beqz    t1, sys
-        li      t0, 0x40023000          # RESETS, clear alias
+        li      t0, 0x40022000          # RESETS + 0x2000: its set alias
         li      t1, 0x00800a40          # bits 23 TIMER0, 11 PIO0, 9 PADS_BANK0, 6 IO_BANK0
-        sw      t1, 0(t0)
+        sw      t1, 0(t0)               # into reset first: on a board the bootrom may have left them running
+        li      t0, 0x40023000          # RESETS, clear alias
+        sw      t1, 0(t0)               # out of reset
         li      t0, 0x40020000
 done:   lw      t2, 8(t0)
         and     t2, t2, t1

@@ -81,12 +81,23 @@ const preEditionAll = await withVariant(base, startProfile ? variantOf(base, sta
 // too; its pages carry <meta name="mavilera-channel" content="beta"> (tools/release.mjs --beta). The offline file never does.
 const BETA_PAGE = Boolean(document.querySelector('meta[name="mavilera-channel"][content="beta"]'));
 const DEVELOPMENT_PAGE = location.protocol !== 'file:' && (BETA_PAGE || !document.querySelector('meta[name="risc-vista-edition"][content="release"]'));
-const preEdition = !DEVELOPMENT_PAGE && preEditionAll.editions?.some((e) => e.development)
-  ? { ...preEditionAll, editions: preEditionAll.editions.filter((e) => !e.development) } : preEditionAll;
+// P1-R4 (2026-11-25): the offline file (file:) also leaves out an edition whose compiler is a download (`compiler`, pico2's Full:
+// its pack is fetched beside the page), so it keeps offering Lite only now that Full is no longer marked development
+const OFFLINE_PAGE = location.protocol === 'file:';
+const offered = (e) => !(e.development && !DEVELOPMENT_PAGE) && !(OFFLINE_PAGE && e.compiler);
+const preEditioned = preEditionAll.editions?.some((e) => !offered(e))
+  ? { ...preEditionAll, editions: preEditionAll.editions.filter(offered) } : preEditionAll;
+// P1-R4 (2026-11-25): a view or an extra language marked `development` (pico2's MicroPython, until P1-P1 is done) is offered on the
+// development page only; a release page and the offline file leave it out, and the release does not ship its files
+const devViews = preEditioned.views?.some((v) => v.development), devLangs = preEditioned.language?.extraLanguages?.some((x) => x.development);
+const preEdition = DEVELOPMENT_PAGE || !(devViews || devLangs) ? preEditioned : {
+  ...preEditioned, views: preEditioned.views.filter((v) => !v.development),
+  language: { ...preEditioned.language, extraLanguages: preEditioned.language.extraLanguages?.filter((x) => !x.development) },
+};
 // v10 draft (pico2 P1-L1, research D34): the edition this page opens in: `?edition=` in the address, else the one chosen
 // before (kept per module), else the module's first; the switch in the header saves and reloads the page in another. A
 // module without editions is unchanged.
-const arch = withEdition(preEdition, new URLSearchParams(location.search).get('edition') ?? store.get('pips.edition'));
+const arch = withEdition(preEdition, new URLSearchParams(location.search).get('edition') ?? TOOL?.edition ?? store.get('pips.edition'));
 const EDITION = activeEdition(arch);
 /** The edition of this module whose descriptor has projects (pico2: Full), or null. */
 const PROJECT_EDITION = arch.editions?.find((e) => withEdition(preEdition, e.id).capabilities?.projects === true) ?? null;
@@ -104,6 +115,23 @@ mergeStrings(arch.strings); // the architecture's interface text over the shell'
 const VIEWS = toolViews(arch, TOOL).filter((v) => !v.capability || arch.capabilities?.[v.capability] === true);
 // share links and settings files of this architecture (WS-F-122; what they may hold comes from the descriptor)
 const { encodeFragment, decodeFragment, settingsFile, readSettingsFile } = createShare(shareSchema(arch));
+// --- the design workspace (Design Studio DS-2 step 3; contract v16 draft Descriptor.designs; WS-U-049, WS-F-158) ---------------------
+// Off by default and remembered per architecture. Nothing of it is requested until a student turns it on, or opens a design file or
+// a link that carries a design: its modules, the architecture's design kit and src/hdl/ load on demand (WS-N-011).
+let exercise = null; // the open exercise (WS-F-148), parsed; declared here because the design workspace's panel shows a design exercise's task
+let assembledIsa = ''; // the instruction set (a sorted key) the program was last assembled for ('' for the profile's own); designApplied assembles again when the view's differs
+const DESIGN_FILES = (arch.designs?.files ?? []).filter((f) => VIEWS.some((v) => v.id === f.view));
+const designEntriesOf = (viewId) => DESIGN_FILES.filter((f) => f.view === viewId);
+// DS-3: a view may have several design files (RISC-V's multicycle and pipelined views: the book's processor and its extension with M). The entry the
+// workspace follows is the one the view's own choice names (ViewInstance.designEntry: its "Run from"); the first where the view has no such choice yet.
+const designEntryOf = (viewId) => {
+  const list = designEntriesOf(viewId);
+  return (list.length > 1 && list.find((f) => f.id === inst[viewId]?.designEntry?.())) || list[0] || null;
+};
+const dwsOf = {}; // view id -> {entry, on, check, toggle, holder, cache (entry id -> {loading, model, panel}), loading, model, panel (those of `entry`)}
+const dwsSwitchKey = (entry) => `pips.design.workspace.${entry.id}`;
+const dwsViewKey = (entry) => dwsSwitchKey(designEntriesOf(entry.view)[0] ?? entry); // one switch per view: that of its first file (DS-3)
+const designTitle = (entry) => entry.title.split('.').reduce((o, k) => o?.[k], arch.strings) ?? entry.id;
 const EXAMPLE = arch.language.defaultSource;
 /** A content file of the architecture (contract: content, URLs relative to the application), or null without one. */
 const contentUrl = (key) => (arch.content?.[key] ? new URL(arch.content[key], new URL('..', import.meta.url)) : null);
@@ -237,6 +265,13 @@ const cCompiler = () => (EDITION?.compiler ? C_LANGS.find((x) => x.id === EDITIO
 // v13 (pico2 P1-R4, research D58): the build options a project keeps for its image compiler (ExtraLanguage.projectOptions),
 // offered in the Project menu where the edition names that compiler (pico2 Full: Output, UART or UART and USB)
 const PROJECT_OPTIONS = (EDITION?.compiler ? C_LANGS.find((x) => x.id === EDITION.compiler)?.projectOptions : null) ?? [];
+// v15 draft (pico2 P1-P1a, design pico2-micropython-language.md): a script language of this edition (MicroPython): its project files
+// are not assembled, compiled or simulated, they run on a connected device through the language's Runner. Projects only.
+const SL = PROJECTS && CAP.scriptRun?.enabled ? (arch.language.extraLanguages ?? []).find((x) => x.script) ?? null : null;
+const isScriptFile = (name) => Boolean(SL && name?.toLowerCase().endsWith(SL.extension));
+const scriptNote = el('p.script-note', { role: 'status', hidden: true, text: SL?.scriptText.noProgram ?? '' }); // the simulator views' notice for a script file (v15 draft scriptView)
+let scriptUi = null; // {runBtn, stopBtn, saveItem}, once the toolbar is made (syncScript)
+let scriptRunner = null; // SL.load(): the Runner, loaded with the first script file
 let cc = null; // XL's compiler, loaded with its first use (XL.load, WS-N-011)
 let cMap = null; // source line of each line of the generated assembly (WS-F-082), or null
 const sourceKey = () => (lang === 'asm' ? 'pips.source' : `pips.source.${lang}`);
@@ -265,7 +300,7 @@ if (CIN) {
   consolePanel.root.insertBefore(form, consolePanel.msgs);
 }
 /** The editor language of a project file: the extra language's for its extension (C), else assembly. */
-const langOfFile = (name) => (XL && name.toLowerCase().endsWith(XL.extension) ? XID : 'asm');
+const langOfFile = (name) => (XL && name.toLowerCase().endsWith(XL.extension) ? XID : isScriptFile(name) ? SL.id : 'asm');
 // projects: one editor per open file behind tabs (src/ui/editor-stack.js), the same interface for the rest of the shell
 const editor = PROJECTS ? new EditorStack({
   language: arch.language,
@@ -513,7 +548,7 @@ function markCurrent(row) {
   if (!PROJECTS) { editor.setCurrentLine(row?.line ? edLine(row.line) : null); return; }
   const loc = edLoc(row);
   const key = loc ? `${loc.file}:${loc.line}` : null;
-  editor.setCurrentAt(loc, key !== markedAt);
+  editor.setCurrentAt(loc, key !== markedAt && scriptFile() === null); // a script file in the editor stays (its program is not simulated; v15 draft)
   markedAt = key;
 }
 
@@ -598,8 +633,8 @@ const profileSel = el('select', { 'aria-label': STRINGS.profile, onchange: (e) =
 } },
   // contract v9: with variants, the profiles are grouped by instruction set
   arch.variants ? [null, ...Object.keys(arch.variants)].map((v) => el('optgroup', { label: variantLabel(v) },
-    arch.engine.profiles.filter((p) => (p.variant ?? null) === v).map(profileOption)))
-    : arch.engine.profiles.map(profileOption));
+    arch.engine.profiles.filter((p) => (p.variant ?? null) === v && p.menu !== false).map(profileOption)))
+    : arch.engine.profiles.filter((p) => p.menu !== false).map(profileOption)); // a view's own profile (Profile.menu false) is not offered here
 const variantDialog = arch.variants ? new VariantDialog() : null;
 if (variantDialog) document.body.append(variantDialog.root);
 /** Contract v9: reload the page in the variant of profile `id`, if the user agrees; the workspace is saved first. */
@@ -681,6 +716,11 @@ const imageKinds = () => arch.language.imageKinds ?? IMAGE_KINDS.slice(0, 2);
 const pickImages = !(EDITION && !CAP.imageImport.enabled);
 const fileInput = el('input', { type: 'file', accept: ['.s,.asm,.S,.c', ...(PROJECTS ? ['.h', '.zip', ...(arch.language.extraExtensions ?? [])] : []), ...(COMP ? [COMP.extension] : []), ...(pickImages ? imageKinds().map((k) => `.${k}`) : []), '.json'].join(','), hidden: true, onchange: (e) => { openFile(e.target.files[0]); e.target.value = ''; } });
 const assembleBtn = gate(tool('build', TL.build, () => doAssemble({ user: true }), { key: 'Control+Enter', cls: '.tool-build' }), CAP.assembler);
+// v15 draft (script language): Run on board and Interrupt, shown instead of Build, Run, the steps and Load while a script file is
+// the one in the editor (syncScript); F5 stays the shortcut of Run (startRun hands a script file to runScript)
+const scriptRunBtn = SL ? tool('play', SL.scriptText.run, () => runScript(), { key: 'F5', cls: '.tool-script-run' }) : null;
+const scriptStopBtn = SL ? tool('stop', SL.scriptText.interrupt, () => interruptScript(), { cls: '.tool-script-stop' }) : null;
+if (SL) { scriptRunBtn.title = scriptRunBtn.getAttribute('aria-label') ?? SL.scriptText.runTitle; scriptRunBtn.hidden = scriptStopBtn.hidden = true; scriptStopBtn.title = SL.scriptText.interruptTitle; }
 // v13 (capability hardware; pico2 P1-F3, research D58 Q10 A): Load to Pico after Build and Run. The module's hardware part is
 // loaded now, so that the click reaches the browser's device chooser at once (its user activation lasts about 5 s); without WebUSB
 // the button is Download .uf2 (design §2.4). Where the capability is off (pico2 Lite, Q12 A) there is no button at all.
@@ -877,7 +917,7 @@ async function openTemplate(t) {
  * MAVILERA C (P1-L1); Lite lists assembly and its languages, not Pico SDK C (sample projects of 2026-11-15); a module without
  * editions lists all. */
 const templateLangOk = (t) => !EDITION || !t.lang || t.lang === 'asm'
-  || (EDITION.compiler ? t.lang === EDITION.compiler : (EDITION.languages ?? []).includes(t.lang));
+  || (EDITION.compiler ? t.lang === EDITION.compiler || Boolean(SL && t.lang === SL.id) : (EDITION.languages ?? []).includes(t.lang)); // a script language's samples too (v15 draft)
 /** The templates this page lists: a tool's own on its page only (CPU + GPU), in this edition's languages. */
 const listedTemplates = (ix) => ix.templates.filter((t) => (!t.tool || t.tool === TOOL?.id) && templateLangOk(t));
 // the language tabs of the list (author, 2026-11-15): C (any of the module's C compilers), Assembly, later MicroPython; shown
@@ -954,12 +994,15 @@ const profileField = el('label.tool-field.arch-field', {}, el('span', { text: ST
 const group = (cls, ...items) => el(`div.tb-group${cls}`, {}, items);
 // File ▸ Save: the program, and its companion file with it (two downloads)
 const saveBtn = btn(STRINGS.save(arch.language.extension), () => { download(sourceName(), editor.value); if (comp) download(comp.name, comp.text); if (vcomp) download(vcomp.name, vcomp.text, 'application/json'); });
+// v15 draft: File ▸ Copy to board, for a script file (the language's `save`; MicroPython: mavilera-program.py)
+const scriptSaveItem = SL ? el('button', { type: 'button', text: SL.scriptText.save, title: SL.scriptText.saveTitle, hidden: true, onclick: () => saveScript() }) : null;
 const removeCompBtn = COMP ? el('button', { type: 'button', text: COMP.remove, hidden: true, onclick: () => removeComp() }) : null;
 const fileMenuBox = fileMenu(
     btn(STRINGS.open, () => fileInput.click()),
     btn(STRINGS.examples.menu, () => examplesDialog.open()),
     gate(btn(STRINGS.exercise.menu, () => exerciseDialog.open()), CAP.exercises),
     saveBtn,
+    ...(SL ? [scriptSaveItem] : []),
     // v10 draft (Language.companion, research D43): the second tab of a Lite program
     ...(COMP ? [el('button', { type: 'button', text: COMP.add, title: COMP.addTitle ?? null, onclick: () => addComp() }), removeCompBtn] : []),
     // v10 draft (pico2 Lite, P1-L1): this program as a new project of the edition with projects (Full)
@@ -996,7 +1039,7 @@ const flyTitles = () => {
 };
 for (const f of [speedFly, archFly]) for (const ev of ['pointerenter', 'focus']) f.querySelector('summary').addEventListener(ev, flyTitles);
 const toolbar = el('div.toolbar', { role: 'toolbar', 'aria-label': TL.group },
-  group('.tb-run', assembleBtn, runBtn, loadBtn), // Lite too (the author, 2026-11-11): Build beside the state-aware Run; P1-F3: Load (Full)
+  group('.tb-run', assembleBtn, runBtn, scriptRunBtn, scriptStopBtn, loadBtn), // Lite too (the author, 2026-11-11): Build beside the state-aware Run; P1-F3: Load (Full)
   group('.tb-step', stepBackBtn, stepBtn, lineBackBtn, lineStepBtn, stepOverBtn, stepOutBtn, runToCursorBtn, resetBtn),
   group('.tb-speed', speedField, soundBtn, archCtx, speedFly, archFly),
   runStatus,
@@ -1004,6 +1047,8 @@ const toolbar = el('div.toolbar', { role: 'toolbar', 'aria-label': TL.group },
   group('.tb-program', memBtn, templatesMenu, exerciseBtn, fileMenuBox),
   toolbarMore.menu,
   fileInput);
+
+scriptUi = SL ? { runBtn: scriptRunBtn, stopBtn: scriptStopBtn, saveItem: scriptSaveItem } : null;
 
 /** A drop-down of commands (details/summary); closes after a choice, on Escape or on a click elsewhere. */
 function dropMenu(summary, items, { onOpen = null, cls = '' } = {}) {
@@ -1774,7 +1819,9 @@ const viewParts = {}; // per datapath view: {header, info, tabs}
 
 /** The status line of the editor: cursor, size, profile, and whether the text is newer than the program. */
 function editorStatus() {
+  syncScript(); // the toolbar for the file in the editor (a script file or not)
   const a = activeEd().area;
+  if (!a) return; // no file open yet (a project still being restored)
   const before = a.value.slice(0, a.selectionStart);
   const line = before.split('\n').length;
   const col = a.selectionStart - before.lastIndexOf('\n');
@@ -2059,7 +2106,7 @@ function updateWsStatus() {
 }
 
 const app = document.getElementById('app');
-app.replaceChildren(toolbar, ws.nav, workspace, ws.sheet);
+app.replaceChildren(toolbar, ws.nav, scriptNote, workspace, ws.sheet);
 // The execution controls at the place chosen (ui/dock.js): the same toolbar as a row on top or a column at a side;
 // the workspace and the drawings take the room that is left (their ResizeObservers), nothing is rebuilt.
 tbDock = new ToolbarDock({ main: app, toolbar, fit: toolbarFit, narrow: ws.mq,
@@ -2131,13 +2178,16 @@ function syncPanAuto() {
   if (ws.mobile && matchMedia('(pointer: coarse)').matches && !panShared.pan) { any.setPan(true); panAuto = true; }
   else if (!ws.mobile && panAuto) { any.setPan(false); panAuto = false; }
 }
-/** What the shell gives a view (contract ViewContext). */
-const viewContext = () => ({
+/** What the shell gives a view (contract ViewContext); `id`: the id of the view it is made for. */
+const viewContext = (id = null) => ({
   strings: STRINGS, memsys: null,
   message: (text, kind) => consolePanel.message(text, kind),
   openPanel: (t) => openTarget(t), refresh: () => refresh(), goToCycle: (k) => goToCycle(k),
-  // the view's own buttons; `view:<id>` opens another view the tool shows (the NPU tool's NPU block, NPU-3)
-  command: (name) => (name === 'stepUnit' ? stepUnit() : name === 'backUnit' ? backUnit() : name.startsWith('view:') ? setMode(name.slice(5)) : undefined),
+  // the view's own buttons; `view:<id>` opens another view the tool shows (the NPU tool's NPU block, NPU-3). v16 draft (DS-3): `designEntry`:
+  // the view's choice of design changed, so the design workspace follows it (resolves to true when it did); `designApplied`: the view runs another
+  // design, so the program is assembled for its instruction set
+  command: (name) => (name === 'stepUnit' ? stepUnit() : name === 'backUnit' ? backUnit() : name === 'designEntry' ? designEntryChanged(id)
+    : name === 'designApplied' ? designApplied(id) : name.startsWith('view:') ? setMode(name.slice(5)) : undefined),
   memConfig: () => memCfg,
   download: (name, data, type) => download(name, data, type),
   // v11 (pico2's Board view, research D48): the page's engine, an input by the shell's own path (the Pins panel's: to the
@@ -2158,7 +2208,7 @@ async function loadView(id) {
   let v;
   try {
     const mod = await viewOf(id).load();
-    v = mod.create(viewContext());
+    v = mod.create(viewContext(id));
     if (isCmp(id)) {
       inst[id] = v;
       pCompare.replaceChildren(el('h2', { text: v.title }), v.root);
@@ -2175,6 +2225,12 @@ async function loadView(id) {
     for (const svg of v.diagrams ?? []) new PanZoom(svg, { name: svg.querySelector(':scope > title')?.textContent || v.title, shared: panShared });
     syncPanAuto();
     inst[id] = v;
+    // v16 draft (DS-2): a view that runs a design offers the design workspace, off unless the student left it on
+    if (designEntryOf(id)) {
+      const w = mountDesignWorkspace(id, viewParts[id].header);
+      viewParts[id].designHolder = w.holder;
+      if (store.get(dwsViewKey(w.entry)) === 'on') await setDesignWorkspace(id, true);
+    }
   } catch (e) {
     consolePanel.message(STRINGS.loadFailed(e.message), 'error');
     return false;
@@ -2183,6 +2239,233 @@ async function loadView(id) {
   memsysOf[id] = ms;
   if (ms) v.setMemsys?.(ms); // the saved memory model, for a view loaded now
   return true;
+}
+
+// --- the design workspace's page side (DS-2 step 3; the model is src/shell/design-workspace.js, the panel src/ui/design-workspace.js) ---
+/** The toggle, in the view's heading, and the holder of the panel (hidden until the workspace is on). */
+function mountDesignWorkspace(id, header) {
+  const entry = designEntryOf(id);
+  const W = STRINGS.designWs;
+  const w = { entry, on: false, layout: 'split', model: null, panel: null, cache: new Map(), holder: el('div.dws-holder', { hidden: true }) };
+  w.check = el('input', { type: 'checkbox', onchange: (e) => setDesignWorkspace(id, e.target.checked) });
+  w.toggle = el('label.toggle.dws-toggle', { title: W.toggleTitle }, w.check, ` ${W.toggle}`);
+  dwsOf[id] = w;
+  header.append(w.toggle);
+  return w;
+}
+
+/**
+ * How the datapath pane is shared while the workspace is on: 'split' (the workspace above the drawing), 'workspace' (it fills the
+ * pane) or 'drawing' (the drawing fills the pane; the workspace shows only its head). A class on the pane does the layout (theme.css);
+ * not stored. The drawing's PanZoom follows the new size by itself (it observes its viewport).
+ */
+function setDwsLayout(id, layout) {
+  const w = dwsOf[id];
+  if (!w) return;
+  w.layout = w.on ? layout : 'split';
+  w.panel?.setLayout(w.layout);
+  syncDwsLayout();
+}
+function syncDwsLayout() {
+  const w = dwsOf[mode];
+  const l = w?.on ? w.layout : 'split';
+  pDatapath.classList.toggle('dws-max-ws', l === 'workspace');
+  pDatapath.classList.toggle('dws-max-dp', l === 'drawing');
+}
+// Esc in the pane returns to the split and puts the focus on the button that was on (not while a pop-up, a cell in edit or a menu
+// has its own Esc: they stop it or the browser closes the pop-up first); it does not also leave Enlarge or Focus
+pDatapath.addEventListener('keydown', (e) => {
+  const w = dwsOf[mode];
+  if (e.key !== 'Escape' || e.defaultPrevented || !w?.on || w.layout === 'split' || popoverOpen()) return;
+  const btn = w.panel?.layoutBtns[w.layout];
+  e.stopPropagation();
+  setDwsLayout(mode, 'split');
+  btn?.focus();
+});
+
+/**
+ * The workspace's model and panel of a design file entry (the view's current one by default), loaded the first time (the architecture's kit,
+ * src/hdl/ and the working design kept in storage). Each entry of a view has its own, kept; the current entry's are `w.model` and `w.panel`,
+ * and its panel is what the holder shows.
+ */
+async function ensureDesignModel(id, entry = dwsOf[id].entry) {
+  const w = dwsOf[id];
+  let c = w.cache.get(entry.id);
+  if (!c) w.cache.set(entry.id, c = {});
+  c.loading ??= (async () => {
+    const [{ DesignWorkspace }, { DesignWorkspacePanel }] = await Promise.all([import('./shell/design-workspace.js'), import('./ui/design-workspace.js')]);
+    const model = await DesignWorkspace.create(entry, { storage: store, fileKind: arch.designs.fileKind });
+    const panel = new DesignWorkspacePanel({ title: designTitle(entry), onOpenFile: (f) => openFile(f), onSave: () => saveDesignFile(id),
+      onRevert: () => { const kept = model.revert(); consolePanel.message(STRINGS.designWs.reverted, 'ok'); if (kept) consolePanel.message(STRINGS.designWs.keptNote); },
+      onRestore: () => restoreDesign(id), onLayout: (l) => setDwsLayout(id, l) });
+    c.model = model;
+    c.panel = panel;
+    panel.setLayout(w.layout);
+    // the view is handed the design only while the workspace is on and this entry is the one it follows; `o.run` (a design from a file or a link) is passed on to it
+    model.onChange = (o) => { panel.update(model); if (w.on && w.entry.id === entry.id) applyDesign(id, o); };
+    panel.update(model);
+  })().catch((e) => { c.loading = null; throw e; });
+  await c.loading;
+  if (w.entry.id === entry.id && w.panel !== c.panel) { // the current entry's, made now or switched to: shown in the holder and the one the shell reads
+    w.model = c.model;
+    w.panel = c.panel;
+    w.holder.replaceChildren(c.panel.root);
+    syncDesignExercise(); // an open design exercise shows its task and Check design in the panel (DS-2 step 5)
+  }
+  return w;
+}
+
+/**
+ * DS-3: make `entry` (a design file of the view) the one the design workspace holds: its model and panel (loaded if the workspace is on).
+ * The working design of each entry is kept apart (storage `pips.design.working.<id>`); the switch of the workspace is the view's.
+ */
+async function selectDesignEntry(id, entry) {
+  const w = dwsOf[id];
+  if (w.entry.id === entry.id) return; // already the one held
+  w.entry = entry;
+  w.model = null; // until the entry's own are shown
+  w.panel = null;
+  const c = w.cache.get(entry.id);
+  if (w.on) await ensureDesignModel(id, entry);
+  else if (c?.panel) { w.model = c.model; w.panel = c.panel; w.holder.replaceChildren(c.panel.root); }
+  syncDesignExercise();
+}
+
+/**
+ * v16 draft (DS-3): the view's choice of design changed (its "Run from"), so the workspace follows it: the entry of the design chosen (the book's
+ * for the teaching model) and its working design, which the view is then handed. Resolves to true when it did; false where the view is not
+ * mounted yet (it loads its own design).
+ */
+async function designEntryChanged(id) {
+  const w = dwsOf[id];
+  if (!w || !inst[id]) return false;
+  const entry = designEntryOf(id);
+  if (entry && entry.id !== w.entry.id) {
+    try { await selectDesignEntry(id, entry); } catch (e) {
+      consolePanel.message(STRINGS.designWs.refused.loadFailed(e?.message ?? String(e)), 'error');
+    }
+  }
+  applyDesign(id);
+  return true;
+}
+
+const isaKeyOf = (isa) => (isa ? [...isa].sort().join(',') : '');
+/** v16 draft (DS-3): the view runs another design, so the program is assembled for its instruction set (the design with M accepts the M instructions). */
+function designApplied(id) {
+  if (id !== mode || !isDp()) return;
+  if (isaKeyOf(inst[id]?.assembleIsa?.()) !== assembledIsa) doAssemble();
+}
+
+/**
+ * Turn the workspace on or off (kept in storage); the view runs the working design while it is on. `opts.run`: the design that makes
+ * it turn on came from a file or a link (the view then selects the generated design as its source); the toggle alone passes none.
+ */
+async function setDesignWorkspace(id, on, opts = {}) {
+  const w = dwsOf[id];
+  if (!w) return false;
+  if (on) {
+    try { await ensureDesignModel(id); } catch (e) {
+      w.check.checked = false;
+      consolePanel.message(STRINGS.designWs.refused.loadFailed(e?.message ?? String(e)), 'error');
+      return false;
+    }
+  }
+  const changed = w.on !== on;
+  w.on = on;
+  w.check.checked = on;
+  w.holder.hidden = !on;
+  if (!on) setDwsLayout(id, 'split'); // the enlarged choices are for the open workspace and this page session only
+  store.set(dwsViewKey(w.entry), on ? 'on' : 'off');
+  if (changed) applyDesign(id, opts);
+  // a view that assembles for its design's instruction set (DS-3: the design with M) assembles the program again when it has applied the design,
+  // which clears the console: the caller waits for that, so that what it says next stays
+  if (inst[id]?.assembleIsa) await w.applying;
+  return true;
+}
+
+/** Hand the view the working design (the book's design while the workspace is off): contract v16 ViewInstance.useDesign. Resolves when the view has applied it. */
+function applyDesign(id, opts = {}) {
+  const w = dwsOf[id];
+  const v = inst[id];
+  if (!w || !v?.useDesign) return Promise.resolve();
+  w.applying = Promise.resolve(v.useDesign(w.on && w.model ? w.model.working() : null, opts.run ? { run: true } : {})).catch((e) => consolePanel.message(STRINGS.loadFailed(e?.message ?? String(e)), 'error'));
+  return w.applying;
+}
+
+function saveDesignFile(id) {
+  const f = dwsOf[id].model.saveFile();
+  download(f.name, f.text, 'application/json');
+  consolePanel.message(STRINGS.designWs.saved(f.name), 'ok');
+}
+
+/** The console's words for a design that was not accepted (a file or a link). */
+function refusedDesign(name, r) {
+  const R = STRINGS.designWs.refused;
+  const text = r.code === 'json' ? R.json(name, r.detail) : r.code === 'format' ? R.format(name, arch.designs.fileKind) : r.code === 'migrate' ? R.migrate(name, r.detail)
+    : r.code === 'overlay' ? R.overlay(name, r.detail) : R.invalid(name, r.problems.length, r.problems[0].message);
+  consolePanel.message(text, 'error');
+}
+
+/** Open a design file in the entry of the open view (else the first): checked, then the working design, with the workspace on. */
+async function openDesignFile(text, name) {
+  let entry = designEntryOf(mode) ?? DESIGN_FILES[0];
+  // DS-3: a design file of another processor than the open view's goes to the view of its own (by the file's `profile`; Chapter 6's when it names none,
+  // as the single-cycle design's file does); a file that is not JSON or names no known processor is left to the open view's entry, which refuses it with its reason
+  try {
+    const profile = JSON.parse(text)?.profile ?? DESIGN_FILES[0]?.profile;
+    if (entry && profile !== entry.profile) entry = designEntryOf(DESIGN_FILES.find((f) => f.profile === profile)?.view) ?? entry;
+  } catch { /* refused below */ }
+  if (!entry) { consolePanel.message(STRINGS.designWs.refused.noEntry(name), 'error'); return; }
+  if (!(await loadView(entry.view))) return;
+  let w;
+  try {
+    await selectDesignEntry(entry.view, entry);
+    w = await ensureDesignModel(entry.view, entry);
+  } catch (e) { consolePanel.message(STRINGS.designWs.refused.loadFailed(e?.message ?? String(e)), 'error'); return; }
+  const r = w.model.openText(text, { run: true }); // the view runs a design from a file: "Run from" is set to the generated design
+  if (!r.ok) { refusedDesign(name, r); return; }
+  await setDesignWorkspace(entry.view, true, { run: true });
+  if (mode !== entry.view) await setMode(entry.view);
+  consolePanel.message(STRINGS.designWs.opened(name, w.model.name), 'ok');
+  if (r.kept) consolePanel.message(STRINGS.designWs.keptNote);
+  if (r.warnings.length) consolePanel.message(STRINGS.designWs.warnings(r.warnings.length), 'warn');
+}
+
+/** Restore previous design (the panel): the edited design that a file, a link or a revert replaced, swapped back. */
+function restoreDesign(id) {
+  const W = STRINGS.designWs;
+  const model = dwsOf[id].model;
+  const r = model.restorePrevious();
+  if (r.code === 'none') consolePanel.message(W.nothingToRestore);
+  else if (!r.ok) refusedDesign(W.previousName, r);
+  else {
+    consolePanel.message(W.restored(model.name, r.kept), 'ok');
+    if (r.warnings.length) consolePanel.message(W.warnings(r.warnings.length), 'warn');
+  }
+}
+
+/** A link's design, or a design exercise's (base id + overlay): rebuilt and checked before anything of it is applied; null (said in the console) if refused. */
+async function prepareSharedDesign(d, name = STRINGS.designWs.linkName) {
+  const W = STRINGS.designWs;
+  const entry = DESIGN_FILES.find((f) => f.id === d.base);
+  if (!entry) { consolePanel.message(W.refused.noEntry(name), 'error'); return null; }
+  if (!(await loadView(entry.view))) return null;
+  let w;
+  try { w = await ensureDesignModel(entry.view, entry); } catch (e) { consolePanel.message(W.refused.loadFailed(e?.message ?? String(e)), 'error'); return null; }
+  const model = w.cache.get(entry.id).model; // the entry's own model (the view may follow another entry of the same view: DS-3)
+  const r = model.fromOverlay(d);
+  if (!r.ok) { refusedDesign(name, r); return null; }
+  return { entry, w, model, r };
+}
+
+/** The design a link or settings file carries: its overlay, null for none, false if the working design differs in more than that. */
+function sharedDesign() {
+  for (const w of Object.values(dwsOf)) {
+    if (!w.on || !w.model) continue;
+    const o = w.model.overlay();
+    if (o !== null) return o;
+  }
+  return null;
 }
 
 // --- the waveform panel of each datapath view (WS-F-146) ---------------------------------------------
@@ -2234,8 +2517,17 @@ function goToCycle(k) {
   refresh();
 }
 
-/** Switch view. A view with a profile runs it; the ISA view gets its profile back (WS-F-004). */
-async function setMode(next) {
+/**
+ * v16 draft (DS-3 step 5): the program the editor starts from in a view: the view's own `defaultSource` (RISC-V: the multicycle and pipelined views, whose
+ * profiles have no system calls), else the language's.
+ */
+const defaultFor = (id) => viewOf(id)?.defaultSource ?? EXAMPLE;
+
+/**
+ * Switch view. A view with a profile runs it; the ISA view gets its profile back (WS-F-004). `keepSource`: the source was just set by a link,
+ * a file or an exercise, so it is not replaced by a view's default program.
+ */
+async function setMode(next, { keepSource = false } = {}) {
   if (next === mode || !viewOf(next)) return; // a view this tool does not show (a share link of another tool) is not opened
   cancelRun();
   const isa = VIEWS[0].id;
@@ -2243,6 +2535,11 @@ async function setMode(next) {
   const wasIsa = mode === isa;
   const wasEngineView = wasIsa || isPageView(mode); // v11: the instruction view and page views share the page's engine
   const profileBefore = session.profile;
+  // the editor still holds the default program of the view it leaves (nothing of the user's): it becomes that of the view it enters
+  if (!keepSource && !PROJECTS && lang !== XID && defaultFor(next) !== defaultFor(mode) && editor.value === defaultFor(mode)) {
+    editor.value = defaultFor(next);
+    store.set(sourceKey(), editor.value);
+  }
   mode = next;
   viewButtons.forEach((b, i) => b.setAttribute('aria-selected', String(VIEWS[i].id === mode)));
   const sc = isDp(); // a datapath view
@@ -2251,9 +2548,10 @@ async function setMode(next) {
   if (sc) {
     const parts = viewParts[mode];
     parts.header.append(zoomBtn);
-    pDatapath.replaceChildren(parts.header, inst[mode].root);
+    pDatapath.replaceChildren(parts.header, ...(parts.designHolder ? [parts.designHolder] : []), inst[mode].root);
     pInfo.replaceChildren(head(parts.info, 'inspect'), parts.tabs.root);
   } else setZoom(false);
+  syncDwsLayout();
   workspace.classList.toggle('dp-mode', sc);
   // The datapath needs the height: the console joins the right column and the memory panel starts folded.
   configureLayout();
@@ -2280,6 +2578,7 @@ async function setMode(next) {
   profileSel.value = session.profile;
   syncLangControls();
   store.set('pips.view', mode);
+  syncScript();
   // v11 (research D48 Q2 B): between the instruction view and a page view of the same profile the program and the
   // engine's state stay as they are (the Board shows the run the instruction view made, and the reverse)
   if (wasEngineView && (mode === isa || isPageView()) && session.profile === profileBefore && session.program) { refresh(true); return; }
@@ -2314,7 +2613,7 @@ const sourceName = () => (PROJECTS ? editor.active ?? project()?.entry ?? `main$
 /** v10 draft (Language.companion): the companion's extension, also for a project's files of that kind (pico2: .pio). */
 const COMPX = arch.language.companion?.extension?.toLowerCase() ?? null;
 /** Projects: the build plan of the open project (project.js buildPlan, Q3 of D31). */
-const plan = () => buildPlan(project(), { cExtension: XL?.extension ?? '\0' });
+const plan = () => buildPlan(project(), { cExtension: XL?.extension ?? '\0', scriptExtension: SL?.extension ?? '\0' });
 
 /** The toolbar for the language: Compile or Assemble; the C options; the ISA choice only for the ISA profile. */
 function syncLangControls() {
@@ -2395,7 +2694,11 @@ function compileExtra() {
 function assembleSession() {
   // v10 draft (pico2 P1-L1, research D34 Q7): a C program's file, text and line map go with it (the C source view)
   const source = lang === XID && cMap && session.cSource ? { source: session.cSource } : {};
-  const p = arch.language.assemble(session.files, { profile: session.profile, subset: session.subset ?? undefined, data: session.dataLoads, options: buildValues(), ...source });
+  // v16 draft (DS-3): in a datapath view that runs a generated design, the program is assembled for the design's instruction set (the design with M
+  // accepts the M instructions); the teaching model and the other views assemble for the profile's own
+  const isa = isDp() ? inst[mode]?.assembleIsa?.() ?? null : null;
+  assembledIsa = isaKeyOf(isa);
+  const p = arch.language.assemble(session.files, { profile: session.profile, subset: session.subset ?? undefined, data: session.dataLoads, options: buildValues(), ...(isa ? { isa } : {}), ...source });
   session.program = p;
   session.loadReport = p.loadReport ?? { applied: [], dropped: [] };
   resetEngine();
@@ -2403,6 +2706,7 @@ function assembleSession() {
 }
 
 function doAssemble({ user = false } = {}) {
+  if (scriptFile() !== null) { if (user) consolePanel.message(SL.scriptText.noProgram, 'warn'); return; } // a script file is not built
   // a project whose C compiler is an image language (pico2 P1-F2: Pico SDK C) builds in its Worker
   syncBuildLabel(); // Compile or Assemble, by what is built now
   // (the module's build options do not apply to an image language: Pico SDK programs set their own clocks)
@@ -2412,6 +2716,7 @@ function doAssemble({ user = false } = {}) {
   session.imported = null; // the editor's program replaces an imported image
   if (PROJECTS) { // Q3 of D31: a C entry is compiled; otherwise every assembly file, the entry first
     const pl = plan();
+    if (pl.lang === 'script') { if (user) consolePanel.message(SL.scriptText.noProgram, 'warn'); return; } // the entry is a script file
     const next = pl.lang === 'c' ? XID : 'asm';
     if (next === XID && !cc) { loadExtra().then((ok) => { if (ok) doAssemble(); }); return; } // the compiler loads on first use
     if (next !== lang) { lang = next; if (lang !== XID) { cMap = null; renderAsm(null); editor.setLinked([]); } syncLangControls(); }
@@ -2699,7 +3004,81 @@ function exportVcd() {
   else if (stop === 'error') consolePanel.message(STRINGS.exportNoHalt(model.error), 'warn');
 }
 
+// --- script files (v15 draft ExtraLanguage.script; pico2 MicroPython): they run on a connected device, never in the simulator ---
+/** The script file in the editor now, or null (Lite and modules without a script language: always null). */
+function scriptFile() { return SL && PROJECTS && isScriptFile(editor.active ?? '') ? editor.active : null; }
+async function scriptPart() {
+  if (!scriptRunner) { scriptRunner = await SL.load(); scriptRunner.onStatus(() => syncScript()); }
+  return scriptRunner;
+}
+/** Run on board and Interrupt instead of Build, Run, the steps and Load, while a script file is in the editor; their state follows the device. */
+function syncScript() {
+  if (!scriptUi) return;
+  const on = scriptFile() !== null;
+  scriptNote.hidden = !(on && mode !== SL.scriptView); // the simulator views say there is nothing to show (the device's own view does not)
+  toolbar.classList.toggle('script-on', on);
+  scriptUi.runBtn.hidden = scriptUi.stopBtn.hidden = scriptUi.saveItem.hidden = !on;
+  if (!on) return;
+  if (!scriptRunner) { scriptPart().then(() => syncScript()).catch((e) => consolePanel.message(STRINGS.loadFailed(e.message), 'error')); return; }
+  const st = scriptRunner.status(), T = SL.scriptText;
+  const why = !st.ready ? T.offline : st.busy ? T.busy : '';
+  scriptUi.runBtn.setAttribute('aria-disabled', String(Boolean(why))); // not `disabled`: the click says why
+  scriptUi.runBtn.title = why ? `${T.runTitle} (${why})` : T.runTitle;
+  scriptUi.saveItem.setAttribute('aria-disabled', String(Boolean(why)));
+  scriptUi.stopBtn.disabled = !st.busy;
+}
+/** The console's lines for a Runner result. */
+function showScriptResult(name, res) {
+  const SC = STRINGS.script, lines = (t) => t.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n').slice(0, 200);
+  if (res.state === 'error') { consolePanel.message(SC.error(res.error?.message ?? res.error?.code ?? ''), 'error'); return; }
+  if (res.stdout && !res.streamed) { consolePanel.message(SC.output); for (const l of lines(res.stdout)) consolePanel.message(l); }
+  if (res.stderr) for (const l of lines(res.stderr)) consolePanel.message(l, 'error');
+  if (res.state === 'done') consolePanel.message(SC.done(name), 'ok');
+  else if (res.state === 'interrupted') consolePanel.message(SC.interrupted(name), 'warn');
+  else consolePanel.message(SC.failed(name), 'error');
+}
+/** A device is needed and free: the Runner, or null after the console has said why. */
+async function scriptReady() {
+  let r;
+  try { r = await scriptPart(); } catch (e) { consolePanel.message(STRINGS.loadFailed(e.message), 'error'); return null; }
+  const st = r.status(), T = SL.scriptText;
+  if (st.busy) { consolePanel.message(T.busy, 'warn'); return null; }
+  if (!st.ready) { consolePanel.message(T.offline, 'warn'); return null; }
+  return r;
+}
+async function runScript() {
+  const name = scriptFile();
+  if (name === null) return;
+  const r = await scriptReady();
+  if (!r) return;
+  consolePanel.message(STRINGS.script.running(name));
+  // the program's output while it runs (Runner.onOutput, optional): its lines appear as they come, so Interrupt follows what it shows
+  let heard = 0;
+  // (no cap here: a program that never ends keeps printing, and the console keeps its own last lines)
+  const off = r.onOutput?.((line) => { if (heard++ === 0) consolePanel.message(STRINGS.script.output); consolePanel.message(line); });
+  let res;
+  try { res = await r.run({ name, text: editor.value }); } finally { off?.(); }
+  showScriptResult(name, res);
+  syncScript();
+}
+async function saveScript() {
+  const name = scriptFile();
+  if (name === null) return;
+  const r = await scriptReady();
+  if (!r) return;
+  const res = await r.save({ name, text: editor.value });
+  if (res.state === 'saved') consolePanel.message(STRINGS.script.saved(name, res.bytes ?? 0), 'ok');
+  else showScriptResult(name, { ...res, state: res.state === 'error' ? 'error' : 'failed' });
+  syncScript();
+}
+async function interruptScript() {
+  if (!scriptRunner?.status().busy) { consolePanel.message(STRINGS.script.notRunning); return; }
+  consolePanel.message(STRINGS.script.interrupting);
+  await scriptRunner.interrupt();
+}
+
 function ensureRunnable() {
+  if (scriptFile() !== null) { consolePanel.message(SL.scriptText.noProgram, 'warn'); return false; } // a script file has no simulated program
   if (runHold) { consolePanel.message(runHold, 'warn'); return false; } // a view edits the circuit (v12 draft holdRun)
   // an image language builds asynchronously (in its Worker): Run or Step starts the build; the console says when it is done
   if (PROJECTS && cCompiler()?.image && (dirty || !session.program || imageBuild.busy) && usesImageLanguage()) {
@@ -3074,6 +3453,7 @@ function playRendered(frames, seconds) {
 }
 
 function startRun(opts = {}) {
+  if (scriptFile() !== null) { runScript(); return; } // F5 on a script file: Run on board
   if (running || !ensureRunnable()) return;
   runId += 1;
   runOpts = opts;
@@ -3321,22 +3701,33 @@ function viewSettings(v) {
 /** Whether a profile has traps and the devices (RISC-V: iss-priv): its platform setting goes into links. */
 const hasTraps = (id) => capability(arch, 'traps', profileOf(id)).enabled;
 
-/** The program with its view and settings, as share.js takes it. */
-function shareState() {
+/** The program with its view and settings, as share.js takes it. `design`: the working design's overlay, computed once by the caller (it serialises the design). */
+function shareState(design = sharedDesign()) {
   return { arch: arch.id, view: mode, profile: mode === VIEWS[0].id ? session.profile : isaProfile, subset: subsetSel.value || null, lang, name: sourceName(), // no subset: an empty menu
     source: editor.value, cc: xlValues(), ...(asmOpts.length ? { opts: asmValues() } : {}), ...(comp ? { companion: { ...comp } } : {}), ...(vcomp && !PROJECTS ? { companions: [{ ...vcomp }] } : {}),
     ...(inputEngine()?.restart && inputEngine().inputs?.().length ? { inputs: inputEngine().inputs() } : {}), // v10 draft (P1-M4, D36 Q5)
     ...Object.fromEntries(SETTINGS.map((v) => [v.settings.key, viewSettings(v)])),
     ...(memCfg.mode !== 'ideal' || memCfg.words !== 256 || memCfg.devices ? { mem: memCfg } : {}),
     ...(hasTraps(session.profile) || hasTraps(isaProfile) || memCfg.devices ? { platform: session.platformConfig } : {}),
+    ...(design ? { design } : {}), // v16 draft (DS-2): the edited design of the open workspace, as base + overlay
     // projects (links v2, Q5 of D31): the whole project
     ...(PROJECTS ? { files: project().files, entry: project().entry, project: project().name } : {}) };
 }
 
 async function copyShareLink() {
   const S = STRINGS.share;
-  const frag = await encodeFragment(shareState());
-  if (frag.length > LINK_LIMIT) { consolePanel.message((PROJECTS ? STRINGS.projects.tooLong : S.tooLong)(frag.length, LINK_LIMIT), 'warn'); return; }
+  const design = sharedDesign();
+  if (design === false) { consolePanel.message(STRINGS.designWs.notCarried, 'warn'); return; }
+  let frag;
+  try { frag = await encodeFragment(shareState(design)); } catch (e) {
+    if (design && e.code === 'field' && e.data?.field === 'design') { consolePanel.message(STRINGS.designWs.overlayTooLong, 'warn'); return; } // over DESIGN_OVERLAY_LIMIT (share.js)
+    throw e;
+  }
+  if (frag.length > LINK_LIMIT) {
+    // a link that carries a design is too long mostly because of it: point to the file (the design is the cause to name)
+    consolePanel.message(design ? STRINGS.designWs.linkTooLong(frag.length, LINK_LIMIT) : (PROJECTS ? STRINGS.projects.tooLong : S.tooLong)(frag.length, LINK_LIMIT), 'warn');
+    return;
+  }
   const url = `${location.origin}${location.pathname}${location.search}#${frag}`;
   try {
     await navigator.clipboard.writeText(url);
@@ -3347,13 +3738,23 @@ async function copyShareLink() {
 }
 
 function saveSettings() {
-  download(`${sourceName().replace(/\.\w+$/, '')}.risc-vista.json`, settingsFile(shareState()), 'application/json');
+  const design = sharedDesign();
+  if (design === false) { consolePanel.message(STRINGS.designWs.notCarried, 'warn'); return; }
+  let text;
+  try { text = settingsFile(shareState(design)); } catch (e) {
+    if (design && e.code === 'field' && e.data?.field === 'design') { consolePanel.message(STRINGS.designWs.overlayTooLong, 'warn'); return; }
+    throw e;
+  }
+  download(`${sourceName().replace(/\.\w+$/, '')}.risc-vista.json`, text, 'application/json');
 }
 
 /** Open a shared state: keep the editor's text for File ▸ Restore, then settings, program and view. */
-async function applyShared(st, message) {
+async function applyShared(st, message, carrier = null) {
   // contract v9: a state of another instruction set (an exercise's profile) is not applied here
   if (variantOf(arch, st.profile) !== arch.activeVariant) { consolePanel.message(STRINGS.share.refusedVariant(profileOf(st.profile)?.label ?? st.profile), 'error'); return; }
+  // v16 draft (DS-2): a design in the state is rebuilt and checked first; refused, nothing of the state is applied
+  let design = null;
+  if (st.design) { design = await prepareSharedDesign(st.design); if (!design) return; }
   cancelRun();
   // another program: the breakpoints of the one before were addresses in it (a template's run stopped at one of them;
   // GUI walkthrough, 2026-11-11). Said in the console, after the build's messages (below)
@@ -3399,10 +3800,21 @@ async function applyShared(st, message) {
     if (mode === VIEWS[0].id) { session.profile = st.profile; profileSel.value = st.profile; }
     else if (viewOf(mode).subsets) session.subset = noSubset(subsetSel.value) ? null : subsetSel.value;
     doAssemble();
-  } else await setMode(st.view);
+  } else await setMode(st.view, { keepSource: true });
   if (message?.note) consolePanel.message(message.text, 'ok', null, message.note);
   else consolePanel.message(message, 'ok', null, STRINGS.share.keptNote);
   if (dropped) consolePanel.message(STRINGS.breakpointsCleared(dropped));
+  if (design) { // the link's design is the working design, the workspace open
+    await selectDesignEntry(design.entry.view, design.entry); // DS-3: the entry the link names (the view follows its choice of design: the design's own)
+    const kept = design.model.adopt(design.r.design, { run: true }); // the view runs it: Run from is set to the generated design
+    await setDesignWorkspace(design.entry.view, true, { run: true });
+    consolePanel.message(STRINGS.designWs.fromLink(design.model.name), 'ok');
+    if (kept) consolePanel.message(STRINGS.designWs.keptNote);
+    if (design.r.warnings.length) consolePanel.message(STRINGS.designWs.warnings(design.r.warnings.length), 'warn');
+  } else if (carrier) { // a link or settings file without a design leaves the working design as it is; say so if it is an edited one
+    const held = Object.values(dwsOf).find((w) => w.on && w.model?.edited);
+    if (held) consolePanel.message(STRINGS.designWs[carrier === 'link' ? 'linkNoDesign' : 'fileNoDesign'](held.model.name));
+  }
   // v10 draft (pico2 P1-M4, D36 Q5): the inputs of the link or file, replayed from the start at their cycles
   if (st.inputs?.length && applyInputs(st.inputs)) { consolePanel.message(STRINGS.realtime.inputsKept(st.inputs.length)); refresh(); }
 }
@@ -3429,7 +3841,7 @@ async function openFragment() {
     const single = PROJECTS && !st.files ? arch.editions?.find((e) => e.id !== EDITION.id && withEdition(preEdition, e.id).capabilities?.projects !== true
       && (st.lang === 'asm' || (e.languages ?? []).includes(st.lang))) : null;
     if (single) { store.set('pips.editionNote', STRINGS.edition.linkIn(single.label)); await switchEdition(single.id, frag); return; }
-    await applyShared(st, STRINGS.share.opened(viewName(st.view)));
+    await applyShared(st, STRINGS.share.opened(viewName(st.view)), 'link');
   } catch (e) {
     if (e.code === 'field' && e.data?.field === 'files' && !PROJECTS && PROJECT_EDITION) {
       store.set('pips.editionNote', STRINGS.edition.linkIn(PROJECT_EDITION.label));
@@ -3477,23 +3889,76 @@ function restoreBefore() {
 
 // --- the exercise mode (WS-F-148): an instructor's task and tests, opened from the user's computer ---
 // The file is kept in this browser (like the program) until the exercise is closed; nothing is uploaded.
-let exercise = null;
 async function openExercise(raw, name = null, quiet = false) {
   if (!can('exercises')) return;
+  let ex;
   try {
-    exercise = await arch.exercises.parse(raw); // loaded with the first exercise (WS-N-011)
+    ex = await arch.exercises.parse(raw); // loaded with the first exercise (WS-N-011)
   } catch (e) {
     consolePanel.message(STRINGS.exercise.refused(e.message), 'error');
     return;
   }
+  // v16 draft (DS-2 step 5): a design exercise brings its design, rebuilt and checked as a link's is; refused, the exercise is not opened.
+  // An exercise kept from an earlier visit (quiet) leaves the working design as the student left it.
+  let design = null;
+  if (ex.design && !quiet) {
+    if (!arch.exercises.checkDesign) { consolePanel.message(STRINGS.designWs.refused.noEntry(STRINGS.designWs.exerciseName), 'error'); return; }
+    design = await prepareSharedDesign(ex.design, STRINGS.designWs.exerciseName);
+    if (!design) return;
+  }
+  exercise = ex;
   store.set('pips.exercise', JSON.stringify(raw));
   exerciseDialog.set(exercise);
   exerciseBtn.hidden = false;
   refit();
+  if (design) { // the exercise's design is the working design, the workspace open: the view runs it (as for a design from a link)
+    await selectDesignEntry(design.entry.view, design.entry);
+    const kept = design.model.adopt(design.r.design, { run: true });
+    await setDesignWorkspace(design.entry.view, true, { run: true });
+    if (mode !== design.entry.view) await setMode(design.entry.view);
+    if (kept) consolePanel.message(STRINGS.designWs.keptNote);
+  }
+  syncDesignExercise();
   if (!quiet) {
     consolePanel.message(STRINGS.exercise.opened(exercise.title, name), 'ok');
+    if (design) consolePanel.message(STRINGS.exercise.designOpened(exercise.title, design.model.name), 'ok');
+    if (design?.r.warnings.length) consolePanel.message(STRINGS.designWs.warnings(design.r.warnings.length), 'warn');
     if (!exerciseDialog.root.open) exerciseDialog.open();
   }
+}
+
+/** Show the open design exercise's task and Check design in the design workspace's panel (none while another exercise, or none, is open). */
+function syncDesignExercise() {
+  for (const [id, w] of Object.entries(dwsOf)) {
+    if (!w.panel) continue;
+    const check = arch.exercises?.checkDesign;
+    const mine = exercise?.design && w.entry.id === exercise.design.base && check;
+    // DS-3 step 4: without an exercise for this design the panel still offers Check design, on the architecture's standard programs
+    if (mine) w.panel.setExercise({ title: exercise.title, task: exercise.task }, () => runDesignCheck(id), exercise);
+    else w.panel.setExercise(check ? { standard: true } : null, () => runDesignCheck(id), check ? `standard:${w.entry.id}` : null);
+  }
+}
+
+/**
+ * "Check design" (DS-2 step 5): the exercise's check programs on the working design, by the architecture's `exercises.checkDesign`
+ * (loaded now); the console gets the summary and each program that differs. Resolves to the result, for the panel.
+ */
+async function runDesignCheck(id) {
+  const X = STRINGS.designWs.exercise;
+  const model = dwsOf[id].model;
+  const ex = exercise?.design && dwsOf[id].entry.id === exercise.design.base ? exercise : null; // null: the standard programs
+  let r;
+  try { r = await arch.exercises.checkDesign(model.design, ex); } catch (e) {
+    consolePanel.message(X.refusedCheck(X.failed(e?.message ?? String(e))), 'error');
+    throw e;
+  }
+  if (!r.checkable) consolePanel.message(X.refusedCheck(r.reason), 'warn');
+  else {
+    const passed = r.programs.filter((p) => p.pass).length;
+    consolePanel.message(X.checked(passed, r.programs.length, r.compared), r.ok ? 'ok' : 'warn', null, r.what);
+    for (const p of r.programs) if (!p.pass) consolePanel.message(X.program(p.name, p.summary), 'warn');
+  }
+  return r;
 }
 /** Assemble (or compile) the editor's program for the ISA profile, without touching the session, and run the tests. */
 async function runExerciseTests() {
@@ -3520,17 +3985,32 @@ const exerciseDialog = new ExerciseDialog({
     await applyShared({ view: mode, profile: exercise?.profile ?? OWN_PROFILES[0].id, lang: l, name: `exercise${l === XID ? XL.extension : arch.language.extension}`, source,
       ...(COMP && companion ? { companion } : {}) }, STRINGS.exercise.starterLoaded);
   },
-  onClose: () => { exercise = null; store.set('pips.exercise', ''); exerciseBtn.hidden = true; refit(); },
+  onClose: () => { exercise = null; store.set('pips.exercise', ''); exerciseBtn.hidden = true; syncDesignExercise(); refit(); },
   onOpenFile: () => { exerciseDialog.root.close(); fileInput.click(); },
   // the practice exercises written for the tool (content/exercises/, W-D24), fetched when the list is first shown
   list: async () => {
     if (!contentUrl('exercises')) throw new Error(STRINGS.capability.notSupported);
     const r = await fetch(contentUrl('exercises'));
     if (!r.ok) throw new Error(`index.json: ${r.status}`);
-    return r.json();
+    const ix = await r.json();
+    // v16 draft (DS-2 step 5): the design exercises of the architecture's design files, listed after the practice exercises; an index that
+    // cannot be read leaves them out (the practice exercises are what the student asked for)
+    if (arch.exercises?.checkDesign) {
+      for (const f of DESIGN_FILES.filter((d) => d.exercises)) {
+        try {
+          const url = new URL(f.exercises, new URL('..', import.meta.url));
+          const dr = await fetch(url);
+          if (!dr.ok) continue;
+          const d = await dr.json();
+          ix.groups = { ...ix.groups, ...d.groups };
+          ix.exercises = [...ix.exercises, ...d.exercises.map((x) => ({ ...x, url: new URL(x.file, url).href }))];
+        } catch { /* not listed */ }
+      }
+    }
+    return ix;
   },
   onPick: async (e) => {
-    const r = await fetch(new URL(e.file, contentUrl('exercises')));
+    const r = await fetch(new URL(e.file, e.url ?? contentUrl('exercises')));
     if (!r.ok) { consolePanel.message(STRINGS.exercise.refused(`: ${r.status}`), 'error'); return; }
     await openExercise(await r.json());
   },
@@ -3538,17 +4018,27 @@ const exerciseDialog = new ExerciseDialog({
 exerciseDialog.set(null);
 document.body.append(exerciseDialog.root);
 
+// a file chosen while the page is still starting (a project being restored from IndexedDB) waits for the start: before, its
+// program was replaced by the restored project's build and lost without a word (seen in Edge, 2026-11-24, HIL T23)
+let markStarted = null;
+const started = new Promise((ok) => { markStarted = ok; });
 async function openFile(file) {
   if (!file) return;
+  await started;
   const low = file.name.toLowerCase();
   if (low.endsWith('.json')) {
     const text = await file.text();
     let parsed = null;
     try { parsed = JSON.parse(text); } catch { /* the settings reader names the problem */ }
     if (parsed?.format === 'risc-vista-exercise') { await openExercise(parsed, file.name); return; }
+    // v16 draft (DS-2): a design file (format mavilera-design/<n>), opened in the design workspace, not as a program
+    if (arch.designs && typeof parsed?.format === 'string' && (parsed.format === arch.designs.fileKind || parsed.format.startsWith(`${arch.designs.fileKind}/`))) {
+      await openDesignFile(text, file.name);
+      return;
+    }
     try {
       const st = readSettingsFile(text);
-      await applyShared(st, STRINGS.share.openedFile(file.name, viewName(st.view)));
+      await applyShared(st, STRINGS.share.openedFile(file.name, viewName(st.view)), 'file');
     } catch (e) {
       consolePanel.message(STRINGS.share.refused(e.message), 'error', null, refusedNote(e));
     }
@@ -3672,7 +4162,7 @@ function saveWorkspace() {
   const a = editor.area;
   const st = {
     v: 1, key: programKey(), name: PROJECTS ? editor.active : lang === XID ? cName : session.files[0].name,
-    cursor: [a.selectionStart, a.selectionEnd], scroll: [a.scrollTop, a.scrollLeft],
+    cursor: a ? [a.selectionStart, a.selectionEnd] : null, scroll: a ? [a.scrollTop, a.scrollLeft] : null, // a: null with no file open
     breakpoints: [...session.breakpoints], watchRegs: [...session.watchRegs], watchWords: [...session.watchWords],
     run: { mode, steps: uv() ? uv().state()?.cycle ?? 0 : engine?.state().steps ?? 0,
       // the panel inputs to replay (contract v8); a view's own engine's too (pico2's C source view, P1-M4)
@@ -3711,8 +4201,8 @@ function restoreEditorState(st) {
   try { session.dataLoads = (st.dataLoads ?? []).map((l) => ({ label: l.label, name: l.name, bytes: fromB64(l.b64) })); } catch { session.dataLoads = []; }
   const a = editor.area;
   const n = editor.value.length;
-  if (st.cursor) a.setSelectionRange(Math.min(st.cursor[0], n), Math.min(st.cursor[1], n));
-  if (st.scroll) { a.scrollTop = st.scroll[0]; a.scrollLeft = st.scroll[1]; editor.syncScroll(); }
+  if (a && st.cursor) a.setSelectionRange(Math.min(st.cursor[0], n), Math.min(st.cursor[1], n));
+  if (a && st.scroll) { a.scrollTop = st.scroll[0]; a.scrollLeft = st.scroll[1]; editor.syncScroll(); }
   editorStatus();
 }
 
@@ -3917,7 +4407,8 @@ restoreRunState(kept);
 restoring = false;
 flushNotes(); // projects: migration, storage refused; editions: the note after a switch
 // a tool's first visit opens with its template (the CPU + GPU tool: the host and its kernel), not the module's example
-if (firstVisit && TOOL?.template && !isShareFragment(location.hash)) {
+// (a tool with `scriptStart`, the MicroPython tool: also on a later visit when the open project has no script file, as a new project)
+if (TOOL?.template && !isShareFragment(location.hash) && (firstVisit || (TOOL.scriptStart && SL && !project().files.some((f) => isScriptFile(f.name))))) {
   const t = (await loadTemplates().catch(() => null))?.templates.find((x) => x.id === TOOL.template);
   if (t) await openTemplate(t);
 }
@@ -3935,4 +4426,5 @@ if (editionNote) consolePanel.message(editionNote, 'ok'); // v10 draft (P1-L1)
   if (raw) await openExercise(raw, null, true);
 }
 window.addEventListener('hashchange', () => openFragment());
+markStarted(); // files chosen during the start are opened now (openFile)
 endBoot(brandReady); // the loading screen of index.html (docs/architecture/arch-switcher.md, AS-6)

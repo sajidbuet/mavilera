@@ -1,0 +1,26 @@
+{
+  "_comment": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: code. Pinned inputs of the own WebAssembly build of Yosys (HDL Design Studio DS-5 step 0, decision E1 of 2026-11-22; roadmap section 9.7).",
+  "yosys": {
+    "url": "https://github.com/YosysHQ/yosys.git",
+    "tag": "v0.71",
+    "commit": "b4c586fd37d0ec61bb38fc1a85fd6a2fde48fcd1",
+    "note": "latest release on 2026-11-22. Submodules at the commits this Yosys commit records; abc, slang, sv-elab and boost_regex are not fetched (built without ABC and slang)",
+    "submodules": ["libs/cxxopts", "libs/fmt", "libs/tomlplusplus", "libs/symfpu"]
+  },
+  "nixpkgs": {
+    "flake": "github:NixOS/nixpkgs/93a9ed0a866099a230ed5146a5bb7d16fd5c9b14",
+    "packages": ["cmake", "ninja", "bison", "flex", "gnum4"],
+    "note": "build tools only (bison and flex write the Verilog parser and lexer sources that are compiled in); nixpkgs-unstable of 2026-11-22"
+  },
+  "wasiSdk": {
+    "version": "34",
+    "url": "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz",
+    "bytes": 192383077,
+    "sha256": "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4",
+    "folder": "wasi-sdk-34.0-x86_64-linux",
+    "sources": { "wasi-libc": "2e6fb9d8ee0cdf9e431fbcabe8af3115de000a13", "llvm-project": "895aa2c896ada719451be2e3673c83da8ddf1141", "note": "the submodule commits of the wasi-sdk-34 tag (GitHub API, read 2026-11-23); fetch-licences.sh reads the runtime's licence texts there" }
+  },
+  "outputs": {
+    "yosysWasm": { "bytes": 29417882, "sha256": "a136d55b31f7968fcaff4e5133ab6c69a019530f684e042724995bf8c186984e", "note": "with --max-memory=1073741824 (DS-5 step 2), relinked in the build folder of the first build, WSL Ubuntu 24.04, 2026-11-23; a fresh build of this configuration from an empty build folder at the same path gave the same bytes (2026-11-24). The build without the cap (29417879 bytes, d7b719b9...7a27) was built twice from fresh build folders at the same path with the same bytes" }
+  }
+}

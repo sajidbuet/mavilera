@@ -12,4 +12,5 @@ export const ARCHITECTURES = Object.freeze({
   i8086: () => import('./i8086/index.js'),
   gpu: () => import('./gpu/index.js'),
   pico2: () => import('./pico2/index.js'),
+  hazard3: () => import('./hazard3/index.js'),
 });

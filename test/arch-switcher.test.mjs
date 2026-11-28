@@ -19,10 +19,10 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const registry = JSON.parse(read('site/architectures.json')).architectures;
 
-test('the views a tool shows: RISC-V its five, the NPU tool ISA, its single-cycle view and NPU (no multicycle, pipelined or comparison)', async () => {
+test('the views a tool shows: RISC-V its six (the RV32IM view too, DS-3b step 5b), the NPU tool ISA, its single-cycle view and NPU (no multicycle, pipelined or comparison)', async () => {
   const { descriptor } = await import('../src/arch/riscv/index.js');
   const ids = (tool) => toolViews(descriptor, PLATFORM_ARCHS.find((a) => a.id === tool)).map((v) => v.id);
-  assert.deepEqual(ids('riscv'), ['isa', 'single', 'multi', 'pipe', 'compare']);
+  assert.deepEqual(ids('riscv'), ['isa', 'single', 'multi', 'pipe', 'rv32i', 'compare']);
   assert.deepEqual(ids('npu'), ['isa', 'npu-single', 'npu', 'npu-analysis']);
   assert.equal(toolViews(descriptor, null).length, descriptor.views.length, 'a module without a list shows every view');
   for (const a of PLATFORM_ARCHS.filter((x) => x.views)) {
@@ -48,9 +48,11 @@ test('the switcher lists the available modules, in the registry order, then the 
   // preview in 1.2.0, available from 1.3.0; a module the registry plans (the 8086 beta, publication gate, author
   // 2026-11-05) is a preview entry, and so is a module registered for the development page only, with no registry
   // entry (none since the Pico 2 became available in 1.5.0: P1-M9, research D45)
+  // a tool inside a module may be a preview too: the MicroPython tool of the Pico 2 (P1-P1a), marked in the registry's `tools`
+  const previewTools = JSON.parse(read('site/architectures.json')).tools.filter((t) => t.preview).map((t) => t.id);
   const devOnly = (a) => !registry.some((r) => r.id === a.id) && read('src/arch/registry.js').includes(`import('./${a.id}/index.js')`);
   assert.deepEqual(PLATFORM_ARCHS.filter((a) => a.preview).map((a) => a.id),
-    PLATFORM_ARCHS.filter((a) => registry.find((r) => r.id === a.id)?.status === 'planned' || !a.module && devOnly(a)).map((a) => a.id));
+    PLATFORM_ARCHS.filter((a) => registry.find((r) => r.id === a.id)?.status === 'planned' || !a.module && devOnly(a) || previewTools.includes(a.id)).map((a) => a.id));
   assert.deepEqual(PLATFORM_ARCHS.filter((a) => !a.module && devOnly(a)).map((a) => a.id), []);
   assert.equal(registry.find((r) => r.id === 'pico2').status, 'available', 'the Pico 2 from 1.5.0 (P1-M9, research D45)');
   assert.equal(registry.find((r) => r.id === 'gpu').status, 'available');
@@ -61,6 +63,15 @@ test('the switcher lists the available modules, in the registry order, then the 
   assert.equal(npu.module, 'riscv');
   assert.match(read('src/arch/riscv/index.js'), new RegExp(`\\{ id: '${npu.view}', label:`));
   assert.ok(npu.views.includes(npu.view));
+  // the MicroPython tool: a tool of the Pico 2 module on a view that module has, in Pico Full's edition (it needs the board)
+  const py = PLATFORM_ARCHS.find((a) => a.id === 'py');
+  assert.equal(py.module, 'pico2');
+  assert.equal(py.edition, 'full');
+  assert.equal(py.preview, true, 'a preview until the author has tried it on a board');
+  assert.match(read('src/arch/pico2/index.js'), new RegExp(`\\{ id: '${py.view}', label:`));
+  for (const id of py.views) assert.match(read('src/arch/pico2/index.js'), new RegExp(`\\{ id: '${id}', label:`), id);
+  assert.equal(PLATFORM_ARCHS.findIndex((a) => a.id === 'py'), PLATFORM_ARCHS.findIndex((a) => a.id === 'pico2') + 1, 'listed after its module');
+  assert.deepEqual(JSON.parse(read('site/architectures.json')).tools.find((t) => t.id === 'py').module, 'pico2');
   // a preview entry is still kept from a release page and the offline file
   const list = [...PLATFORM_ARCHS, { id: 'x', name: 'X', logo: 'x.svg', preview: true }];
   assert.ok(switchTargets('riscv', { protocol: 'https:', href: 'https://sajidlab.org/mavilera/riscv/', release: true }, list).every((t) => t.id !== 'x'));
@@ -82,18 +93,20 @@ test('addresses: a release page links to its siblings, the offline file to the s
 test('the targets leave out the current tool and keep the order; the NPU opens the RISC-V module with tool=npu', () => {
   const dev = { protocol: 'http:', href: 'http://127.0.0.1:8000/', release: false };
   // the development page lists the same tools (the Pico 2 a preview there until 1.5.0)
-  assert.deepEqual(switchTargets('riscv', dev).map((t) => t.id), ['sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'npu', 'gpu']);
-  assert.deepEqual(switchTargets('sap-2', dev).map((t) => t.id), ['riscv', 'sap-1', 'armv7', 'i8086', 'pico2', 'npu', 'gpu']);
-  assert.deepEqual(switchTargets('sap-1', dev).map((t) => t.url), ['?arch=riscv', '?arch=sap-2', '?arch=armv7', '?arch=i8086', '?arch=pico2', '?arch=riscv&tool=npu', '?arch=gpu']);
-  assert.deepEqual(switchTargets('armv7', dev).map((t) => t.id), ['riscv', 'sap-1', 'sap-2', 'i8086', 'pico2', 'npu', 'gpu']);
-  assert.deepEqual(switchTargets('npu', dev).map((t) => t.id), ['riscv', 'sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'gpu']);
-  assert.deepEqual(switchTargets('gpu', dev).map((t) => t.id), ['riscv', 'sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'npu']);
-  // a release page and the offline file offer the same tools (the 8086 available from 1.4.0, the Pico 2 from 1.5.0)
+  // (and the MicroPython tool, a preview: after its module, on the development page only)
+  assert.deepEqual(switchTargets('riscv', dev).map((t) => t.id), ['sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'py', 'hazard3', 'npu', 'gpu']);
+  assert.deepEqual(switchTargets('sap-2', dev).map((t) => t.id), ['riscv', 'sap-1', 'armv7', 'i8086', 'pico2', 'py', 'hazard3', 'npu', 'gpu']);
+  assert.deepEqual(switchTargets('sap-1', dev).map((t) => t.url), ['?arch=riscv', '?arch=sap-2', '?arch=armv7', '?arch=i8086', '?arch=pico2', '?arch=pico2&tool=py&edition=full', '?arch=hazard3', '?arch=riscv&tool=npu', '?arch=gpu']);
+  assert.deepEqual(switchTargets('armv7', dev).map((t) => t.id), ['riscv', 'sap-1', 'sap-2', 'i8086', 'pico2', 'py', 'hazard3', 'npu', 'gpu']);
+  assert.deepEqual(switchTargets('npu', dev).map((t) => t.id), ['riscv', 'sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'py', 'hazard3', 'gpu']);
+  assert.deepEqual(switchTargets('gpu', dev).map((t) => t.id), ['riscv', 'sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'py', 'hazard3', 'npu']);
+  assert.deepEqual(switchTargets('py', dev).map((t) => t.id), ['riscv', 'sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'hazard3', 'npu', 'gpu']);
+  // a release page and the offline file offer the same tools (the 8086 available from 1.4.0, the Pico 2 from 1.5.0, Hazard3 from DS-7)
   const rel = { protocol: 'https:', href: 'https://sajidlab.org/mavilera/riscv/', release: true };
-  assert.deepEqual(switchTargets('riscv', rel).map((t) => t.id), ['sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'npu', 'gpu']);
+  assert.deepEqual(switchTargets('riscv', rel).map((t) => t.id), ['sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'hazard3', 'npu', 'gpu']);
   assert.equal(switchTargets('riscv', rel).find((t) => t.id === 'npu').url, 'https://sajidlab.org/mavilera/riscv/?tool=npu');
   const file = { protocol: 'file:', href: 'file:///x.html', release: true };
-  assert.deepEqual(switchTargets('sap-1', file).map((t) => t.id), ['riscv', 'sap-2', 'armv7', 'i8086', 'pico2', 'npu', 'gpu']);
+  assert.deepEqual(switchTargets('sap-1', file).map((t) => t.id), ['riscv', 'sap-2', 'armv7', 'i8086', 'pico2', 'hazard3', 'npu', 'gpu']);
   assert.equal(switchTargets('sap-1', file).find((t) => t.id === 'npu').url, 'https://sajidlab.org/mavilera/riscv/?tool=npu');
   assert.ok(switchTargets('riscv', dev).every((t) => Object.keys(t).join() === 'id,name,logo,url'));
 });
@@ -105,11 +118,14 @@ test('the current tool: the module, or a tool of it named by tool=', () => {
   assert.equal(currentTool('sap-1', '?arch=sap-1&tool=npu').id, 'sap-1', 'the NPU is not a tool of SAP-1');
   assert.equal(currentTool('riscv', '?tool=nothing').id, 'riscv');
   assert.equal(currentTool('gpu', '?arch=gpu').id, 'gpu');
+  assert.equal(currentTool('pico2', '?arch=pico2&tool=py&edition=full').id, 'py');
+  assert.equal(currentTool('pico2', '?tool=py').header, 'mavilera-logo-pico2py.svg');
+  assert.equal(currentTool('riscv', '?tool=py').id, 'riscv', 'the MicroPython tool is not a tool of RISC-V');
 });
 
 test('the entries line up with the header: the name lockups begin where the header lockups have their chip', () => {
   const box = (f) => read(join('content/branding/mavilera', f)).match(/translate\((-?[\d.]+) /)[1];
-  const headers = ['mavilera-logo.svg', 'mavilera-logo-sap-1.svg', 'mavilera-logo-sap-2.svg', 'mavilera-logo-armv7.svg', 'mavilera-logo-npu.svg', 'mavilera-logo-gpu.svg', 'mavilera-logo-pico2.svg'];
+  const headers = ['mavilera-logo.svg', 'mavilera-logo-sap-1.svg', 'mavilera-logo-sap-2.svg', 'mavilera-logo-armv7.svg', 'mavilera-logo-npu.svg', 'mavilera-logo-gpu.svg', 'mavilera-logo-pico2.svg', 'mavilera-logo-pico2py.svg'];
   for (const h of headers) for (const a of PLATFORM_ARCHS) {
     const at = Number(box(h)) * -1, name = Number(box(a.logo)) * -1; // the files' left edges, in master units
     assert.ok(Math.abs((name - at) / 192 - NAME_AT) < 0.005, `${h} / ${a.logo}`);

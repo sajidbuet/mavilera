@@ -30,7 +30,7 @@ const NOT_DRAWN = {
   // B-immediate and choice are drawn in the variant 'predictor')
   predict_taken: 'IF', pred_id: 'IF', pred_ex: 'IF',
   // decode inside the decoders block and the hazard-unit inputs (FIG-0019, not this drawing)
-  op_id: 'ID', funct3_id: 'ID', funct7b5_id: 'ID', uses_rs1: 'ID', uses_rs2: 'ID', ImmSel_id: 'ID', ALUOp_id: 'ID',
+  op_id: 'ID', funct3_id: 'ID', instr30_id: 'ID', uses_rs1: 'ID', uses_rs2: 'ID', ImmSel_id: 'ID', ALUOp_id: 'ID',
   rs1_ex: 'hazard', rs2_ex: 'hazard', funct3_ex: 'EX', MemRead_ex: 'hazard', MemRead_mem: 'hazard',
   // branch logic and the redirect selection inside the Branch block
   BranchTaken_ex: 'EX', taken_ex: 'EX', target_sum_ex: 'EX', pc_redirect_ex: 'EX', Branch_ex: 'EX', Jump_ex: 'EX',

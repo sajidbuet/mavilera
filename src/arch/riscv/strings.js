@@ -28,6 +28,19 @@ export const RISCV_STRINGS = Object.freeze({
       pcm: 'PCSel multiplexer', rf: 'register file', bm: 'ALUSrc multiplexer', alu: 'ALU', tm: 'TargetSrc multiplexer',
       xm: 'exres multiplexer', dm: 'data memory', rm: 'result multiplexer (WB)', fa: 'forwarding multiplexer fwd_sel_a',
       fb: 'forwarding multiplexer fwd_sel_b', pm: 'pc_seq multiplexer (prediction)' },
+    // the application's own RV32IM processor (DS-3b step 5c; DRAFT, for the author's review): the drawing of content/geometry/rv32i.json, named
+    // after the signals of its design; a pipeline register drawn in two parts (data and control signals) has a name for each part
+    rv32i: {
+      r1: 'IF/ID pipeline register', r2: 'ID/EX pipeline register, data part', r2_c: 'ID/EX pipeline register, control signals part',
+      r3: 'EX/MEM pipeline register, data part', r3_c: 'EX/MEM pipeline register, control signals part',
+      r4: 'MEM/WB pipeline register, data part', r4_c: 'MEM/WB pipeline register, control signals part',
+      pcm: 'PCSel_ex multiplexer, next PC', imem: 'instruction memory', im: 'fetch_ok_if multiplexer, instruction or bubble',
+      rf: 'register file', rca: 'ex_hold multiplexer for rs1_val_d', rcb: 'ex_hold multiplexer for rs2_val_d',
+      gmw: 'MemWrite_id AND gate, MemWrite_dec and legal_id',
+      fa: 'forwarding multiplexer fwd_sel_a', fb: 'forwarding multiplexer fwd_sel_b', bm: 'ALUSrc multiplexer', alu: 'ALU',
+      exm: 'is_md_ex multiplexer, ALU or multiply and divide result', xm: 'exres multiplexer, ResultSel_ex',
+      tm: 'TargetSrc multiplexer', rdm: 'PCSel_ex multiplexer, redirect address', dm: 'data memory', rm: 'result multiplexer (WB)',
+    },
   }),
 
   // single-cycle view (milestone M2; spec §8.1)
@@ -96,6 +109,282 @@ export const RISCV_STRINGS = Object.freeze({
     instructions: 'Instructions',
     cpi: 'CPI',
     historyNote: (n) => `History limit reached: the oldest ${n} cycles can no longer be stepped back.`,
+    // the run source (HDL Design Studio DS-1): the hand-written teaching model, or the netlist generated from the design
+    runFrom: 'Run from',
+    runModel: 'Teaching model',
+    runDesign: 'Generated design',
+    runLoading: 'Loading the generated design…',
+    // the note shows a short status; the caveats are behind the "?" button beside it (they stay: what is and is not checked)
+    designNote: 'Running the generated design',
+    designInfoLabel: 'About the generated design',
+    designInfo: [
+      'Running the netlist generated from this design.',
+      'The generated SystemVerilog is checked against it in the project\'s tests; it has not been run on hardware.',
+    ],
+    statusDesign: ' · generated design',
+    // the design workspace's edited design (DS-2, WS-U-048): the run source says that it is the edited design
+    designNoteEdited: (name) => `Running your edited design ${name}`,
+    designInfoEdited: (name) => [
+      `Running the netlist generated from your edited design ${name}, not the standard design.`,
+      'Nothing has checked an edited design against the Chapter 6 processor, and it has not been run on hardware.',
+    ],
+    statusDesignEdited: ' · edited design',
+    designEditedHint: (name) => `The design workspace holds an edited design (${name}). Choose "Generated design" in Run from to run it.`,
+    designFailed: (why) => `The generated design could not be loaded (${why}). Running the teaching model.`,
+    designUnavailable: {
+      ext: 'The generated design has no xori or lbu, so it is not available with the extension subset.',
+      memsys: 'The generated design has the book\'s ideal memory of 256 words, so it is not available with timing, a cache, devices or another memory size.',
+    },
+    designFallback: (reason) => `${reason} Running the teaching model.`,
+    exportSv: 'Generated SystemVerilog (.sv)',
+    exportSvFailed: (why) => `The generated SystemVerilog could not be made (${why}).`,
+    svHeader: (design, version, edited = false) => [
+      `// MAVILERA RISC-V Laboratory: SystemVerilog generated from ${edited ? 'the edited design' : 'the design'} ${design}${version ? `, application version ${version}` : ''}.`,
+      '// Generated; not verified on hardware. Every file of the design follows, each after a "file" line.',
+    ],
+  }),
+
+  // the run source of the multicycle and pipelined views (HDL Design Studio DS-3 step 3), as `single` has it for the single-cycle view:
+  // Teaching model, Generated design, Generated design with M. The note shows a short status; the caveats are behind the "?" button.
+  // They say only what the project's tests established (roadmap §9.4, steps 1 and 2): agreement with the teaching model, or with the
+  // instruction-level simulator for the design with M, on the programs tried; nothing has run on hardware.
+  designRun: Object.freeze({
+    runFrom: 'Run from',
+    runModel: 'Teaching model',
+    runDesign: 'Generated design',
+    runDesignM: 'Generated design with M',
+    runLoading: 'Loading the generated design…',
+    infoLabel: 'About the generated design',
+    note: Object.freeze({ design: 'Running the generated design', 'design-m': 'Running the generated design with M' }),
+    status: Object.freeze({ design: ' · generated design', 'design-m': ' · generated design with M' }),
+    noteEdited: (name) => `Running your edited design ${name}`,
+    statusEdited: ' · edited design',
+    infoEdited: (name) => [
+      `Running the netlist generated from your edited design ${name}, not the standard design.`,
+      'Nothing has checked an edited design against the teaching model or the instruction-level simulator, and it has not been run on hardware.',
+    ],
+    editedHint: (name, choice) => `The design workspace holds an edited design (${name}). Choose "${choice}" in Run from to run it.`,
+    // DS-5 step 3 (WS-U-048: the source of every run): a design with components that run their own compiled RTL
+    noteRtl: (name, ids) => `Running your design ${name} with the RTL of ${ids.join(', ')}`,
+    statusRtl: ' · RTL',
+    infoRtl: (name, ids) => [
+      `Running your design ${name}: ${ids.join(', ')} ${ids.length === 1 ? 'runs' : 'run'} the RTL compiled from the text in the RTL tab; the rest is the netlist generated from the design.`,
+      'Nothing has checked this design against the teaching model or the instruction-level simulator, and it has not been run on hardware.',
+    ],
+    failed: (why) => `The generated design could not be loaded (${why}). Running the teaching model.`,
+    fallback: (reason) => `${reason} Running the teaching model.`,
+    // the RV32IM view has no teaching model (DS-3b step 5b): the select is shown disabled, and a design that cannot be loaded leaves the standard one running
+    onlyDesign: 'This processor has no teaching model: it runs from its design only.',
+    failedOnly: (why) => `The design could not be loaded (${why}). Running the standard design.`,
+    // the caveats of a running standard design, by view and design (the paragraphs of the "?" button)
+    info: Object.freeze({
+      rv32i: Object.freeze({
+        design: Object.freeze([
+          'Running the netlist generated from the RV32IM design: five stages, forwarding and the load-use stall from tables, byte and halfword loads and stores, fence, ecall, ebreak, and a multiply and divide unit.',
+          'This processor has no teaching model to compare with. In the project\'s tests its results are compared with the instruction-level simulator at every retired instruction, on the programs tried. It has not been run on hardware.',
+        ]),
+      }),
+      multi: Object.freeze({
+        design: Object.freeze([
+          'Running the netlist generated from the Chapter 7 multicycle design. It has the JALR state, which the teaching model leaves off, so a program with jalr runs here and stops on the teaching model.',
+          'In the project\'s tests it agrees with the teaching model (with the JALR state added) on every signal, on the programs tried. It has not been run on hardware.',
+        ]),
+        'design-m': Object.freeze([
+          'Running the netlist generated from the multicycle design with a multiply and divide unit (RV32M); an M instruction takes the four cycles of an R-type instruction.',
+          'This design has no counterpart in the book and no teaching model. In the project\'s tests its results are compared with the instruction-level simulator, not with book hardware, on the programs tried. It has not been run on hardware.',
+        ]),
+      }),
+      pipe: Object.freeze({
+        design: Object.freeze([
+          'Running the netlist generated from the Chapter 8 pipelined design with the complete hazard unit (forwarding, load-use stall and flush on a redirect). Branches resolve in EX and there is no branch predictor.',
+          'In the project\'s tests it agrees with the teaching model in its complete hazard mode on every signal, on the programs tried. It has not been run on hardware.',
+        ]),
+        'design-m': Object.freeze([
+          'Running the netlist generated from the pipelined design with a multiply and divide unit (RV32M) in EX; its result is forwarded like the ALU\'s and an M instruction causes no stall.',
+          'This design has no counterpart in the book and no teaching model. In the project\'s tests its results are compared with the instruction-level simulator, not with book hardware, on the programs tried. It has not been run on hardware.',
+        ]),
+      }),
+    }),
+  }),
+
+  // the designs the design workspace holds (DS-2 step 3; contract v16 Descriptor.designs: each file's `title` is a key here)
+  design: Object.freeze({
+    titleSingle: 'Chapter 6 single-cycle processor',
+    titleMulti: 'Chapter 7 multicycle processor',
+    titleMultiM: 'Chapter 7 multicycle processor with M',
+    titlePipe: 'Chapter 8 pipelined processor',
+    titlePipeM: 'Chapter 8 pipelined processor with M',
+    titleRv32im: 'RV32IM pipelined processor',
+    // a design of one processor opened where another's view runs (a file, a link): the design check's error (design-kit.js)
+    processors: Object.freeze({ ch06: 'Chapter 6 single-cycle', ch07: 'Chapter 7 multicycle', ch08: 'Chapter 8 pipelined', rv32im: 'RV32IM pipelined' }),
+    otherProcessor: (found, expected) => `This design is for the ${found} processor, not the ${expected} processor that this view runs. Open it in the view of its own processor.`,
+    // the tables the design kit offers to the shell's table editor (DS-2 step 4; DesignKit.tables): title and note of each, by
+    // the table's key in the design, and the labels of the fields that are not signals or inputs (those keep their book names)
+    tables: Object.freeze({
+      main_decoder: Object.freeze({
+        title: 'Main decoder',
+        note: 'One column per instruction class: the opcode that selects it and the control signals it gives. x is a don\'t-care, which the processor takes as 0.',
+      }),
+      alu_decoder: Object.freeze({
+        title: 'ALU decoder',
+        note: 'Rows are read from the top and the first row that matches the inputs gives ALUCtrl; x in an input matches both values, x in an output is taken as 0.',
+      }),
+      branch_cond: Object.freeze({
+        title: 'Branch condition',
+        note: 'One row per funct3 value of a branch: BranchTaken is the flag that makes the branch taken (zero, lt or ltu), or its complement written with a leading ~.',
+      }),
+      // the pipelined designs' hazard unit (DS-3 step 4): both are tables of rows read from the top, like the ALU decoder
+      forwarding: Object.freeze({
+        title: 'Forwarding',
+        note: 'Rows are read from the top and the first row that matches the two hit flags gives fwd_sel for an operand of the instruction in EX. '
+          + 'mem_hit is 1 when the instruction in MEM writes the register that the operand reads; wb_hit is the same for WB. '
+          + 'With no matching row the operand is the register value read in ID. One table serves both operands.',
+      }),
+      hazard: Object.freeze({
+        title: 'Hazard unit',
+        note: 'Rows are read from the top and the first row that matches load_use and redirect gives the four outputs. '
+          + 'load_use is 1 when the instruction in EX is a load and the instruction in ID reads the register it loads; redirect is 1 when a branch or jump in EX changes the PC. '
+          + 'With no matching row all four outputs are 0.',
+      }),
+      // the RV32IM design's legality table (DS-3b step 5b): a table of rows like the ALU decoder's
+      legality: Object.freeze({
+        title: 'Legal encodings',
+        note: 'Rows are read from the top and the first row that matches the opcode, funct3, funct7 and sys of the instruction gives legal; x matches both values. '
+          + 'sys is 1 when the instruction word is exactly ecall or ebreak. With no matching row legal is 0, and an instruction with legal = 0 is an illegal instruction: it stops the processor when it reaches WB.',
+      }),
+      // the multicycle designs' controller (DS-3 step 4): the Moore output table and the next-state table (its transitions, its classes, its default state)
+      fsm_outputs: Object.freeze({
+        title: 'State outputs',
+        note: 'One column per state of the controller: the code the state register holds in that state and the control signals the state gives. '
+          + 'FETCH must have the code 0, the state after reset. x is a don\'t-care, which the processor takes as 0. Renaming a state renames it in the next-state table too.',
+      }),
+      fsm_next: Object.freeze({
+        title: 'Next state: transitions',
+        note: 'One row per transition. A row applies in its From state to the classes listed in On: "always" for every class, "other" for every opcode that no other row of the state takes, '
+          + 'or class names separated by commas. The first row of a state that applies to a class is taken, then an "other" row, then the default state.',
+      }),
+      'fsm_next.classes': Object.freeze({
+        title: 'Next state: classes',
+        note: 'The instruction classes that the transitions name, each with its opcode. They must agree with the classes of the main decoder: the same names and the same opcodes.',
+      }),
+      'fsm_next.default': Object.freeze({
+        title: 'Next state: default',
+        note: 'The state taken when no row of the transitions applies.',
+      }),
+    }),
+    fields: Object.freeze({
+      class: 'Class',
+      op: 'Opcode',
+      used_by: 'Used by',
+      instr: 'Instruction',
+      state: 'State',
+      code: 'State code',
+      from: 'From',
+      on: 'On',
+      to: 'To',
+      default: 'Default state',
+    }),
+    fieldNotes: Object.freeze({
+      op: 'The 7-bit opcode, written in decimal, or with 0x or 0b in front.',
+      BranchTaken: 'A one-bit flag input (zero, lt or ltu), or its complement written ~zero, ~lt or ~ltu.',
+      fwd_sel: 'Which value the operand takes: 00 the register value read in ID, 01 the result in WB, 10 the result of the instruction in MEM.',
+      code: 'The state register\'s value in this state, written in decimal, or with 0x or 0b in front.',
+      from: 'A state of the table of state outputs.',
+      to: 'A state of the table of state outputs.',
+      on: 'always, other, or class names separated by commas (for example lw, sw).',
+      default: 'A state of the table of state outputs.',
+    }),
+    // the controller of a multicycle design: what the table kit calls "always" (a transition with no class) and the checks of design-fsm.js
+    fsm: Object.freeze({
+      always: 'always',
+      noClass: 'an opcode of no class',
+      noState: (name) => `The multicycle view needs a state named ${name}, and the table of state outputs has none.`,
+      fetchCode: (code) => `FETCH has the state code ${JSON.stringify(code)}; it must be 0, the state the controller is in after reset.`,
+      unreachable: (state, reset) => `No instruction reaches the state ${state} from ${reset}: no transition leads to it, so it is never used.`,
+      noNext: (state, classes, dflt, noRow) => (noRow
+        ? `The state ${state} has no transition row, so the next state is the default state ${dflt} (reached with: ${classes.join(', ')}).`
+        : `The state ${state} has no transition row for ${classes.join(', ')}, so the next state for ${classes.length === 1 ? 'it' : 'them'} is the default state ${dflt}.`),
+    }),
+    // the instruction-field tags (DS-3 step 4b; DesignKit.fields): the unit that gives a derived signal (the table's own title for a table), and
+    // the pipeline register that holds a field, by the number of registers it has passed since the instruction word
+    fieldTags: Object.freeze({
+      units: Object.freeze({ alu: 'ALU', register_file: 'Register file', data_memory: 'Data memory', unified_memory: 'Memory',
+        instruction_memory: 'Instruction memory', muldiv: 'Multiply and divide unit', immediate_generator: 'Immediate generator' }),
+      stages: Object.freeze(['IF', 'IF/ID', 'ID/EX', 'EX/MEM', 'MEM/WB']),
+    }),
+    // refusals of DesignKit.edit (each is shown to the student as it is)
+    edit: Object.freeze({
+      noTable: (id) => `The design has no editable table "${id}".`,
+      noItem: (id, n) => `Table ${id} has no item ${n}.`,
+      noField: (id, f) => `Table ${id} has no field "${f}".`,
+      notText: 'A cell value must be text.',
+      bitsChars: (label, allowX) => `${label}: only ${allowX ? '0, 1 and x' : '0 and 1'} may be written.`,
+      bitsWidth: (label, width, n) => `${label}: needs ${width} ${width === 1 ? 'bit' : 'bits'}, not ${n}.`,
+      number: (label) => `${label}: write a whole number in decimal, or with 0x or 0b in front.`,
+      numberRange: (label, width) => `${label}: the number must fit in ${width} bits.`,
+      oneLine: (label) => `${label}: the text must be on one line.`,
+      lastItem: (id) => `Table ${id} must keep at least one entry.`,
+      atRange: (id, n) => `Table ${id}: position ${n} is outside the table.`,
+      op: (t) => `Unknown change "${t}".`,
+      isaList: 'The instruction set must be a list of mnemonics.',
+      isaUnknown: (m) => `"${m}" is not an instruction this design can declare.`,
+      choice: (label, choices) => `${label}: must be one of ${choices.join(', ')}.`,
+      noChoices: (label) => `${label}: the design has no state to choose.`,
+      fixedTable: (id) => `Table ${id} has one entry, which cannot be added, removed or moved.`,
+    }),
+    // the check of a design exercise (DS-2 step 5; design-check.js checkExerciseDesign): what it compares, and what it found
+    check: Object.freeze({
+      what: 'Each check program is assembled for the design\'s own instruction set and run twice: on the edited design (the processor generated from its tables) '
+        + 'and on the instruction-level simulator. The two are compared at every retired instruction: the address, the register written and its value, '
+        + 'the memory read or written, and the address of the next instruction. This shows whether the design agrees with the simulator on these programs only. '
+        + 'It says nothing about other programs, about hardware, or about the course\'s own processor description.',
+      // added to `what` for the multicycle and pipelined designs, which are run cycle by cycle
+      whatCycles: 'The multicycle and pipelined designs are run cycle by cycle, and an instruction counts when it completes: the last cycle of a multicycle instruction, its write-back in the pipelined design. '
+        + 'A pipelined design that stops with an error does so when the instruction reaches the execute stage, so the instructions just before it may not have completed yet.',
+      // the standard check programs (design-check-programs.js), by id: the names shown in the result
+      programs: Object.freeze({
+        alu: 'ALU operations',
+        shifts: 'Shifts',
+        forwarding: 'Results used by the next instructions',
+        memory: 'Loads and stores',
+        branches: 'Branches and a loop',
+        jumps: 'Jumps, links and a return',
+        upper: 'lui and auipc',
+        muldiv: 'Multiply and divide',
+        subwordLoads: 'Byte and halfword loads (sign and zero extension)',
+        subwordStores: 'Byte and halfword stores (every byte lane)',
+        fences: 'fence and fence.i (no-operations)',
+        ecallWrite: 'ecall: console write and exit',
+        ebreakStop: 'ebreak',
+      }),
+      notCheckable: (n, first) => `The design cannot be checked yet: it has ${n} ${n === 1 ? 'error' : 'errors'}, and a design with an error does not run. The first: ${first}`,
+      notAssembled: (mnemonic, line) => `does not assemble for this design: ${mnemonic} (line ${line}) is not in its instruction set. Add it to the instruction set.`,
+      asmError: (message) => `does not assemble: ${message}`,
+      agree: (compared, stop) => `agrees with the simulator at all ${compared} retired ${compared === 1 ? 'instruction' : 'instructions'}`
+        + `${stop === 'error' ? ' (both then stopped with the same error)' : ''}.`,
+      noStop: (limit) => `did not stop within ${limit.toLocaleString('en-GB')} instructions, so the comparison is not complete.`,
+      differs: (matched, order, pc, text, what) => `agrees for ${matched} retired ${matched === 1 ? 'instruction' : 'instructions'}, then differs at retired instruction ${order} (counting from 0): `
+        + `${text} at address ${pc}. ${what}`,
+      colWhat: 'Checked',
+      colExpected: 'Simulator',
+      colActual: 'Your design',
+      fields: Object.freeze({
+        stop: 'The instruction at this address',
+        pc: 'Where the run stopped',
+        insn: 'The instruction word',
+        pcNext: 'The address of the next instruction',
+        rd: 'The destination register',
+        rdWdata: (rd) => `The value written to x${rd}`,
+        memAddr: 'The address of the memory access',
+        memRmask: 'The bytes read',
+        memRdata: 'The word read',
+        memWmask: 'The bytes written',
+        memWdata: 'The word written',
+      }),
+      stops: Object.freeze({ retire: 'executes it', halt: 'stops (halt)', error: 'stops with an error', hang: 'completes no instruction (it stalls)' }),
+      detail: (what, expected, actual) => `${what}: the simulator has ${expected}, your design ${actual}.`,
+      stopDetail: (sim, design) => `The simulator ${sim}; your design ${design}.`,
+    }),
   }),
 
   // multicycle view (milestone M4; spec §8.2)
@@ -115,6 +404,7 @@ export const RISCV_STRINGS = Object.freeze({
     jalr: 'Reference JALR state',
     jalrTitle: 'The JALR state is an optional extension of the controller, off by default. '
       + 'Turn it on to run jalr; the program restarts.',
+    jalrDesignTitle: 'The generated design runs with its own controller tables: it has the JALR state if its tables have it. This option applies to the teaching model only.',
     jalrOn: 'The optional JALR state is on.',
     figure: 'Preset',
     figureNone: '— current state —',
@@ -131,10 +421,21 @@ export const RISCV_STRINGS = Object.freeze({
     fsmDesc: (state, from) => `State diagram of the multicycle controller, with the core states and the additional states for the remaining instructions. Current state: ${state}${from ? `, entered from ${from}` : ''}.`,
     fsmLegend: 'Current state filled; the transition taken into it is drawn heavy. Dashed circles: additional states for the remaining instructions (LUI, AUIPC and, when on, JALR).',
     fsmDerived: 'The core states are those of the reference design; the dashed states are added for the remaining instructions.',
+    // the controller of a generated design, drawn from its tables (DS-3 step 4; design-fsm.js, src/ui/fsm.js `setDesign`)
+    fsmDescDesign: (state, from) => `State diagram of the controller of the generated design, drawn from its tables. Current state: ${state}${from ? `, entered from ${from}` : ''}.`,
+    fsmLegendDesign: 'Current state filled; the transition taken into it is drawn heavy. The diagram is drawn from the design\'s tables: the states and transitions of the reference diagram keep their places, and each label is the classes the design\'s transition takes.',
+    fsmLimitDesign: 'A state or transition that the reference diagram does not have is drawn plainly: a state in the row above the diagram, a transition as a straight line or a loop. Such a line can cross other states and labels. The transitions that go to the default state are not drawn.',
+    fsmInfoLabel: 'About the state diagram and the table of state outputs',
+    outCaptionDesign: 'State-output table of the design; x: don\'t-care',
     outCaption: 'State-output table (with LUI and AUIPC); x: don\'t-care',
+    outInfoLabel: 'About the marked column of the state-output table',
     outActive: (state) => `▶ marks the column of the current state, ${state}. Every output depends on the state alone (a Moore machine).`,
     outNote: 'The reference design sets every don\'t-care to 0; the signal table shows the values it drives.',
     jalrColumn: 'JALR: optional extension.',
+    // the generated design cannot run with these settings (the option "Generated design" stays, disabled, with its reason)
+    designUnavailable: Object.freeze({
+      memsys: 'The generated design has the book\'s ideal memory of 256 words, so it is not available with timing, a cache, devices or another memory size.',
+    }),
     decoders: (aluop, aluctrl, op, immsel) => `Outside the state machine: ALU decoder ALUOp = ${aluop} → ALUCtrl = ${aluctrl}; ImmSel decoder op = ${op} → ImmSel = ${immsel}.`,
     pcen: (w, b, t, en) => `PCEn = PCWrite | (Branch & BranchTaken) = ${w} | (${b} & ${t}) = ${en}`,
     // cycle (WS-U-031)
@@ -182,6 +483,7 @@ export const RISCV_STRINGS = Object.freeze({
     info: 'Pipeline details',
     diagramTitle: 'Five-stage pipelined RV32I datapath, with forwarding',
     note: 'This is a five-stage teaching pipeline. Production cores divide the work differently: the Hazard3 cores of the RP2350, for example, have three stages.',
+    noteLink: 'Hazard3 Laboratory: its three stages', // WS-F-058's link to the Hazard3 module (DS-7, author 2026-11-26; the note's wording unchanged)
     drawingNote: 'The drawing is the five-stage datapath with the forwarding multiplexers added; '
       + 'while a predictor is selected, the prediction hardware of the fetch stage is added on the left.',
     resolution: 'Resolve in',
@@ -190,6 +492,13 @@ export const RISCV_STRINGS = Object.freeze({
     exportPng: 'Export PNG',
     resolutions: { ex: 'EX (reference)', id: 'ID (extension)' },
     hazardFixed: 'Early resolution runs with the complete hazard unit.',
+    // the generated design cannot run with these settings (the option "Generated design" stays, disabled, with its reason)
+    designUnavailable: Object.freeze({
+      memsys: 'The generated design has the book\'s ideal memory of 256 words, so it is not available with timing, a cache, devices or another memory size.',
+      early: 'The generated design resolves branches and jumps in EX, so it is not available with early resolution in ID.',
+      hazard: 'The generated design has the complete hazard unit (forwarding, load-use stall and flush), so it is not available with a reduced hazard mode.',
+      predictor: 'The generated design has no branch predictor, so it is not available with a predictor.',
+    }),
     extBanner: 'Extension: not the reference processor. Branches and jumps are resolved in ID '
       + '(early resolution); the comparator, target adder and forwarding into ID are not drawn.',
     tabDiagram: 'Pipeline diagram',
@@ -345,6 +654,193 @@ export const RISCV_STRINGS = Object.freeze({
     // messages
     halted: (pc, cycles, n) => `Halted: the halt instruction (jal x0, 0) at ${pc} reached WB after ${cycles} cycles; ${n} instructions completed.`,
     caption: (profile, cycle) => `MAVILERA RISC-V, ${profile}, cycle ${cycle}`,
+  }),
+
+  // the application's own RV32IM pipelined processor (HDL Design Studio DS-3b step 5b; DRAFT, for the author's approval). Its view is the
+  // pipelined view's, which takes `pipe` above for everything not named here (src/arch/riscv/ui/rv32im-view.js), so only what differs is here:
+  // the heading, the explanation behind its "?" button, the stop messages, the texts that the Chapter 8 view words for its teaching model, the
+  // words of the codes of the signals, and the display text of every signal of the drawing (a test keeps the list equal to the drawing's)
+  rv32i: Object.freeze({
+    panel: 'RV32IM pipelined datapath',
+    info: 'Pipeline details',
+    diagramTitle: 'Five-stage pipelined RV32IM datapath, with forwarding, byte lanes and system events',
+    aboutLabel: 'About this processor',
+    about: Object.freeze([
+      'This is the application\'s own five-stage pipelined processor for RV32I and M. Forwarding and the load-use stall come from editable tables; branches and jumps are resolved in EX; '
+        + 'loads and stores work on bytes, halfwords and words; a multiplier and a sequential divider sit in EX, and a divide or remainder holds EX for 34 cycles.',
+      'The run stops at the halt instruction (jal x0, 0), at ebreak, at ecall with a7 = 93, at an ecall it does not serve, at an illegal instruction, and at a misaligned fetch, load or store; '
+        + 'ecall with a7 = 64 writes to the console.',
+      'It runs from its design only: there is no teaching model of it to compare with. Its two memories hold 1,024 words each and are always ready here, so the memory models of the toolbar do not apply.',
+    ]),
+    noProgram: 'No program loaded: assemble a program for the RV32IM processor.',
+    status: (cycle, pc, halted, error) => `Cycle ${cycle} · PC ${pc}${halted ? ' · halted' : ''}${error ? ' · stopped' : ''}`,
+    // how a run ended (the console's line)
+    halted: (pc, cycles, n) => `Halted: the halt instruction (jal x0, 0) at ${pc} reached WB after ${cycles} cycles; ${n} instructions completed.`,
+    ebreak: (pc, cycles, n) => `Stopped: ebreak at ${pc} reached WB after ${cycles} cycles; ${n} instructions completed.`,
+    exited: (pc, cycles, n, code) => `Exited: ecall with a7 = 93 at ${pc} reached WB after ${cycles} cycles with exit code ${code}; ${n} instructions completed.`,
+    // the Hazards tab: what the instruction in WB does to the run
+    eventStop: (instr, what) => `${instr} in WB stops the processor: ${what}.`,
+    eventWrite: (instr) => `${instr} in WB writes to the console (ecall with a7 = 64); the run goes on.`,
+    // the Hazards tab and the CPI tab: the wait for the divider (DS-3b step 6b-2)
+    divWait: (instr) => `${instr} in EX is a divide or remainder: EX waits for the sequential divider (div_stall = 1; 34 cycles in EX when nothing else holds it). The PC, IF/ID and ID/EX hold, a bubble enters EX/MEM (clear_mem = 1), and MEM and WB go on.`,
+    cpiDivide: 'Divide wait cycles (EX held for the divider)',
+    // texts of the Chapter 8 view that name its teaching model or its predictor, said for this processor
+    drawingNote: 'The drawing is the five-stage RV32IM datapath. Every connection in it is a signal listed here, with what it is.',
+    legend: 'IF ID EX MEM WB: the stage in that cycle · ‖ held by a stall · ✕ flushed · ○ bubble · '
+      + 'the current cycle is outlined; cycles after it were run before and come back as they were.',
+    legendLabel: 'About the pipeline diagram',
+    summaryNoteLabel: 'About the run summary',
+    drawingNoteLabel: 'About the signals',
+    why: Object.freeze({ jump: 'is a jump', taken: 'is a taken branch' }),
+    hazardStage: 'hazard and stall unit',
+    colDescription: 'What it is',
+    // the words of the signals that carry a code (the signal dictionary, src/uarch/signals.js, names which)
+    codes: Object.freeze({
+      event: Object.freeze({ '000': 'none', '001': 'halt', '010': 'console write (not a stop)', '011': 'unsupported ecall', '100': 'illegal instruction',
+        '101': 'misaligned fetch', '110': 'misaligned load or store' }),
+      size: Object.freeze({ '00': 'byte', '01': 'halfword', 10: 'word', 11: 'not a size of a load or a store (acts as a word)' }),
+    }),
+    // what each signal of the drawing is
+    signals: Object.freeze({
+      // IF
+      pc_next: 'Next PC: PC + 4, or the redirect address from EX',
+      pc_if: 'Program counter: the address being fetched',
+      pc_plus4_if: 'PC + 4',
+      instr_raw_if: 'Word read from the instruction memory',
+      zero32: 'Constant 0: the bubble taken when the fetch is not allowed',
+      instr_if: 'Instruction word fetched (the bubble when the fetch is not allowed)',
+      fetch_ok_if: 'Fetch allowed: address aligned and instruction memory ready',
+      valid_if: 'The fetched slot holds an instruction (not a bubble)',
+      ifault_if: 'Misaligned instruction fetch',
+      imem_ready: 'Instruction memory ready (input): 0 holds the PC and puts a bubble into ID',
+      // ID
+      instr_id: 'Instruction word in ID (the output of IF/ID)',
+      rs1_raw: 'rs1 field of the instruction',
+      rs2_raw: 'rs2 field of the instruction',
+      rd_raw: 'rd field of the instruction',
+      op_id: 'Opcode field of the instruction, bits 6:0',
+      funct3_id: 'funct3 field of the instruction, bits 14:12',
+      funct7_id: 'funct7 field of the instruction',
+      instr30_id: 'Instruction bit 30: tells add from sub and srl from sra',
+      instr25_id: 'Instruction bit 25: set for the multiply and divide instructions',
+      RegWrite_id: 'Register write enable of the instruction in ID',
+      ALUSrc_id: 'ALU second operand: forwarded rs2 value or immediate',
+      Branch_id: 'The instruction in ID is a branch',
+      Jump_id: 'The instruction in ID is a jump (jal or jalr)',
+      TargetSrc_id: 'Base of the jump target: the PC, or rs1 for jalr',
+      ResultSel_id: 'What the instruction in ID will write to its register: the ALU result, the loaded word, PC + 4 or the target',
+      ALUCtrl_id: 'ALU operation code (1110: multiply or divide)',
+      MemWrite_id: 'Store enable of the instruction in ID, once its encoding is known to be legal',
+      rs1_id: 'Number of the first source register in ID (x0 where the instruction has none)',
+      rs2_id: 'Number of the second source register in ID (x0 where the instruction has none)',
+      rd_id: 'Number of the destination register in ID',
+      imm_id: 'Immediate of the instruction in ID',
+      ifault_id: 'Misaligned instruction fetch, in ID',
+      event_id: 'Event found in ID, travelling with the instruction',
+      pc_id: 'PC of the instruction in ID',
+      pc_plus4_id: 'PC + 4 of the instruction in ID',
+      rs1_val_id: 'Value read from the register file for the first source',
+      rs2_val_id: 'Value read from the register file for the second source',
+      rs1_val_d: 'rs1 value latched into ID/EX (the forwarded value while EX is held)',
+      rs2_val_d: 'rs2 value latched into ID/EX (the forwarded value while EX is held)',
+      ALUOp_id: 'ALU operation class from the main decoder',
+      is_rtype: 'Opcode bit 5: a register-register instruction',
+      sys_ok_id: 'The instruction is exactly ecall or ebreak',
+      MemWrite_dec: 'Store, before the legality check',
+      legal_id: 'The encoding is one the processor executes',
+      is_ecall_id: 'The instruction is ecall',
+      ImmSel_id: 'Immediate format selected by the main decoder',
+      // EX
+      rs1_val_ex: 'rs1 value as read in ID, before forwarding',
+      rs2_val_ex: 'rs2 value as read in ID, before forwarding',
+      src_a_ex: 'First ALU operand, after forwarding',
+      fwd_b_ex: 'Second source value after forwarding (also the store data)',
+      imm_ex: 'Immediate of the instruction in EX',
+      src_b_ex: 'Second ALU operand: forwarded rs2 value or immediate',
+      alu_y_ex: 'ALU result',
+      md_y_ex: 'Multiply and divide result',
+      is_md_ex: 'ALUCtrl selects the multiply and divide unit',
+      ex_y_ex: 'ALU or multiply and divide result',
+      exres_ex: 'Result of the instruction in EX: the ALU or multiply and divide result, PC + 4 or the target',
+      zero_ex: 'The ALU result is zero',
+      lt_ex: 'Signed less-than flag of the ALU',
+      ltu_ex: 'Unsigned less-than flag of the ALU',
+      BranchTaken_ex: 'The branch condition holds',
+      pc_ex: 'PC of the instruction in EX',
+      target_base_ex: 'Base of the jump or branch target: the PC, or rs1 for jalr',
+      target_sum_ex: 'Target base plus immediate',
+      pc_target_ex: 'Jump or branch target with bit 0 cleared',
+      pc_plus4_ex: 'PC + 4 of the instruction in EX',
+      event_ex: 'Event carried into EX',
+      event_ex_x: 'Event leaving EX (an ecall adds its own)',
+      rd_ex: 'Number of the destination register in EX',
+      MemWrite_ex: 'Store enable of the instruction in EX',
+      ResultSel_ex: 'What the instruction in EX writes to its register',
+      PCSel_ex: 'Redirect: a taken branch or a jump in EX',
+      pc_redirect_ex: 'Address the fetch goes to after a redirect',
+      ALUSrc_ex: 'ALU second operand select in EX',
+      ALUCtrl_ex: 'ALU operation code (1110: multiply or divide)',
+      funct3_ex: 'funct3 of the instruction in EX',
+      Branch_ex: 'The instruction in EX is a branch',
+      Jump_ex: 'The instruction in EX is a jump',
+      TargetSrc_ex: 'Jump-target base select in EX',
+      instr_ex: 'Instruction word in EX',
+      RegWrite_ex: 'Register write enable of the instruction in EX',
+      RegWrite_ex_eff: 'Register write of the instruction in EX, including the write of an ecall',
+      rs1_ex: 'Number of the first source register in EX',
+      rs2_ex: 'Number of the second source register in EX',
+      // MEM
+      exres_mem: 'Result of the instruction in MEM; for a load or a store, the data memory address',
+      off_mem: 'Byte offset in the word: address bits 1:0',
+      store_data_mem: 'Value to store',
+      misal_mem: 'The load or store in MEM is misaligned',
+      event_mem: 'Event carried into MEM',
+      event_mem_x: 'Event leaving MEM (a misaligned access adds its own)',
+      dm_wdata_mem: 'Store data placed on its byte lanes',
+      dm_be_mem: 'Byte strobe of the data memory, one bit per byte lane',
+      mem_we: 'Data memory write enable',
+      rdata_mem: 'Word read from the data memory',
+      rd_mem: 'Number of the destination register in MEM',
+      RegWrite_mem: 'Register write enable of the instruction in MEM',
+      ResultSel_mem: 'What the instruction in MEM writes to its register',
+      access_mem: 'A load or a store is in MEM',
+      size_mem: 'Access size: funct3 bits 1:0',
+      MemWrite_mem: 'Store enable of the instruction in MEM',
+      nmisal_mem: 'The access in MEM is aligned',
+      dmem_ready: 'Data memory ready (input): 0 while a load or store is in MEM holds the pipeline',
+      // WB
+      result_wb: 'Value written to the register file',
+      exres_wb: 'Result of the instruction in WB, from EX',
+      rdata_wb: 'Word read from the data memory by the instruction in WB',
+      load_val_wb: 'Loaded value cut from the word and extended',
+      event_wb: 'Event of the instruction in WB',
+      rd_wb: 'Number of the destination register in WB',
+      RegWrite_wb: 'Register write enable of the instruction in WB',
+      reg_we: 'Register file write enable',
+      nstop_wb: 'No stop in WB: the registers and the memory may be written',
+      valid_wb: 'The instruction in WB is valid (not a bubble)',
+      stop_wb: 'Stop (output): a valid instruction in WB carries a stop event',
+      load_wb: 'The instruction in WB is a load',
+      off_wb: 'Byte offset in the word, in WB',
+      funct3_wb: 'funct3 of the instruction in WB: load width and sign',
+      // the hazard unit and the stall and enable unit
+      stall_if: 'Hold the PC (stall)',
+      stall_id: 'Hold IF/ID (stall)',
+      flush_id: 'Flush IF/ID (hazard unit output)',
+      flush_ex: 'Flush ID/EX (hazard unit output)',
+      fwd_sel_a: 'Forwarding select for the first operand in EX: the register value, the WB result or the MEM result',
+      fwd_sel_b: 'Forwarding select for the second operand in EX: the register value, the WB result or the MEM result',
+      pc_en: 'PC enable',
+      id_en: 'IF/ID enable',
+      clear_id: 'Clear IF/ID: a bubble into ID',
+      mem_stall: 'MEM waits for the data memory: IF, ID, EX and MEM hold',
+      adv_en: 'Advance enable: 0 while MEM waits for the data memory or a divide waits in EX',
+      clear_ex: 'Clear ID/EX: a bubble into EX',
+      run: 'Not in reset: writes are allowed',
+      div_stall: 'Divide wait (from the multiply and divide unit): a divide or remainder in EX has not finished; it also starts the divider',
+      ex_hold: 'EX holds: the data memory is not ready (mem_stall) or a divide waits (div_stall)',
+      clear_mem: 'Clear EX/MEM: a bubble into MEM while a divide waits in EX',
+    }),
   }),
 
   // comparison of the three processors (WS-F-060; tab:mc-compare, tab:pipe-compare)
@@ -528,7 +1024,7 @@ export const RISCV_STRINGS = Object.freeze({
   }),
 
   profileNames: { iss: 'ISA (RV32I + M)', 'iss-priv': 'ISA with traps and devices', ch06: 'Single-cycle processor', ch07: 'Multicycle processor', ch08: 'Pipelined processor',
-    ch11: 'Laboratory SoC with the NPU' },
+    ch11: 'Laboratory SoC with the NPU', rv32im: 'RV32IM pipelined processor' },
 
   memGoSp: 'Show the memory at the stack pointer (sp = x2)',
 
@@ -548,6 +1044,9 @@ export const RISCV_STRINGS = Object.freeze({
   profileError: (mn, ch) => `${mn} is not implemented by the ${PROCESSOR[ch]} processor.`,
 
   profileIss: (mn) => `${mn} needs the privileged profile (milestone M7).`,
+
+  // a program assembled for the generated design that runs in a view: an instruction outside the design's instruction set
+  profileDesign: (mn) => `${mn} is not in the instruction set of the generated design.`,
 
   profileHint: (ch) => `Choose the profile "ISA (RV32I + M)" to run it, or rewrite it with the instructions of the ${PROCESSOR[ch]} processor.`,
 
@@ -579,6 +1078,8 @@ export const RISCV_STRINGS = Object.freeze({
   viewMulti: 'Multicycle',
 
   viewPipe: 'Pipelined',
+
+  viewRv32im: 'RV32IM',
 
   viewCompare: 'Compare',
   viewNpu: 'NPU',

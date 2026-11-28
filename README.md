@@ -22,8 +22,8 @@ MAVILERA is not a registered trademark; its name status was resolved on 2026-11-
 | **NPU** (a tool of the RISC-V Laboratory) | available (from 1.2.0) | `https://sajidlab.org/mavilera/riscv/?tool=npu` |
 | **GPU Laboratory** | available (from 1.3.0; a preview in 1.2.0) | `https://sajidlab.org/mavilera/gpu/` |
 | **8086 Laboratory** | available (from 1.4.0) | `https://sajidlab.org/mavilera/i8086/` |
-| **Pico 2 Laboratory** (the RP2350's two Hazard3 RISC-V cores; Pico Lite; Board view and user circuits from 1.6.0) | available (from 1.5.0) | `https://sajidlab.org/mavilera/pico2/` |
-| **Beta 1.7.0-beta.2**: every laboratory, with **Pico Full** and loading onto a real Pico 2 (to be tested) | beta | `https://sajidlab.org/mavilera/beta/` |
+| **Pico 2 Laboratory** (the RP2350's two Hazard3 RISC-V cores; Pico Lite; Board view and user circuits from 1.6.0; Pico Full and loading onto a real Pico 2 from 1.7.0) | available (from 1.5.0) | `https://sajidlab.org/mavilera/pico2/` |
+| **Hazard3 Laboratory** (Hazard3 v1.1.1 imported as RTL) | available (from 1.7.0) | `https://sajidlab.org/mavilera/hazard3/` |
 | MOS 6502, MIPS | planned, not built | — |
 
 The landing page is `https://sajidlab.org/mavilera/`. Each simulator is
@@ -44,13 +44,21 @@ book *Microprocessor Architecture and Embedded Systems*.
   three-stage pipeline, and the chip's GPIO, UART, timers, PWM, DMA, ADC, SPI, I2C
   and PIO. Both editions use the same model. **Pico Lite** (released) runs programs
   written in Hazard3 assembly language or in MAVILERA C, a teaching subset of C.
-  **Pico Full** (in the beta 1.7.0-beta.2, not yet in a stable release) compiles
-  Pico SDK C in the browser, imports UF2/ELF images built with the Pico SDK, and
-  loads programs onto a real Pico 2 over USB (the Hardware tab: probe, load and
-  verify, debugging without a probe, a UART monitor); board loading has been
-  tested with simulated USB devices only, not yet on a real board. MicroPython and
-  the Pico 2 W's wireless chip are not modelled. The model is checked against other emulators, the Hazard3 RTL and
+  **Pico Full** (from 1.7.0) has projects of several files, compiles Pico SDK C in
+  the browser, imports UF2/ELF images built with the Pico SDK, and loads programs
+  onto a real Pico 2 over USB (the Hardware tab, Chrome or Edge: probe, load and
+  verify, restarting a running board by itself, debugging without a probe, a UART
+  monitor). Loading imported and Pico SDK programs was tried on a Pico 2 W in Chrome
+  and Edge on Windows 11 (2026-11-22 to 2026-11-25); programs written in assembly or
+  MAVILERA C were tried on the same board on 2026-11-28, as a RAM image and as a flash
+  image (also after a power cycle), at 1, 4 and 12 MHz.
+  MicroPython and the Pico 2 W's wireless chip are not modelled. The model is checked against other emulators, the Hazard3 RTL and
   the RP2350 datasheet, not yet against a physical Pico 2.
+- **Hazard3 Laboratory** (from 1.7.0). Hazard3 v1.1.1, Luke Wren's open-source RISC-V processor, imported as RTL into
+  the application's own system: write RV32IM programs, run them on the instruction-level simulator, and step Hazard3's
+  three stages (fetch, execute, memory) clock by clock with its own signals, the operand bypass, stalls, jumps and traps,
+  and the waveform. Its RTL is a download of about 0.2 MB beside the laboratory, kept after the first visit; the
+  single-file offline version runs the instruction-level simulator only.
 - **GPU Laboratory.** Among its models, a RISC-V SIMT core with the profiles `lab`
   (2 warps of 4 lanes) and `lab-l8` (1 warp of 8 lanes), the warp-control
   instructions `tmc`, `wspawn`, `split`, `join` and `bar` (custom-0) and the
@@ -172,30 +180,35 @@ every module. Every theme shares every rule; only the colour tokens in
 
 ## Roadmap
 
-**Released (stable, `https://sajidlab.org/mavilera/`):** 1.6.1 — the RISC-V, SAP-1, SAP-2, Armv7, GPU, 8086 and
-Pico 2 (Pico Lite, Board view, user circuits) laboratories, and the NPU tool.
-
-**Beta 1.7.0-beta.2 (`https://sajidlab.org/mavilera/beta/`), to be tested:**
+**Released (stable, `https://sajidlab.org/mavilera/`):** 1.7.0 — the RISC-V, SAP-1, SAP-2, Armv7, GPU, 8086,
+Pico 2 and Hazard3 laboratories, and the NPU tool. New in 1.7.0:
+- **The Hazard3 Laboratory:** Hazard3, a three-stage RV32IM processor, run from its own RTL, cycle by cycle.
 - **Pico Full** in the Pico 2 Laboratory: projects of several files, Pico SDK C built in the browser by the SDK's own
-  compiler (a download of about 25 MB at the first build), import of SDK-built UF2/ELF files, and a read-only list of
-  the SDK headers a project includes.
+  compiler (a download of about 25 MB at the first build, then kept), import of SDK-built UF2/ELF files, and a
+  read-only list of the SDK headers a project includes. Not in the offline file, since its compiler is a download.
 - **Loading onto a real Pico 2** (the Hardware tab; Chrome or Edge, WebUSB): probe a board in BOOTSEL mode, load with a
-  confirmation naming the board and the build, per-sector verify, a progress bar, Check, Download .uf2; debugging
-  without a probe (restart, save the flash); a UART monitor (Web Serial) with hex view and a comparison with the
-  simulator. **Tested with simulated USB devices only, not yet on a real board.**
-- **Board test reports:** tried it on a real Pico 2? Open a *Board test report* issue on GitHub and paste the Hardware tab's *Copy report* (Log tab); nothing is sent anywhere.
+  confirmation naming the board and the build, per-sector verify, Check, Download .uf2; a running board (a Pico SDK
+  program with USB output, or MicroPython) is restarted into BOOTSEL mode by the page itself; debugging without a probe
+  (restart, save the flash); a UART monitor (Web Serial) with hex view and a comparison with the simulator. Tried on a
+  Pico 2 W in Chrome and Edge on Windows 11; other boards and operating systems not yet.
+- **Programs written in assembly or MAVILERA C on a board**, as a RAM image or a flash image ("Keep after a reset"),
+  with a short board start-up that gives them the simulator's starting state. Tried on a Pico 2 W on 2026-11-28 (RAM
+  and flash images, also after a power cycle, at 1, 4 and 12 MHz).
+- **Board test reports:** tried it on a real Pico 2? Open a *Board test report* issue on GitHub and paste the Hardware
+  tab's *Copy report* (Log tab); nothing is sent anywhere.
+- **Design Studio** in the RISC-V Laboratory (off by default: *Design workspace*): the processors as hardware designs
+  whose control tables and datapath can be edited without HDL, their generated SystemVerilog, and a component's
+  own RTL compiled in the browser by Yosys (an optional download) and run in place of the generated module.
 - **Sample projects** (formerly Templates) in every laboratory, with C | Assembly tabs where a list has both; the
   Pico 2 list in topic groups, with 16 samples in Pico SDK C, among them a complete project (SOS in Morse code on the
   LED and a beeper, meters on the lab kit's LCD, a button).
 - Themes Green and BUET maroon; sound can be turned off and on during a run.
 
-**To be tested before 1.7.0:** loading, Check and the UART monitor on a real Pico 2 and Pico 2 W (Windows, macOS,
-Linux; Chrome and Edge), the hardware-in-the-loop procedure, and Pico Full on a modest laptop (compiler download,
-build time, real-time speed).
+**To be tested:** other boards and operating systems (macOS, Linux).
 
-**Planned:** automatic reboot into BOOTSEL from a running program (one-click reloading); loading MAVILERA C and
-assembly programs onto a board; stepping and breakpoints on the board through a Raspberry Pi Debug Probe (to be
-researched); a MicroPython tab in Sample projects. The MOS 6502 and MIPS laboratories are planned, not built.
+**Planned:** stepping and breakpoints on the board through a Raspberry Pi Debug Probe; MicroPython samples (a preview on
+the development page); FPGA boards for the Design Studio (Tang Nano 9K, Nexys A7). The MOS 6502 and MIPS laboratories
+are planned, not built.
 
 ## Development
 Requires Node.js 20 or later for the development server, the tools and the

@@ -12,12 +12,20 @@
 
 export const PLATFORM_ARCHS = Object.freeze([
   // `views`: the module's views a tool shows, in the module's order (absent: all); the NPU tool's views are its own
-  Object.freeze({ id: 'riscv', name: 'RISC-V', logo: 'mavilera-name-riscv.svg', views: Object.freeze(['isa', 'single', 'multi', 'pipe', 'compare']) }),
+  Object.freeze({ id: 'riscv', name: 'RISC-V', logo: 'mavilera-name-riscv.svg', views: Object.freeze(['isa', 'single', 'multi', 'pipe', 'rv32i', 'compare']) }), // DS-3b step 5b: rv32i, the RV32IM processor
   Object.freeze({ id: 'sap-1', name: 'SAP-1', logo: 'mavilera-name-sap-1.svg' }),
   Object.freeze({ id: 'sap-2', name: 'SAP-2', logo: 'mavilera-name-sap-2.svg' }),
   Object.freeze({ id: 'armv7', name: 'Armv7', logo: 'mavilera-name-armv7.svg' }), // available from 1.1.0 (ARM-A6)
   Object.freeze({ id: 'i8086', name: '8086', logo: 'mavilera-name-8086.svg' }), // available from 1.4.0 (8086-B8; publication gate met, author 2026-11-07)
-  Object.freeze({ id: 'pico2', name: 'Pico 2', logo: 'mavilera-name-pico2.svg' }), // available from 1.5.0 (P1-M9, research D45: Pico Lite; Pico Full on the development page only)
+  Object.freeze({ id: 'pico2', name: 'Pico 2', logo: 'mavilera-name-pico2.svg', // the module's own page leaves the MicroPython view to its tool
+    views: Object.freeze(['isa', 'pipeline', 'source', 'board', 'hardware']) }), // available from 1.5.0 (P1-M9, research D45: Pico Lite; Pico Full on the development page only)
+  // the MicroPython tool of the Pico 2 module (P1-P1a, research R-MPY-01 §8 step 1): programs run on a real board over Web
+  // Serial, so it opens Pico Full's edition (`edition`) on its MicroPython view, and is a preview (development page only,
+  // never a release build) until the author has tried it on a board
+  Object.freeze({ id: 'py', name: 'Pico 2 Py', logo: 'mavilera-name-pico2py.svg', header: 'mavilera-logo-pico2py.svg', module: 'pico2',
+    view: 'isa', views: Object.freeze(['isa', 'mpy']), edition: 'full', preview: true, // the shell's own editor, on a MicroPython file; the `mpy` tab holds the connection
+    template: 'mpy-hello', scriptStart: true }), // opened when the project has no script file yet (phase 3: the tool lands in MicroPython, as the CPU + GPU tool lands in its kernel)
+  Object.freeze({ id: 'hazard3', name: 'Hazard3', logo: 'mavilera-name-hazard3.svg' }), // HDL Design Studio DS-7 (decisions F2, F12; lockup approved by the author, 2026-11-26)
   Object.freeze({ id: 'npu', name: 'NPU', logo: 'mavilera-name-npu.svg', header: 'mavilera-logo-npu.svg', module: 'riscv',
     view: 'npu', views: Object.freeze(['isa', 'npu-single', 'npu', 'npu-analysis']) }), // NPU-3: no multicycle or pipelined host (the book times the NPU on the ISS and the single-cycle processor only); NPU-4: the Analysis view
   Object.freeze({ id: 'gpu', name: 'GPU', logo: 'mavilera-name-gpu.svg' }), // a preview from 1.2.0 (GPU-1), complete from 1.3.0 (author, 2026-11-05)
@@ -44,7 +52,8 @@ export function archUrl(id, { protocol, href, release }) {
 export function toolUrl(tool, where) {
   if (!tool.module) return archUrl(tool.id, where);
   const base = archUrl(tool.module, where);
-  return `${base}${base.includes('?') ? '&' : '?'}tool=${tool.id}`;
+  // a tool that needs one of its module's editions (the MicroPython tool: Pico Full) names it, as the page's `?edition=`
+  return `${base}${base.includes('?') ? '&' : '?'}tool=${tool.id}${tool.edition ? `&edition=${tool.edition}` : ''}`;
 }
 
 /** The views of `arch` a tool shows (its `views` list; all when it has none), in the descriptor's order. */

@@ -37,7 +37,7 @@ const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
 const AXE_VERSION = JSON.parse(readFileSync(join(AXE_PATH, '..', 'package.json'), 'utf8')).version;
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const VIEWS = ['isa', 'single', 'multi', 'pipe', 'compare'];
+const VIEWS = ['isa', 'single', 'multi', 'pipe', 'rv32i', 'compare']; // DS-3b step 5b: the RV32IM view is the fifth tab, before Compare
 const TRACE_PROGRAM = 'content/examples/tests-arraysum.s';
 const GOLDEN_PROGRAM = 'content/examples/ch08-loaduse.s';
 
@@ -133,7 +133,7 @@ async function checks(b, base) {
     for (let i = 0; i < VIEWS.length; i++) {
       await d.eval(view(i));
       await d.waitFor(`${activeView} === ${i} && !document.querySelector('.p-datapath .note, .p-compare .note')?.textContent.startsWith('Loading')
-        && (${i} === 0 || ${i} === 4 || Boolean(document.querySelector('svg.dp')))`);
+        && (${i} === 0 || ${VIEWS[i] === 'compare'} || Boolean(document.querySelector('svg.dp')))`);
       await new Promise((r) => setTimeout(r, 300));
       got[VIEWS[i]] = await d.eval(snapshot);
     }
@@ -242,7 +242,7 @@ async function checks(b, base) {
     const seen = [];
     for (let i = 0; i < VIEWS.length; i++) {
       await j.eval(view(i));
-      await j.waitFor(`${activeView} === ${i} && (${i} === 0 || ${i} === 4 || document.querySelector('svg.dp'))`);
+      await j.waitFor(`${activeView} === ${i} && (${i} === 0 || ${VIEWS[i] === 'compare'} || document.querySelector('svg.dp'))`);
       const panes = await j.eval(`[...document.querySelectorAll('.workspace [data-pane]')].filter((n) => n.offsetParent)
         .map((n) => n.dataset.pane + (n.classList.contains('collapsed') ? '-' : ''))`);
       const main = { isa: 'listing', compare: 'compare' }[VIEWS[i]] ?? 'datapath';
@@ -302,7 +302,7 @@ async function checks(b, base) {
     for (let i = 1; i < VIEWS.length; i++) {
       await o.eval(view(i));
       await o.waitFor(`${activeView} === ${i} && !document.querySelector('.p-datapath .note, .p-compare .note')?.textContent.startsWith('Loading')
-        && (${i} === 4 || Boolean(document.querySelector('svg.dp')))`);
+        && (${VIEWS[i] === 'compare'} || Boolean(document.querySelector('svg.dp')))`);
     }
     const net = await o.eval(`performance.getEntriesByType('resource').map((e) => e.name).filter((n) => !n.startsWith('blob:') && !n.startsWith('data:'))`);
     if (net.length) throw new Error(`requests: ${net.join(', ')}`);

@@ -1,0 +1,74 @@
+{
+ "_copyright": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: content (Apache-2.0). A design exercise written for MAVILERA (spec WS-F-156), not taken from the textbook; produced by tools/make-design-exercise.mjs.",
+ "groups": {
+  "design": "Processor design (opens the design workspace)",
+  "design-multi": "Multicycle processor design (opens the design workspace)",
+  "design-pipe": "Pipelined processor design (opens the design workspace)"
+ },
+ "exercises": [
+  {
+   "id": "add-sra",
+   "file": "add-sra.json",
+   "group": "design",
+   "title": "Add sra and srai to the processor",
+   "lang": "asm",
+   "base": "riscv-single"
+  },
+  {
+   "id": "forward-mem",
+   "file": "forward-mem.json",
+   "group": "design-pipe",
+   "title": "Forward the result from MEM",
+   "lang": "asm",
+   "base": "riscv-pipe"
+  },
+  {
+   "id": "forward-wb",
+   "file": "forward-wb.json",
+   "group": "design-pipe",
+   "title": "Forward the result from WB, and decide which result wins",
+   "lang": "asm",
+   "base": "riscv-pipe"
+  },
+  {
+   "id": "load-use",
+   "file": "load-use.json",
+   "group": "design-pipe",
+   "title": "Stall for a load that is used at once",
+   "lang": "asm",
+   "base": "riscv-pipe"
+  },
+  {
+   "id": "rtl-load-use",
+   "file": "rtl-load-use.json",
+   "group": "design-pipe",
+   "title": "Find the fault in the RTL of the load-use detection",
+   "lang": "asm",
+   "base": "riscv-pipe"
+  },
+  {
+   "id": "add-lui-state",
+   "file": "add-lui-state.json",
+   "group": "design-multi",
+   "title": "Add the LUI state to the multicycle controller",
+   "lang": "asm",
+   "base": "riscv-multi"
+  },
+  {
+   "id": "add-jalr-path",
+   "file": "add-jalr-path.json",
+   "group": "design",
+   "title": "Build the jalr path: a target multiplexer and its control signal",
+   "lang": "asm",
+   "base": "riscv-single"
+  },
+  {
+   "id": "route-m",
+   "file": "route-m.json",
+   "group": "design-multi",
+   "title": "Route the M instructions to the multiply and divide unit",
+   "lang": "asm",
+   "base": "riscv-multi-m"
+  }
+ ]
+}

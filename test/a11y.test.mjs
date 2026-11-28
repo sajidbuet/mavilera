@@ -11,7 +11,7 @@ import { RISCV_STRINGS } from '../src/arch/riscv/strings.js';
 const geometry = (p) => JSON.parse(readFileSync(new URL(`../content/geometry/${p}.json`, import.meta.url), 'utf8'));
 
 test('every part drawn without text has an accessible name (WS-U-031)', () => {
-  for (const p of ['ch06', 'ch07', 'ch08']) {
+  for (const p of ['ch06', 'ch07', 'ch08', 'rv32i']) {
     const g = geometry(p);
     const parts = [...g.elements, ...Object.values(g.variants ?? {}).flatMap((v) => v.elements)];
     const missing = parts.filter((e) => e.id && !e.text && !RISCV_STRINGS.elementNames[p]?.[e.id]).map((e) => e.id);

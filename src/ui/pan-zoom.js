@@ -123,9 +123,11 @@ export class PanZoom {
    * Pan and zoom for `svg`, whose parent becomes the viewport (contract v7). `name` is the drawing's name for the
    * viewport's accessible name. `shared` {pan: boolean} holds the Pan toggle, the same for every drawing of the page.
    */
-  constructor(svg, { name = '', shared = { pan: false } } = {}) {
+  constructor(svg, { name = '', shared = { pan: false }, panOn = null } = {}) {
     this.svg = svg;
     this.shared = shared;
+    // `panOn(event)`: whether a left press pans although Pan is off (the datapath editor: a press on the empty canvas)
+    this.panOn = panOn ?? (() => false);
     (shared.all ??= new Set()).add(this);
     this.t = { ...FIT };
     // 'fit' (the whole drawing), 'width' or 'height' (fitted on one axis): kept when the pane changes size;
@@ -263,7 +265,7 @@ export class PanZoom {
       this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (this.touches.size === 2) { this.drag = null; this.pinch = { t: this.t, ...this.spread() }; return; }
     }
-    const pans = e.button === 2 || (e.button === 0 && this.shared.pan);
+    const pans = e.button === 2 || (e.button === 0 && (this.shared.pan || this.panOn(e)));
     if (!pans || this.touches.size > 1) return;
     this.drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, t: this.t, moved: false };
   }

@@ -117,6 +117,7 @@ export function diagramRows(m, from, to) {
       }
       let mark = '';
       if (row.loadUse) mark = '○';
+      else if (r.divStall && (st === 'IF' || st === 'ID' || st === 'EX')) mark = '‖'; // the RV32IM processor's wait for its divider holds IF, ID and EX (no other record has divStall)
       else if (st === 'IF' && r.stall_if) mark = '‖';
       else if (st === 'IF' && r.flush_id) mark = '✕';
       else if (st === 'ID' && r.stall_id && !r.flush_id) mark = '‖';

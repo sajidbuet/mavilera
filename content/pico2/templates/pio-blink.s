@@ -9,6 +9,8 @@
 # (blink_program) into PIO0's memory, tells state machine 0 which pin SET drives (PINCTRL)
 # and where its program wraps (EXECCTRL), starts it, writes the count (a quarter of a second of
 # clk_sys cycles) into the FIFO, and waits two seconds on TIMER0: the LED blinks without it.
+# On a board the bootrom leaves its own clock divisor and may leave blocks running: the start-up
+# therefore writes CLK_REF_DIV = 1 and puts each block into reset before releasing it.
 # Try: Run in Real time and watch GP25 in the Pins panel, and the PIO tab: the program, SM0's PC,
 # X counting down. Change the count to blink faster.
         .text
@@ -25,6 +27,8 @@ xosc:   lw      t1, 4(t0)
 ref:    lw      t1, 0x38(t0)
         andi    t1, t1, 4
         beqz    t1, ref
+        li      t1, 0x10000
+        sw      t1, 0x34(t0)            # CLK_REF_DIV: divide by 1 (on a board the bootrom leaves a larger divisor)
         li      t1, CLK_SYS_DIV
         sw      t1, 0x40(t0)            # CLK_SYS_DIV: the chosen clk_sys
         li      t1, 0x40
@@ -32,9 +36,11 @@ ref:    lw      t1, 0x38(t0)
 sys:    lw      t1, 0x44(t0)
         andi    t1, t1, 1
         beqz    t1, sys
-        li      t0, 0x40023000          # RESETS, clear alias
+        li      t0, 0x40022000          # RESETS + 0x2000: its set alias
         li      t1, 0x00800a40          # bits 23 TIMER0, 11 PIO0, 9 PADS_BANK0, 6 IO_BANK0
-        sw      t1, 0(t0)
+        sw      t1, 0(t0)               # into reset first: on a board the bootrom may have left them running
+        li      t0, 0x40023000          # RESETS, clear alias
+        sw      t1, 0(t0)               # out of reset
         li      t0, 0x40020000
 done:   lw      t2, 8(t0)               # RESET_DONE
         and     t2, t2, t1

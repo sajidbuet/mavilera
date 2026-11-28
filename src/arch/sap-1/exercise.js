@@ -14,6 +14,7 @@
 import { create } from './engine.js';
 import { MEMORY_BYTES, memoryImage, parseNumber } from './language.js';
 import { SAP1_STRINGS as S } from './strings.js';
+import { parseDesignPart } from '../../shell/design-exercise.js';
 
 const X = S.exercise;
 const FORMAT = 'risc-vista-exercise';
@@ -30,6 +31,13 @@ export function parseExercise(o) {
   if (typeof o.title !== 'string' || !o.title.trim()) fail('the exercise has no title');
   if ((o.lang ?? 'asm') !== 'asm') fail(`unknown language "${o.lang}"`);
   if (o.entry !== undefined) fail(X.notHere('the exercise', 'entry'));
+  // DS-4 step 6 (contract v16 draft): a design exercise brings its design and its check programs, and needs no tests (src/core/exercise.js)
+  if (o.design !== undefined) {
+    const part = parseDesignPart(o, fail);
+    if (o.tests !== undefined && !(Array.isArray(o.tests) && o.tests.length === 0)) fail('a SAP-1 design exercise has checks, not tests');
+    if (!part.checks.length) fail('the exercise has neither tests nor checks');
+    return { title: o.title, task: String(o.task ?? ''), lang: 'asm', starter: null, entry: null, tests: [], ...part };
+  }
   if (!Array.isArray(o.tests) || !o.tests.length) fail('the exercise has no tests');
   const mem = (m, where) => {
     if (m === undefined) return [];

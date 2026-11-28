@@ -157,7 +157,7 @@
     "source": "tab:mc-outputs"
    },
    {
-    "state": "ALUWB",
+    "state": "EXECWB",
     "values": {
      "PCWrite": "0",
      "Branch": "0",
@@ -347,18 +347,18 @@
   },
   {
    "from": "EXEC_R",
-   "to": "ALUWB",
+   "to": "EXECWB",
    "on": null,
    "source": "FIG-0072"
   },
   {
    "from": "EXEC_I",
-   "to": "ALUWB",
+   "to": "EXECWB",
    "on": null,
    "source": "FIG-0072"
   },
   {
-   "from": "ALUWB",
+   "from": "EXECWB",
    "to": "FETCH",
    "on": null,
    "source": "FIG-0072"
@@ -371,7 +371,7 @@
   },
   {
    "from": "JAL",
-   "to": "ALUWB",
+   "to": "EXECWB",
    "on": [
     "jal"
    ],
@@ -379,13 +379,13 @@
   },
   {
    "from": "LUI",
-   "to": "ALUWB",
+   "to": "EXECWB",
    "on": null,
    "source": "sec:mc-more"
   },
   {
    "from": "AUIPC",
-   "to": "ALUWB",
+   "to": "EXECWB",
    "on": null,
    "source": "sec:mc-more"
   }
@@ -397,7 +397,7 @@
     "FETCH",
     "DECODE",
     "EXEC_R",
-    "ALUWB"
+    "EXECWB"
    ],
    "cycles": 4
   },
@@ -407,7 +407,7 @@
     "FETCH",
     "DECODE",
     "EXEC_I",
-    "ALUWB"
+    "EXECWB"
    ],
    "cycles": 4
   },
@@ -447,7 +447,7 @@
     "FETCH",
     "DECODE",
     "JAL",
-    "ALUWB"
+    "EXECWB"
    ],
    "cycles": 4
   },
@@ -457,7 +457,7 @@
     "FETCH",
     "DECODE",
     "LUI",
-    "ALUWB"
+    "EXECWB"
    ],
    "cycles": 4,
    "selfstudy": true
@@ -468,7 +468,7 @@
     "FETCH",
     "DECODE",
     "AUIPC",
-    "ALUWB"
+    "EXECWB"
    ],
    "cycles": 4,
    "selfstudy": true
@@ -655,7 +655,7 @@
     "ps": 390
    },
    {
-    "state": "ALUWB",
+    "state": "EXECWB",
     "path": "control, result mux, register-file setup",
     "ps": 160
    },

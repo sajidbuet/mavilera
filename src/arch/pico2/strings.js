@@ -25,6 +25,55 @@ export const PICO2_STRINGS = Object.freeze({
   viewSource: 'C source',
   viewBoard: 'Board',
   viewHardware: 'Hardware', // the Hardware tab (design pico2-hardware-tab.md; Pico Full)
+  viewMpy: 'MicroPython', // the Pico 2 Py tool's view (P1-P1a, research R-MPY-01 §8 step 1; Pico Full, development page)
+  // P1-P1a: MicroPython programs on a real Pico 2 over Web Serial (ui/mpy-view.js, hw/mpy-repl.js). Wording approved by the author on 2026-11-19;
+  // tried on a Pico 2 W on 2026-11-23 (the triedOn notice, reworded on the author's instruction that day).
+  mpy: Object.freeze({
+    language: 'MicroPython',
+    example: '# A MicroPython program for a Pico 2 that already runs MicroPython.\nprint(\'Hello from MicroPython\')\n',
+    // contract v15 draft, ExtraLanguage.scriptText: the toolbar's wording and the notices
+    script: Object.freeze({
+      run: 'Run on board', runTitle: 'Run this program on the connected Pico 2 from its memory (nothing is saved on the board)',
+      interrupt: 'Interrupt', interruptTitle: 'Stop the program on the board (Ctrl-C twice)',
+      save: 'Copy to board', saveTitle: 'Save this program on the board as mavilera-program.py (never boot.py or main.py)',
+      offline: 'Connect a Pico 2 that runs MicroPython first (MicroPython tab, UART monitor).',
+      busy: 'The board is busy with the last command.',
+      noProgram: 'MicroPython runs on a real Pico 2 only: there is no simulated program to show here.',
+    }),
+    title: 'MicroPython on a Pico 2',
+    infoTitle: 'About the MicroPython tool',
+    head: 'Board',
+    outHead: 'Output from the board',
+    where: 'Write the program in the editor (open it from Sample projects ▸ MicroPython, or add a .py file) and press Run on board in the toolbar. Its output appears here.',
+    ran: (name) => `Ran ${name}`,
+    intro: 'Write a MicroPython program in the editor, connect the Pico 2 here and run it on the board. The program travels over the USB serial port; the simulator is not involved.',
+    triedOn: 'Tried on a Pico 2 W running MicroPython 1.29, in Chrome (2026-11-23). Other boards, MicroPython versions and browsers have not been tried.',
+    needFirmware: 'The Pico 2 must already run MicroPython (the Pico 2 page of micropython.org/download). The tool does not install it, and no firmware is hosted here.',
+    needBrowser: 'Connecting needs a browser with Web Serial (Chrome or Edge).',
+    help: [
+      'Connect the board with "Pico 2 USB" or "Port…" in the monitor on the right, then press Run on board in the toolbar.',
+      'Run on board sends the program to the board\'s memory and runs it; nothing is saved on the board. Copy to board (File menu) saves it as mavilera-program.py; the tool never writes boot.py or main.py, which start by themselves.',
+      'Interrupt (toolbar or here) sends Ctrl-C twice and stops the program. A program that never ends (the heartbeat sample) needs it.',
+      'The monitor on the right shows every byte the board sends, including the REPL\'s own messages.',
+    ],
+    interrupt: 'Interrupt', interruptTitle: 'Stop the program (Ctrl-C twice)',
+    clear: 'Clear output',
+    fileName: 'mavilera-program.py',
+    state: Object.freeze({
+      offline: 'Not connected: connect the Pico 2 in the monitor first.', ready: 'Connected.', entering: 'Opening the raw REPL…',
+      running: 'Running on the board…', copying: 'Copying to the board…', interrupting: 'Interrupting…',
+      done: 'The program finished.', failed: 'The program stopped with an error.', copied: (n) => `Saved ${n} bytes on the board as mavilera-program.py.`,
+      interrupted: 'The program was interrupted.',
+    }),
+    stdout: 'Output', stderr: 'Error from the board', noOutput: '(the program printed nothing)',
+    errors: Object.freeze({
+      timeout: ['The board did not answer.', 'Check that it runs MicroPython and is not busy; press Interrupt, or unplug it and connect again.'],
+      disconnected: ['The Pico 2 was disconnected.', 'Connect it again in the monitor.'],
+      busy: ['The tool is still working on the last command.', 'Wait for it, or press Interrupt.'],
+      'not-permitted': ['That file name is not allowed.', 'The tool writes only mavilera-program.py.'],
+      failed: ['The tool could not talk to the board.', 'Check the connection and that the board runs MicroPython.'],
+    }),
+  }),
   // P1-B1 (research D47, D48, D49): the Board view (ui/board-view.js). Student texts approved by the author on 2026-11-12 (D50).
   board: Object.freeze({
     title: 'Board',
@@ -275,6 +324,15 @@ export const PICO2_STRINGS = Object.freeze({
     listingCapped: (n) => `The listing shows the first ${n} instructions; the program itself runs in full.`,
   }),
   // the firmware validator's messages (firmware/validate.js; P1-C1, checks 1-9 of the research study rp2350-uf2-validation.md §6):
+  // P1-H3 (ADR-0013): the image a MAVILERA program becomes when it is loaded on a board (firmware/bootable.js). Approved by the author 2026-11-25.
+  boot: Object.freeze({
+    notBuilt: 'Build the program first: there is nothing to load yet.',
+    boardFailed: (m) => `The board start-up code could not be built: ${m}`,
+    tooLong: (n, room) => `The program's code and the board start-up code (${n} bytes after the code) do not fit below the data at 0x20040000 (${room} bytes of room).`,
+    refused: (m) => `The image for the board was refused: ${m}`,
+    // P1-H3 step 4 (ADR-0013 decision 6)
+    mtvecZero: (at) => `The program writes zero to mtvec (at ${at.join(', ')}). In the simulator the next ebreak then ends the program; on a board the trap goes to address 0 instead of the board's end handler. Put back the mtvec the program started with (as timer-irq.s does) rather than zero.`,
+  }),
   // an imported image must be one that could be written to a Pico 2 (author's decision Q4, 2026-11-07)
   firmware: Object.freeze({
     length: (n) => `Not a UF2 file: its length (${n} bytes) is not a multiple of 512.`,
@@ -302,6 +360,11 @@ export const PICO2_STRINGS = Object.freeze({
     notRp2350: 'The IMAGE_DEF is not for the RP2350.',
     entryOutside: (a) => `The entry point ${hex(a)} is outside the image.`,
     partitionTable: 'The image contains a partition table; writing partition tables is not offered.',
+    // P1-H3 (ADR-0013 §7): the LOAD_MAP of a packaged binary
+    loadMapBad: 'The image\'s LOAD_MAP item is damaged: its size does not match its number of entries, or it has none.',
+    loadMapSize: (a) => `A LOAD_MAP entry for ${hex(a)} is empty or its addresses or size are not multiples of 4 bytes.`,
+    loadMapRuntime: (a) => `A LOAD_MAP entry copies to ${hex(a)}, outside the SRAM (0x20000000 to 0x20082000) that a program runs in.`,
+    loadMapStorage: (a) => `A LOAD_MAP entry reads from ${hex(a)}, which the file does not supply.`,
     elf: (m) => `Not a RISC-V ELF executable: ${m}.`,
     empty: 'The file holds no data to load.',
     // notes: the image is accepted
@@ -310,7 +373,7 @@ export const PICO2_STRINGS = Object.freeze({
     filled: (n) => `${n} page${n === 1 ? '' : 's'} of the flash sectors the image touches ${n === 1 ? 'is' : 'are'} not in the file and would be written with zeros.`,
     tbyb: 'The image asks for a "try before you buy" boot.',
     vectorTable: 'The IMAGE_DEF has a VECTOR_TABLE item; the RP2350 ignores it on the RISC-V cores (the Pico SDK adds it to programs that run from the SRAM).',
-    loadMap: 'The image has a LOAD_MAP item (the bootrom copies parts of it into the SRAM before it starts).',
+    loadMap: 'The image has a LOAD_MAP item (the bootrom copies parts of it into the SRAM before it starts; the simulator does the same).',
     rollingWindow: 'The image has a ROLLING_WINDOW_DELTA item (it runs from another flash address than it was linked for).',
   }),
   // what the program used that the machine does not model, or did in an unusual way (each reported once)
@@ -739,9 +802,11 @@ int main(void)
     copyTitle: 'Choose the RP2350 drive of a Pico 2 in BOOTSEL mode; the Pico 2 checks the file itself, MAVILERA cannot verify what it writes',
     copied: (name) => `${name} copied to the drive. The Pico 2 starts the program when it has taken the file.`,
     copyFailed: (why) => `The file could not be copied to the drive: ${why}`,
+    copyMaybeTaken: 'If the Pico 2 restarted and runs the program, the copy worked: the drive closes as soon as the board has taken the file.',
     panel: 'Board (USB)',
     intro: 'A real Pico 2, not the simulator. Hold BOOTSEL while you plug the Pico 2 in, then press Load to Pico.',
-    phase: Object.freeze({ idle: 'Ready.', choosing: 'Choose the Pico 2 in the browser\'s list ("RP2350 Boot")…', building: 'Building…', preflight: 'Checking the board…',
+    // P1-H2 (approved by the author 2026-11-24, H2-6): choosing names the running program too; restarting is new
+    phase: Object.freeze({ idle: 'Ready.', choosing: 'Choose the Pico 2 in the browser\'s list ("RP2350 Boot", or the running program, such as "Pico")…', restarting: 'Restarting the Pico 2 into BOOTSEL mode…', building: 'Building…', preflight: 'Checking the board…',
       confirm: 'Waiting for your confirmation…', writing: 'Writing and checking…', rebooting: 'Starting the program on the Pico 2…', done: 'Done.',
       checking: 'Reading the board back…', probing: 'Reading what the board reports…', starting: 'Restarting the Pico 2…', reading: 'Reading the flash…',
     failed: 'Not done.', cancelled: 'Cancelled.' }),
@@ -751,6 +816,7 @@ int main(void)
     confirmTitle: 'Load to Pico',
     confirmText: (serial, n, kb, kind) => `Replace the program on Pico 2 ${serial} with build ${n} (${kb} KB${kind === 'ram' ? ', into RAM: gone at the next reset' : ''})?`,
     confirmNote: 'The program on the board is erased sector by sector and each sector is read back. Do not unplug the Pico 2 until it restarts.',
+    confirmMpy: 'This replaces MicroPython on the board; to get it back, copy the MicroPython UF2 to the RP2350 drive.', // P1-H2 (author's wording, 2026-11-24)
     confirmOk: 'Load',
     confirmCancel: 'Cancel',
     stop: 'Stop',
@@ -769,7 +835,8 @@ int main(void)
     }),
     loaded: (s, n, kb, secs) => `Loaded build ${n} onto Pico 2 ${s} (${kb} KB, written and read back in ${secs} s).`,
     checked: (same) => (same ? 'The board holds this build: read back and compared.' : 'The board holds a different program (read back and compared).'),
-    notBootable: 'This program cannot run on a Pico 2 by itself: a MAVILERA program (assembly or MAVILERA C) is only simulated. Build a project with Pico SDK C, or import a UF2, ELF or .bin file built with the Pico SDK.',
+    // P1-H3 step 6 (approved by the author 2026-11-25): programs written here can be loaded now; this is said only when no image could be made
+    notBootable: 'No image for a Pico 2 could be made from this program; the Program section of the Hardware tab says why.',
     errors: Object.freeze({
       unsupported: ['This browser has no WebUSB (Firefox, Safari).', 'Use Download .uf2, or open the laboratory in Chrome or Edge.'],
       insecure: ['The page is not served over https, so the browser gives it no USB access.', 'Open the laboratory from its https address.'],
@@ -777,15 +844,21 @@ int main(void)
       'not-found': ['No Pico 2 in BOOTSEL mode was found.', 'Hold BOOTSEL while you plug the Pico 2 in, then try again.'],
       busy: ['The Pico 2 is in use by another program or tab (picotool, another browser tab?).', 'Close the other program, unplug the Pico 2 and plug it in again with BOOTSEL held.'],
       access: ['The computer did not give the browser access to the Pico 2.', 'Use Download .uf2 and copy the file to the RP2350 drive. On Linux a udev rule for 2e8a:000f is needed (see Help).'],
-      disconnected: ['The Pico 2 was disconnected.', 'Plug it in again with BOOTSEL held and load again; it stays in BOOTSEL until it holds a whole program.'],
+      disconnected: ['The Pico 2 was disconnected.', 'Plug it in again and load again. The load was not finished, so the board holds no program and starts in BOOTSEL mode by itself.'],
       'invalid-firmware': ['The program is not a valid Pico 2 (RISC-V) image.', 'Build the project again.'],
       'not-bootable': ['This program cannot run on a Pico 2 by itself.', 'Build a project with Pico SDK C, or import a UF2, ELF or .bin file built with the Pico SDK.'],
       'not-permitted': ['The Pico 2 refused the write: its flash holds a partition table, which this laboratory does not change.', 'Load the board with picotool, or use another board.'],
       'wrong-chip': ['The board did not answer as a Pico 2 (RP2350).', 'Check that it is a Pico 2 or Pico 2 W held in BOOTSEL mode.'],
       timeout: ['The Pico 2 stopped answering.', 'Unplug it, hold BOOTSEL, plug it in again and load again.'],
       'verify-failed': ['A sector read back differently from what was written.', 'The Pico 2 stays in BOOTSEL mode. Load again; if it fails again, the flash may be faulty.'],
-      cancelled: ['Stopped.', 'The Pico 2 stays in BOOTSEL mode until it is loaded again.'],
+      cancelled: ['Stopped.', 'The Pico 2 stays in BOOTSEL mode: its flash holds no complete program, so it also starts in BOOTSEL mode after a reset, until it is loaded again.'],
       failed: ['The load did not finish.', 'Unplug the Pico 2, hold BOOTSEL, plug it in again and load again.'],
+      // P1-H2 (2026-11-23; approved by the author 2026-11-24, H2-6; needs-click as reworded, approved 2026-11-25): a running board restarted into BOOTSEL
+      'no-reset': ['The program on the Pico 2 cannot restart it into BOOTSEL mode.', 'Hold BOOTSEL while you plug the Pico 2 in, then load again. A program built here with Output = UART and USB can restart by itself.'],
+      'restart-failed': ['The Pico 2 did not restart into BOOTSEL mode.', 'The automatic restart works only with programs built with the official Pico SDK and USB output (here: Output = UART and USB); other firmware may refuse it. Hold BOOTSEL while you plug the Pico 2 in, then load again.'],
+      'needs-click': ['The Pico 2 is now in BOOTSEL mode.', 'Press the same button again and choose "RP2350 Boot" in the list: the browser asks once for each kind of device.'],
+      // P1-H2 (2026-11-24; approved by the author 2026-11-25): a board running MicroPython, found by its serial port
+      'mpy-needs-click': ['MicroPython was not restarted.', 'Press the same button again and choose the Pico 2 in the browser\'s serial port list.'],
     }),
     sector: (a) => `Sector at 0x${a.toString(16)}.`,
     help: 'Help: Load to a Pico 2',
@@ -822,12 +895,16 @@ int main(void)
         'Probe board reads what a Pico 2 in BOOTSEL mode reports about itself: chip, ROM version, USB serial number and boot partition. Nothing is written.',
         'To put a Pico 2 in BOOTSEL mode, hold its BOOTSEL button while you plug the USB cable in, then let go. A drive named RP2350 appears.',
         'The line under the facts says which build this browser last wrote to the board. Forget this board removes that record and the browser\'s permission to use the board.',
+        'If the Pico 2 no longer appears on the computer, plug it into another USB port. If a port then stops working for every device, shut the computer down fully and switch it on again. The likely reason (not proven): after many quick reconnects (every load restarts the board), the computer\'s USB controller can switch that port\'s data connection off while still powering it; a full power-off resets it.',
       ],
       programHelp: [
         'Load to Pico writes this project\'s program to a Pico 2 in BOOTSEL mode: the browser asks which board, the project is built if it changed, you confirm, and each sector is erased, written and read back. Then the Pico 2 restarts and runs it.',
         'Check reads the board back and compares it with this build. Download .uf2 saves the program as a file for the RP2350 drive; Copy to the Pico\'s drive writes it there for you (the Pico 2 checks the file itself).',
         'Build numbers count the different programs this project has given in this browser.',
-        'Status: loading onto a board has been tested with simulated USB devices only, not yet with a real Pico 2 (MAVILERA 1.7.0-beta.2). If it fails, Download .uf2 and copying the file to the RP2350 drive always works.',
+        // P1-H3 step 6 (approved by the author 2026-11-25): programs written here (assembly or MAVILERA C) on a board
+        'A program written here in assembly or MAVILERA C keeps its addresses: a short board start-up is added after it, which sets the clocks and the resets as the simulator starts them, then jumps to _start. Without the tick "Keep after a reset" it goes into RAM and is gone at the next reset or power-off; ticked, it goes into the flash, and the Pico 2 copies it into RAM at every start. When the program ends (ebreak), the Pico 2 stops there; pins and peripherals stay as the program left them.',
+        // status updated with the P1-H3 board checks B1-B6 (author's request 2026-11-28; docs/hardware/p1-h3/2026-11-28-results.md)
+        'Status: loading onto a board was tried on a Pico 2 W in Chrome and Edge on 2026-11-22 and 2026-11-23 (imported .uf2 files and Pico SDK C projects built here: load, check, run, the UART monitor, and loads interrupted at 10 to 90 %). Programs written here in assembly or MAVILERA C were tried on the same board on 2026-11-28, as a RAM image and as a flash image (also after a power cycle), at 1, 4 and 12 MHz; other boards have not been tried. If the board is unplugged or reset during a load, it starts in BOOTSEL mode by itself: load again. Download .uf2 and copying the file to the RP2350 drive always works.',
       ],
       debugHelp: [
         'For a Pico 2 in BOOTSEL mode. Run restarts it so that it runs the program its flash holds. Save flash reads the flash back into a .bin file (only the sectors this program uses, unless "All 4 MiB" is ticked). Neither writes anything.',
@@ -844,9 +921,11 @@ int main(void)
       runShort: 'Run',
       saveShort: 'Save flash',
       wholeShort: 'All 4 MiB',
+      resumeShort: 'Run program after reading', // P1-H2 (2026-11-24; approved by the author 2026-11-25): the Board section's tick box
       checkShort: 'Check',
       more: 'More',
-      notBootableShort: 'Only simulated: a Pico SDK C project (or an imported UF2, ELF, .bin) can be loaded.',
+      notBootableShort: 'This program cannot be loaded onto a Pico 2.', // P1-H3 step 6 (approved by the author 2026-11-25); the reason follows when known
+      keepShort: 'Keep after a reset (flash)', // P1-H3 step 6 (approved by the author 2026-11-25): the Program section's tick box
       // the facts as short tiles; the long wording is each tile's tooltip
       factsShort: Object.freeze({ chip: 'RP2350', rom: (v, known) => `${v}${known ? '' : ' (unknown)'}`,
         partition: (p) => (p === null ? '?' : p === 0xff ? 'whole flash' : p < 0 ? 'none' : `#${p}`), flash: '4 MiB*' }),
@@ -869,11 +948,13 @@ int main(void)
     // the Program section (design §5)
     summary: Object.freeze({
       none: 'No program is open.',
-      notBootable: 'This program is only simulated (assembly or MAVILERA C): it cannot be loaded.',
+      notBootable: 'This program cannot be loaded onto a Pico 2.', // P1-H3 step 6 (approved by the author 2026-11-25)
       notBuilt: (name) => `${name}: not built yet. Load to Pico builds it first.`,
-      built: (name, n, kind, kb) => `${name}: ${n ? `build ${n}` : 'a new build'}, ${kind === 'ram' ? 'RAM image' : 'flash image'}, ${kb} KB.`,
-      image: (name, kind, kb) => `${name}: an imported ${kind === 'ram' ? 'RAM image' : 'flash image'}, ${kb} KB.`,
+      // P1-H3 step 6 (approved by the author 2026-11-25; ADR-0013: the panel names the form): "RAM image (gone at the next reset)" / "flash image"
+      built: (name, n, kind, kb) => `${name}: ${n ? `build ${n}` : 'a new build'}, ${kind === 'ram' ? 'RAM image (gone at the next reset)' : 'flash image'}, ${kb} KB.`,
+      image: (name, kind, kb) => `${name}: an imported ${kind === 'ram' ? 'RAM image (gone at the next reset)' : 'flash image'}, ${kb} KB.`,
     }),
+    keepTitle: 'For a program written here: not ticked, Load puts it into RAM, where it is gone at the next reset or power-off; ticked, into the flash, so that the Pico 2 runs it at every start. Download .uf2 follows the same choice.', // P1-H3 step 6 (approved by the author 2026-11-25)
     // the Debug section (design §6)
     runBoard: 'Run the board\'s program',
     runBoardTitle: 'Restart a Pico 2 in BOOTSEL mode so that it runs the program its flash holds; nothing is written',
@@ -882,6 +963,8 @@ int main(void)
     saveFlashTitle: 'Read the flash of a Pico 2 in BOOTSEL mode and save it as a .bin file; nothing is written',
     saveWhole: 'all 4 MiB',
     saveWholeTitle: 'Read the whole flash rather than only the sectors this program uses (slower)',
+    resumeTitle: 'Probe board, Check and Save flash restart a running Pico 2 into BOOTSEL mode to read it. Ticked: its program starts again afterwards. Not ticked: the board stays in BOOTSEL mode.',
+    resumed: 'The Pico 2 runs its program again.',
     savedFlash: (name, kb, secs) => `Saved ${name} (${kb} KB read in ${secs} s).`,
     probeNote: 'Stepping, breakpoints and registers on the board itself need a Raspberry Pi Debug Probe. Planned; not available yet.',
     probeNoteHead: 'Debug probe',
@@ -892,7 +975,7 @@ int main(void)
     connect: 'Connect port…',
     connectTitle: 'Choose a serial port: a USB-UART adapter, or a Pico 2 running a program with output over USB',
     connectPico: 'Pico 2 USB…',
-    connectPicoTitle: 'Choose a Pico 2 whose program has output over UART and USB (its USB serial port)',
+    connectPicoTitle: 'Choose a Pico 2 on its own USB cable: a program with output over UART and USB, or MicroPython (its USB serial port)',
     disconnect: 'Disconnect',
     forget: 'Forget this port',
     baud: 'Speed',
@@ -943,7 +1026,7 @@ int main(void)
   }),
   // why an item of the shell is disabled for the pico2 module (contract capabilities)
   capability: Object.freeze({
-    fullEdition: 'Built programs (UF2, ELF, .bin) and projects of several files belong to Pico Full, an edition still in development (on the development page: choose Full in the header).',
+    fullEdition: 'Built programs (UF2, ELF, .bin) and projects of several files belong to Pico Full: choose Full in the switch beside the laboratory\'s name.',
     cRiscvOnly: 'The C compiler belongs to the RISC-V Laboratory; this module is programmed in Hazard3 assembly language.',
     laterMilestone: 'The Pico 2 Laboratory does not have this tool.',
     noDevices: 'This belongs to the RISC-V Laboratory\'s teaching system; the Pico 2\'s own devices are in the tabs of the bottom pane (Pins, PWM, DMA, ADC, SPI, I2C, PIO).',

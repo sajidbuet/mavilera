@@ -44,7 +44,7 @@ export class Hart {
    * @param {{profile?: string, sp?: boolean, abiCheck?: boolean}} options
    */
   constructor(program, options = {}) {
-    this.profile = PROFILES[options.profile ?? 'iss'];
+    this.profile = typeof options.profile === 'object' && options.profile ? options.profile : PROFILES[options.profile ?? 'iss']; // an id, or a profile object (profileWithIsa)
     // Instructions are fetched from `imem`; loads and stores use `mem`. They are
     // the same memory except in the Harvard profiles (ch06, ch08).
     const kind = this.profile.memory;

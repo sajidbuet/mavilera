@@ -58,7 +58,7 @@ export function loadImage(content, kind, name) {
   const art = v.artifact;
   const diagnostics = v.notes.map((n) => ({ severity: 'warning', message: n.message }));
   const image = { kind: art.source, family: art.family, chunks: art.pages, entry: { pc: art.entry.pc, sp: art.entry.sp ?? DEFAULT_SP },
-    imageDef: art.imageDef, symbols: new Map(), lowest: art.lowest };
+    imageDef: art.imageDef, loadMap: art.loadMap, symbols: new Map(), lowest: art.lowest };
 
   let functions = [], lineTable = null, elfChunks = null;
   if (v.source === 'elf') {
@@ -85,6 +85,12 @@ export function loadImage(content, kind, name) {
       end = f.address + f.size;
       if (rows.length >= LISTING_MAX) break;
     }
+  } else if (art.loadMap) {
+    // a packaged binary (P1-H3): the program is what the bootrom copies into the SRAM, so list the runtime regions
+    const stored = reader(art.pages);
+    const runtime = art.loadMap.map((e) => ({ address: e.runtime, bytes: Uint8Array.from({ length: e.size }, (_, i) => Math.max(0, stored(e.storage + i))) }));
+    const byte = reader(runtime);
+    for (const e of [...art.loadMap].sort((a, b) => a.runtime - b.runtime)) disassembleRange(byte, e.runtime, e.runtime + e.size, rows, LISTING_MAX);
   } else {
     const byte = reader(art.pages);
     const hi = art.end;

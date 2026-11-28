@@ -104,11 +104,13 @@ if (!firefox) {
     await p.key('Enter', { keyCode: 13, text: '\r' });
     await p.waitFor(`/Done/.test(${state})`, 20000);
     const filters = await p.eval(`JSON.stringify(__hw.usb.requests[0])`);
-    must(filters === '[{"vendorId":11914,"productId":15}]', filters);
+    // P1-H2 (design pico2-p1h2-auto-bootsel.md §2): the chooser lists a board in BOOTSEL (000F) and a running SDK program (0009)
+    must(filters === '[{"vendorId":11914,"productId":15},{"vendorId":11914,"productId":9}]', filters);
     const badge = await p.eval(`document.querySelector('.hw-badge').textContent`);
     must(/holds this build \(1\)/.test(badge), badge);
     const names = await p.eval(`__dev.names().join(' ')`);
-    must(/^getinfo read getinfo exclusive erase write read/.test(names) && /reboot2$/.test(names), names);
+    // P1-H2 (H2-4): EXIT_XIP before the first erase; erase-first (2026-11-23): the block-loop sector erased before the others
+    must(/^getinfo read getinfo exclusive exitxip erase erase write read/.test(names) && /reboot2$/.test(names), names);
     const progress = await p.eval(`(() => { const b = document.querySelector('.hw-bar'); return b.value + '/' + b.max; })()`);
     return `${text} | ${badge} | progress ${progress}`;
   });
@@ -293,6 +295,56 @@ if (!firefox) {
     await q.close();
     must(/Download \.uf2/.test(label) && /RP2350 drive/.test(fb), `${label} | ${fb}`);
     return label;
+  });
+}
+if (!firefox) {
+  // P1-H3 step 6 (ADR-0013 §1, §6): a program written here in assembly goes to the board in the chosen form
+  await check('P1-H3: an assembly program: the Program section names "RAM image (gone at the next reset)"; Load writes it to SRAM (REBOOT2 RAM_IMAGE); ticked "Keep after a reset": "flash image", erased and written, FLASH_UPDATE; a write of zero to mtvec is noted', async () => {
+    const q = await open();
+    await q.eval(`(() => { localStorage.removeItem('pips.pico2.loadForm'); return true; })()`);
+    const area = `document.querySelector('textarea.ed-input')`;
+    const build = async (text) => {
+      await q.waitFor(area, 15000);
+      await q.eval(`(() => { const a = ${area}; a.value = ${J(text)}; a.dispatchEvent(new Event('input')); return true; })()`);
+      await sleep(400);
+      await q.eval(`(document.querySelector('.tool-build').click(), true)`); // Full: the Run button has no build state; the waits below follow the build
+      await sleep(1500);
+    };
+    await build('        .text\n_start: li      a0, 7\n        ebreak\n');
+    await q.eval(tab('Hardware'));
+    await q.waitFor(`/RAM image \\(gone at the next reset\\)/.test(document.querySelector('.hw-summary')?.textContent ?? '')`, 10000);
+    const keep = `document.querySelector('.hw-program label.hw-toggle input')`;
+    must(await q.eval(`Boolean(${keep}) && !${keep}.closest('label').hidden && !${keep}.checked`), 'the tick box shows, not ticked');
+    must(await q.eval(`document.querySelector('.hw-boot-note').hidden`), 'no note for this program');
+    const loadAs = async (serial) => {
+      await q.eval(`(() => { for (const d of [...__hw.usb.devices]) d.unplug(); __hw.usb.granted.clear(); const d = new __hw.MockPicobootDevice({ serialNumber: ${J(serial)} }); __hw.usb.plug(d, { granted: true }); window.__dev = d; return true; })()`);
+      await q.eval(`(document.querySelector('.hw-load').click(), true)`);
+      await q.waitFor(confirmOpen, 15000);
+      const text = await q.eval(`document.querySelector('#hw-confirm-text').textContent`);
+      await q.key('Enter', { keyCode: 13, text: '\r' });
+      await q.waitFor(`/Done/.test(${state})`, 20000);
+      return { text, names: await q.eval(`__dev.names().join(' ')`), flags: await q.eval(`__dev.reboots.map((r) => r.flags).join()`) };
+    };
+    const ram = await loadAs('RAMFORM1');
+    must(/gone at the next reset/.test(ram.text), ram.text);
+    must(!/\berase\b/.test(ram.names) && ram.flags === '3', `RAM: ${ram.names} | ${ram.flags}`);
+    await q.eval(`(() => { const i = ${keep}; i.click(); return i.checked; })()`);
+    await q.waitFor(`/flash image/.test(document.querySelector('.hw-summary')?.textContent ?? '')`, 5000);
+    must(await q.eval(`localStorage.getItem('pips.pico2.loadForm') === 'flash'`), 'the choice is kept');
+    const flash = await loadAs('FLASHFORM1');
+    must(!/gone at the next reset/.test(flash.text), flash.text);
+    must(/\berase\b/.test(flash.names) && flash.flags === '4', `flash: ${flash.names} | ${flash.flags}`);
+    await q.eval(`(() => { const i = ${keep}; i.click(); return i.checked; })()`);
+    await q.eval(tab('Console'));
+    await build('        .text\n_start: csrw    mtvec, zero\n        ebreak\n');
+    await q.eval(tab('Hardware'));
+    await q.waitFor(`!document.querySelector('.hw-boot-note').hidden`, 10000);
+    const note = await q.eval(`document.querySelector('.hw-boot-note').textContent`);
+    must(/0x20000000/.test(note), note);
+    const a11y = await q.eval(axeRun('.hw-program'));
+    must(!a11y.length, `axe (Program section): ${a11y.join('; ')}`);
+    await q.close();
+    return `${ram.flags}/${flash.flags} | ${note.slice(0, 80)}`;
   });
 }
 await check('Pico Lite: no hardware control, no Hardware tab (Q12 A)', async () => {

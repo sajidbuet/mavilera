@@ -30,7 +30,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ROOT, listFiles, registry, archFiles, archPage, hashFiles, hashOfHashes, sha256 } from './site-files.mjs';
+import { ROOT, listFiles, registry, archFiles, archPage, bootFiles, hashFiles, hashOfHashes, sha256 } from './site-files.mjs';
 import { buildOffline } from './offline.mjs';
 import { minify } from './minify.mjs';
 import { heroSvg, heroCss } from './logo/hero-logo.mjs';
@@ -38,6 +38,13 @@ import { PLATFORM_ARCHS } from '../src/shell/platform-archs.js';
 
 const DIST = join(ROOT, 'dist');
 const SIZE_LIMIT = 2097152; // WS-N-004 as raised by W-D38 (draft, 2026-11-04; 1.25 MB by W-D31): 2 MB per application, without examples
+// W-D44 (2026-11-21): the RISC-V application, which carries the Design Studio, 2.25 MB; the others keep SIZE_LIMIT.
+// DS-5 decision E3 (the author, 2026-11-23, after step 3 measured 2,382,945 bytes): riscv 2.4 MiB; W-D44 to be amended in the
+// spec as a draft at the end of DS-5
+// P1-R4 (the author, 2026-11-25, after the preview measured 2,115,780 bytes with P1-F3, P1-H2 and P1-H3): pico2 2.25 MiB (spec
+// W-D46, a draft awaiting the author's approval of its wording)
+const SIZE_LIMITS = { riscv: 2516582, pico2: 2359296 };
+const sizeLimit = (id) => SIZE_LIMITS[id] ?? SIZE_LIMIT;
 const BASE = process.env.BASE_PATH ?? '/mavilera/';
 const SITE_URL = `${process.env.SITE_ORIGIN ?? 'https://sajidlab.org'}${BASE}`;
 const REPO_URL = 'https://github.com/sajidbuet/mavilera';
@@ -49,6 +56,12 @@ const preview = process.argv.includes('--preview');
 const BETA = process.argv.includes('--beta');
 const argOf = (k) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : null; };
 const PICO_FULL = argOf('--pico-full');
+// --yosys-wasm <staged folder> (tools/yosys-wasm/stage.mjs; HDL Design Studio DS-5, decision E1): the Yosys pack, published beside every
+// application whose descriptor declares designs (the kits fetch `yosys-wasm/` there), outside the size limit as Pico Full's download is
+const YOSYS_WASM = argOf('--yosys-wasm');
+// --hazard3 <staged folder> (tools/hazard3/stage.mjs; DS-7 decisions F3 and F11): the Hazard3 pack (pinned sources, h3_soc.v, the prebuilt
+// netlist), published beside the module that loads it (src/arch/hazard3/pack.js: hazard3-rtl/), outside the size limit as the Yosys pack is
+const HAZARD3 = argOf('--hazard3');
 const gates = [];
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const put = (p, text) => { mkdirSync(dirname(join(DIST, p)), { recursive: true }); writeFileSync(join(DIST, p), text); };
@@ -94,7 +107,16 @@ else {
 }
 if (version === '0.0.0') gates.push('package.json version is 0.0.0: set the release version (W-D18, W-D21)');
 if (/-beta\b/.test(version) !== BETA) gates.push(BETA ? `--beta needs a beta version (package.json: ${version})` : `version ${version} is a beta: build it with --beta`);
-if (PICO_FULL && !BETA) gates.push('--pico-full publishes Pico Full, a development edition: only in a beta until its gates pass (D29, F3-5)');
+// P1-R4 (the author, 2026-11-25): Pico Full is a stable edition from 1.7.0. A development edition is published only in a beta; an
+// edition a release page offers whose compiler is a download needs that download in the build (--pico-full), or the page offers
+// an edition that cannot build
+for (const { entry: a, descriptor: d } of builds) {
+  for (const e of d.editions ?? []) {
+    if (e.compiler !== 'sdk-c') continue;
+    if (PICO_FULL && e.development && !BETA) gates.push(`--pico-full publishes ${a.id}'s edition ${e.id}, marked development: only in a beta`);
+    if (!PICO_FULL && !preview && (!e.development || BETA)) gates.push(`${a.id}'s edition ${e.id} is offered, but its compiler download is not in the build: add --pico-full <staged folder>`);
+  }
+}
 if (!conf.date) gates.push('site/release.json has no release date');
 if (!browsers.length) gates.push('no browser passed the smoke tests in the record (WS-N-001)');
 
@@ -108,7 +130,7 @@ for (const b of builds) {
   // the folder of the assets is named by the files as published (the overrides in place of their sources)
   // (and the minifier, which shapes every published text file: a changed minifier, a new folder)
   const published = { ...Object.fromEntries(files.map((p) => [p, hashes[p]])),
-    ...Object.fromEntries(Object.entries(overrides).map(([p, s]) => [p, sha256(s)])),
+    ...Object.fromEntries(Object.entries(overrides).filter(([, s]) => s !== null).map(([p, s]) => [p, sha256(s)])),
     'tools/minify.mjs': sha256(readFileSync(join(ROOT, 'tools/minify.mjs'))) };
   const ASSETS = `assets/${hashOfHashes(published).slice(0, 12)}`;
   b.tag = ASSETS.slice(7);
@@ -120,11 +142,15 @@ for (const b of builds) {
     else if (/\.(m?js|css|json)$/.test(p)) writeFileSync(join(APP, ASSETS, p), minify(p, read(p)));
     else cpSync(join(ROOT, p), join(APP, ASSETS, p));
   }
+  // the bytes the page loads before it is ready, as published (the loading screen's progress, index.html; 2026-11-23)
+  const bootBytes = bootFiles(a.id, (p) => (Object.hasOwn(overrides, p) ? overrides[p] : read(p)))
+    .filter((p) => files.includes(p)).reduce((s, p) => s + statSync(join(APP, ASSETS, p)).size, 0);
+  b.bootBytes = bootBytes;
   const { page, manifest } = archPage(a, { appName: STRINGS.appName, appFull: descriptor.strings.appFull });
   const at = (s) => s.replace(/(href|src)="(src|content)\//g, `$1="${ASSETS}/$2/`);
   const index = at(page)
     .replace(/(<meta name="application-name" content="[^"]*">)/,
-      `$1\n  <meta name="risc-vista-edition" content="release">\n  <meta name="risc-vista-version" content="${version}">${BETA ? '\n  <meta name="mavilera-channel" content="beta">' : ''}`)
+      `$1\n  <meta name="risc-vista-edition" content="release">\n  <meta name="risc-vista-version" content="${version}">${BETA ? '\n  <meta name="mavilera-channel" content="beta">' : ''}\n  <meta name="mavilera-boot-bytes" content="${bootBytes}">`)
     .replace('</body>', '  <script>if (\'serviceWorker\' in navigator && isSecureContext) navigator.serviceWorker.register(\'sw.js\').catch(() => {});</script>\n</body>');
   if (!index.includes(`src="${ASSETS}/src/main.js"`) || !index.includes('risc-vista-edition')) throw new Error('index.html: unexpected shape');
   put(`${a.path}index.html`, index);
@@ -183,16 +209,29 @@ self.addEventListener('fetch', (e) => {
 
   // Pico Full's compiler download (beta only): beside the page, where the client looks for it (full/client.js: pico-full/)
   if (PICO_FULL && a.id === 'pico2') b.picoFull = publishPicoFull(PICO_FULL, join(APP, 'pico-full'));
+  // DS-5: the Yosys pack beside an application with designs; without it a release could not compile RTL (a gate, not a preview's)
+  if (files.includes('src/hdl/pack/yosys-worker.js')) {
+    if (YOSYS_WASM) b.yosys = publishYosys(YOSYS_WASM, join(APP, 'yosys-wasm'), a.id);
+    else if (!preview) gates.push(`${a.id}: the Yosys pack is not published (--yosys-wasm <tools/yosys-wasm/stage.mjs folder>): compiling RTL would fail`);
+  }
+  // DS-7: the Hazard3 pack beside the module that loads it; without it the module has no processor to run (a gate, not a preview's)
+  if (files.includes('src/arch/hazard3/pack.js')) {
+    if (HAZARD3) b.hazard3 = await publishHazard3(HAZARD3, join(APP, 'hazard3-rtl'), a.id);
+    else if (!preview) gates.push(`${a.id}: the Hazard3 pack is not published (--hazard3 <tools/hazard3/stage.mjs folder>): the module could not run`);
+  }
   // size: WS-N-004 counts the site without examples; the teaching templates are examples too
   // (and not the validation record or the licence texts, which are published beside the site, not loaded by it;
-  // nor Pico Full's optional download, ADR-0012: outside the module's budget)
+  // nor Pico Full's optional download, ADR-0012: outside the module's budget; nor the Yosys pack, DS-5 decision E3; nor the Hazard3 pack, DS-7 F3)
   b.bytes = listFiles(APP, APP).filter((p) => !/\/content\/(?:[\w-]+\/)?(?:examples|templates)\//.test(p)
-    && !p.startsWith('docs/') && !p.startsWith('pico-full/') && p !== b.offlineFile && !['web-sim-validation.json', 'LICENSE', 'NOTICE'].includes(p))
+    && !p.startsWith('docs/') && !p.startsWith('pico-full/') && !p.startsWith('yosys-wasm/') && !p.startsWith('hazard3-rtl/') && p !== b.offlineFile && !['web-sim-validation.json', 'LICENSE', 'NOTICE'].includes(p))
     .reduce((n, p) => n + statSync(join(APP, p)).size, 0);
-  if (b.bytes >= SIZE_LIMIT) gates.push(`${a.id}: application ${b.bytes} bytes without examples, over 2 MB (WS-N-004, W-D38)`);
+  if (b.bytes >= sizeLimit(a.id)) gates.push(`${a.id}: application ${b.bytes} bytes without examples, over ${sizeLimit(a.id) / 1048576} MB (WS-N-004, ${SIZE_LIMITS[a.id] ? 'W-D44' : 'W-D38'})`);
   headers.push(`/${a.path}assets/*\n  Cache-Control: public, max-age=31556952, immutable\n/${a.path}sw.js\n  Cache-Control: no-cache\n/${a.path}index.html\n  Cache-Control: no-cache\n`);
   if (b.picoFull) headers.push(`/${a.path}pico-full/${b.picoFull.version}/*\n  Cache-Control: public, max-age=31556952, immutable\n/${a.path}pico-full/current.json\n  Cache-Control: no-cache\n`);
+  if (b.yosys) headers.push(`/${a.path}yosys-wasm/${b.yosys.version}/*\n  Cache-Control: public, max-age=31556952, immutable\n/${a.path}yosys-wasm/current.json\n  Cache-Control: no-cache\n`);
+  if (b.hazard3) headers.push(`/${a.path}hazard3-rtl/${b.hazard3.version}/*\n  Cache-Control: public, max-age=31556952, immutable\n/${a.path}hazard3-rtl/current.json\n  Cache-Control: no-cache\n`);
 }
+if (HAZARD3 && !builds.some((b) => b.hazard3)) gates.push('--hazard3: the hazard3 module is not in this build');
 if (PICO_FULL && !builds.some((b) => b.picoFull)) gates.push('--pico-full: the pico2 module is not in this build');
 
 /**
@@ -221,6 +260,62 @@ function publishPicoFull(from, to) {
   return { version: cur.version, bytes };
 }
 
+/**
+ * Publish a staged Yosys pack (tools/yosys-wasm/stage.mjs; DS-5 decision E1): current.json, the current version's manifest, its core (.gz,
+ * as staged: the page decodes and checks it) and licences/ with its index; nothing else. The core's size is checked against the manifest's
+ * transfer size (its SHA-256 is of the decoded bytes, which the page checks). Returns {version, bytes}.
+ */
+function publishYosys(from, to, id) {
+  const cur = JSON.parse(readFileSync(join(from, 'current.json'), 'utf8'));
+  const man = JSON.parse(readFileSync(join(from, cur.manifest), 'utf8'));
+  const dir = posix.dirname(cur.manifest);
+  if (cur.format !== 'mavilera-yosys-pack-1' || man.format !== cur.format || man.version !== dir) throw new Error(`--yosys-wasm: current.json names ${cur.manifest}, its manifest ${man.version}`);
+  const files = [cur.manifest, `${dir}/${man.core.file}`];
+  if (!/\.gz$/.test(man.core.file) || man.core.encoding !== 'gzip') gates.push(`--yosys-wasm: ${man.core.file} is not a .gz file`);
+  const size = statSync(join(from, dir, man.core.file)).size;
+  if (size !== man.core.transferBytes) gates.push(`--yosys-wasm: ${man.core.file} is ${size} bytes, the manifest says ${man.core.transferBytes}`);
+  for (const p of listFiles(join(from, dir, 'licences'))) files.push(`${dir}/licences/${posix.basename(p)}`);
+  if (!files.some((f) => f.endsWith('/licences/index.json'))) gates.push('--yosys-wasm: licences/index.json missing');
+  mkdirSync(to, { recursive: true });
+  cpSync(join(from, 'current.json'), join(to, 'current.json'));
+  for (const f of files) { mkdirSync(dirname(join(to, f)), { recursive: true }); cpSync(join(from, f), join(to, f)); }
+  const bytes = files.reduce((n, f) => n + statSync(join(to, f)).size, 0);
+  console.log(`  ${id}/yosys-wasm/: ${man.version}, ${files.length + 1} files, ${(bytes / 1048576).toFixed(1)} MB`);
+  return { version: man.version, bytes };
+}
+
+/**
+ * Publish a staged Hazard3 pack (tools/hazard3/stage.mjs; DS-7 decisions F3 and F11): current.json, the current version's manifest, the
+ * netlist and the sources (.gz, as staged: the page decodes and checks them) and licences/ with its index; nothing else. A pack staged
+ * from another h3_soc.v, or whose netlist does not keep the nets the module reads, is refused (stage it again). Returns {version, bytes}.
+ */
+async function publishHazard3(from, to, id) {
+  const cur = JSON.parse(readFileSync(join(from, 'current.json'), 'utf8'));
+  const man = JSON.parse(readFileSync(join(from, cur.manifest), 'utf8'));
+  const dir = posix.dirname(cur.manifest);
+  const { PACK_FORMAT, SOC_PATH } = await import(pathToFileURL(join(ROOT, 'src/arch/hazard3/pack.js')).href);
+  const { H3_MODULE_KEEP } = await import(pathToFileURL(join(ROOT, 'src/arch/hazard3/signals.js')).href);
+  if (cur.format !== PACK_FORMAT || man.format !== cur.format || man.version !== dir) throw new Error(`--hazard3: current.json names ${cur.manifest}, its manifest ${man.version}`);
+  if (man.soc?.sha256 !== sha256(readFileSync(join(ROOT, SOC_PATH)))) gates.push(`--hazard3: the pack was staged from another ${SOC_PATH} (stage it again)`);
+  const lost = H3_MODULE_KEEP.filter((n) => !man.keep?.includes(n));
+  if (lost.length) gates.push(`--hazard3: the netlist does not keep ${lost.join(', ')} (stage it again)`);
+  const files = [cur.manifest];
+  for (const e of [man.netlist, man.sources]) {
+    files.push(`${dir}/${e.file}`);
+    if (!/\.gz$/.test(e.file) || e.encoding !== 'gzip') gates.push(`--hazard3: ${e.file} is not a .gz file`);
+    const size = statSync(join(from, dir, e.file)).size;
+    if (size !== e.transferBytes) gates.push(`--hazard3: ${e.file} is ${size} bytes, the manifest says ${e.transferBytes}`);
+  }
+  for (const p of listFiles(join(from, dir, 'licences'))) files.push(`${dir}/licences/${posix.basename(p)}`);
+  for (const n of ['index.json', 'LICENSE-hazard3', 'NOTICE.txt']) if (!files.some((f) => f.endsWith(`/licences/${n}`))) gates.push(`--hazard3: licences/${n} missing`);
+  mkdirSync(to, { recursive: true });
+  cpSync(join(from, 'current.json'), join(to, 'current.json'));
+  for (const f of files) { mkdirSync(dirname(join(to, f)), { recursive: true }); cpSync(join(from, f), join(to, f)); }
+  const bytes = files.reduce((n, f) => n + statSync(join(to, f)).size, 0);
+  console.log(`  ${id}/hazard3-rtl/: ${man.version}, ${files.length + 1} files, ${(bytes / 1048576).toFixed(2)} MB`);
+  return { version: man.version, bytes };
+}
+
 // --- landing page ------------------------------------------------------------------------------
 for (const s of ['workspace-light.jpg', 'workspace-dark.jpg', 'view-ch08.jpg']) {
   mkdirSync(join(DIST, 'screens'), { recursive: true });
@@ -238,7 +333,7 @@ for (const p of listFiles(join(ROOT, 'content/branding/mavilera'))) {
 // one line; the learning paths by topic; documentation, offline versions and the release record on docs/.
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const site = JSON.parse(read('site/architectures.json'));
-const tools = site.tools ?? [];
+const tools = (site.tools ?? []).filter((t) => !t.preview); // a preview tool (development page only: the MicroPython tool) has no landing card
 // a module's name lockup (chip and name) where one exists (author, 2026-11-04); `alt` names the link it stands in.
 // The file is the one the header switcher names (src/shell/platform-archs.js), since it is not always
 // mavilera-name-<id>.svg: the 8086's is mavilera-name-8086.svg (its id is i8086), fixed 2026-11-11.
@@ -285,6 +380,7 @@ ${p.steps.map((s) => {
   }).filter(Boolean).join('\n')}
             </ol></article>`).join('\n');
 if (!site.learn?.length) gates.push('learn: the registry names no learning path');
+if (!site.news?.length || !site.roadmap?.length) gates.push('registry: the landing page needs its `news` and `roadmap` lists');
 // the documentation page: each laboratory's guide (or that it has none yet) and its single-file offline version
 const kB = (b) => Math.round(Buffer.byteLength(b.offline.html) / 1024);
 const docCard = (e) => `          <article class="doc"><h3>${logoOf(e.id, 'doc-logo', labName(e), '../') || esc(labName(e))}${tagsOf(e)}</h3>
@@ -312,6 +408,10 @@ const fields = {
   HERO_CSS: heroCss(),
   LABS: labIds.map((id) => tile(labOf.get(id))).join('\n'),
   COMING: plannedNames.length ? `        <p class="coming">Coming: ${plannedNames.join(' · ')}</p>` : '',
+  // P1-R4 (the author, 2026-11-25: the landing page from the current roadmap): what the release brings and what is planned, from
+  // the registry's `news` and `roadmap` lists
+  NEWS: (site.news ?? []).map((t) => `              <li>${esc(t)}</li>`).join('\n'),
+  ROADMAP: (site.roadmap ?? []).map((t) => `              <li>${esc(t)}</li>`).join('\n'),
   LEARN: learn,
   DOC_CARDS: labIds.map((id) => docCard(labOf.get(id))).join('\n'),
   MODULES: builds.map((b) => esc(labName(b.entry))).join(', '),

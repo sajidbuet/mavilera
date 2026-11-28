@@ -1,0 +1,16 @@
+{
+ "_copyright": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: content (Apache-2.0). A design exercise written for MAVILERA (spec WS-F-156), not taken from any textbook; produced by tools/make-sap1-exercise.mjs.",
+ "groups": {
+  "design-sap1": "SAP-1 design (opens the design workspace)"
+ },
+ "exercises": [
+  {
+   "id": "build-sap1",
+   "file": "build-sap1.json",
+   "group": "design-sap1",
+   "title": "Build SAP-1 from components",
+   "lang": "asm",
+   "base": "sap1"
+  }
+ ]
+}

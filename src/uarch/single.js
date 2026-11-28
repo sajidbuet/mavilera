@@ -64,9 +64,9 @@ export function buildDecoders(tables) {
       const c = main.get(op);
       return c ? { index: c.index, cls: c.cls, ...c.values } : { index: -1, cls: null, ...zero };
     },
-    alu(ALUOp, op5, funct3, funct7b5) {
-      const i = aluRows.findIndex((r) => matches(r.ALUOp, ALUOp, 2) && matches(r.op5, op5, 1)
-        && matches(r.funct3, funct3, 3) && matches(r.funct7b5, funct7b5, 1));
+    alu(ALUOp, is_rtype, funct3, instr30) {
+      const i = aluRows.findIndex((r) => matches(r.ALUOp, ALUOp, 2) && matches(r.is_rtype, is_rtype, 1)
+        && matches(r.funct3, funct3, 3) && matches(r.instr30, instr30, 1));
       return { index: i, ALUCtrl: i < 0 ? 0 : parseInt(aluRows[i].ALUCtrl, 2) };
     },
     branch(funct3, flags) {
@@ -131,14 +131,14 @@ export class SingleCycle {
     s.funct3 = (w >>> 12) & 7;
     s.rs1 = (w >>> 15) & 31;
     s.rs2 = (w >>> 20) & 31;
-    s.funct7b5 = (w >>> 30) & 1;
+    s.instr30 = (w >>> 30) & 1;
     const m = this.dec.main(s.op);
     for (const k of ['RegWrite', 'ImmSel', 'ALUSrc', 'MemWrite', 'ResultSel', 'Branch', 'Jump', 'ALUOp', 'TargetSrc']) s[k] = m[k];
     s.imm = IMM[s.ImmSel] ? IMM[s.ImmSel](w) >>> 0 : 0;
     s.rs1_val = this.x[s.rs1];
     s.rs2_val = this.x[s.rs2];
     s.src_b = s.ALUSrc ? s.imm : s.rs2_val;
-    const ad = this.dec.alu(s.ALUOp, (s.op >>> 5) & 1, s.funct3, s.funct7b5);
+    const ad = this.dec.alu(s.ALUOp, (s.op >>> 5) & 1, s.funct3, s.instr30);
     s.ALUCtrl = ad.ALUCtrl;
     const f = ALU_FUNCS[this.dec.aluOp(s.ALUCtrl)];
     s.alu_y = f ? f(s.rs1_val, s.src_b) : 0;

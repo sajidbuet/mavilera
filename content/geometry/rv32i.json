@@ -1,0 +1,4917 @@
+{
+ "_copyright": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: content (original to MAVILERA, not book-derived; Apache-2.0).",
+ "_source": {
+  "layout": "MAVILERA's own: written from the nets and components of content/designs/riscv-rv32im.json; not traced from, or derived from, any figure, geometry file or existing simulator",
+  "generated_by": "tools/make-design-rv32im-geometry.mjs",
+  "status": "draft: for the author's approval before the view is built (DS-3b step 4)"
+ },
+ "profile": "rv32i",
+ "units": "cm",
+ "y_up": true,
+ "pics": {
+  "mux2": {
+   "outline": [
+    [
+     0,
+     -0.8
+    ],
+    [
+     0.6,
+     -0.5
+    ],
+    [
+     0.6,
+     0.5
+    ],
+    [
+     0,
+     0.8
+    ]
+   ],
+   "anchors": {
+    "in0": [
+     0,
+     0.42
+    ],
+    "in1": [
+     0,
+     -0.42
+    ],
+    "out": [
+     0.6,
+     0
+    ],
+    "sel": [
+     0.3,
+     -0.65
+    ],
+    "selTop": [
+     0.3,
+     0.65
+    ]
+   },
+   "labels": [
+    {
+     "text": "0",
+     "at": [
+      0.02,
+      0.42
+     ],
+     "anchor": "west"
+    },
+    {
+     "text": "1",
+     "at": [
+      0.02,
+      -0.42
+     ],
+     "anchor": "west"
+    }
+   ]
+  },
+  "mux2f": {
+   "outline": [
+    [
+     0,
+     -0.8
+    ],
+    [
+     0.6,
+     -0.5
+    ],
+    [
+     0.6,
+     0.5
+    ],
+    [
+     0,
+     0.8
+    ]
+   ],
+   "anchors": {
+    "in1": [
+     0,
+     0.42
+    ],
+    "in0": [
+     0,
+     -0.42
+    ],
+    "out": [
+     0.6,
+     0
+    ],
+    "sel": [
+     0.3,
+     -0.65
+    ],
+    "selTop": [
+     0.3,
+     0.65
+    ]
+   },
+   "labels": [
+    {
+     "text": "1",
+     "at": [
+      0.02,
+      0.42
+     ],
+     "anchor": "west"
+    },
+    {
+     "text": "0",
+     "at": [
+      0.02,
+      -0.42
+     ],
+     "anchor": "west"
+    }
+   ]
+  },
+  "mux3f": {
+   "outline": [
+    [
+     0,
+     -1.05
+    ],
+    [
+     0.6,
+     -0.75
+    ],
+    [
+     0.6,
+     0.75
+    ],
+    [
+     0,
+     1.05
+    ]
+   ],
+   "anchors": {
+    "in2": [
+     0,
+     0.6
+    ],
+    "in1": [
+     0,
+     0
+    ],
+    "in0": [
+     0,
+     -0.6
+    ],
+    "out": [
+     0.6,
+     0
+    ],
+    "sel": [
+     0.3,
+     -0.9
+    ],
+    "selTop": [
+     0.3,
+     0.9
+    ]
+   },
+   "labels": [
+    {
+     "text": "2",
+     "at": [
+      0.02,
+      0.6
+     ],
+     "anchor": "west"
+    },
+    {
+     "text": "1",
+     "at": [
+      0.02,
+      0
+     ],
+     "anchor": "west"
+    },
+    {
+     "text": "0",
+     "at": [
+      0.02,
+      -0.6
+     ],
+     "anchor": "west"
+    }
+   ]
+  },
+  "mux4": {
+   "outline": [
+    [
+     0,
+     -1.45
+    ],
+    [
+     0.6,
+     -1.15
+    ],
+    [
+     0.6,
+     1.15
+    ],
+    [
+     0,
+     1.45
+    ]
+   ],
+   "anchors": {
+    "in0": [
+     0,
+     0.95
+    ],
+    "in1": [
+     0,
+     0.32
+    ],
+    "in2": [
+     0,
+     -0.32
+    ],
+    "in3": [
+     0,
+     -0.95
+    ],
+    "out": [
+     0.6,
+     0
+    ],
+    "sel": [
+     0.3,
+     -1.3
+    ]
+   },
+   "labels": [
+    {
+     "text": "0",
+     "at": [
+      0.02,
+      0.95
+     ],
+     "anchor": "west"
+    },
+    {
+     "text": "1",
+     "at": [
+      0.02,
+      0.32
+     ],
+     "anchor": "west"
+    },
+    {
+     "text": "2",
+     "at": [
+      0.02,
+      -0.32
+     ],
+     "anchor": "west"
+    },
+    {
+     "text": "3",
+     "at": [
+      0.02,
+      -0.95
+     ],
+     "anchor": "west"
+    }
+   ]
+  },
+  "alu": {
+   "outline": [
+    [
+     0,
+     -1.2
+    ],
+    [
+     1.1,
+     -0.55
+    ],
+    [
+     1.1,
+     0.55
+    ],
+    [
+     0,
+     1.2
+    ],
+    [
+     0,
+     0.3
+    ],
+    [
+     0.24,
+     0
+    ],
+    [
+     0,
+     -0.3
+    ]
+   ],
+   "anchors": {
+    "a": [
+     0,
+     0.75
+    ],
+    "b": [
+     0,
+     -0.75
+    ],
+    "out": [
+     1.1,
+     0
+    ],
+    "ctrl": [
+     0.3,
+     -1.0227
+    ],
+    "flags": [
+     0.85,
+     -0.6977
+    ]
+   },
+   "labels": [
+    {
+     "text": "ALU",
+     "at": [
+      0.7,
+      0.15
+     ],
+     "anchor": "center"
+    }
+   ]
+  },
+  "and2": {
+   "outline": [
+    [
+     0,
+     -0.4
+    ],
+    [
+     0.4,
+     -0.4
+    ],
+    [
+     0.5531,
+     -0.3696
+    ],
+    [
+     0.6828,
+     -0.2828
+    ],
+    [
+     0.7696,
+     -0.1531
+    ],
+    [
+     0.8,
+     0
+    ],
+    [
+     0.7696,
+     0.1531
+    ],
+    [
+     0.6828,
+     0.2828
+    ],
+    [
+     0.5531,
+     0.3696
+    ],
+    [
+     0.4,
+     0.4
+    ],
+    [
+     0,
+     0.4
+    ]
+   ],
+   "anchors": {
+    "a": [
+     0,
+     0.25
+    ],
+    "b": [
+     0,
+     -0.25
+    ],
+    "out": [
+     0.8,
+     0
+    ]
+   },
+   "labels": []
+  }
+ },
+ "elements": [
+  {
+   "id": "r1",
+   "type": "reg",
+   "at": [
+    7.2,
+    -1.05
+   ],
+   "size": [
+    0.4,
+    13.9
+   ],
+   "text": ""
+  },
+  {
+   "id": "r2",
+   "type": "reg",
+   "at": [
+    20.6,
+    -1.05
+   ],
+   "size": [
+    0.4,
+    13.9
+   ],
+   "text": ""
+  },
+  {
+   "id": "r2_c",
+   "type": "reg",
+   "at": [
+    20.6,
+    12.3
+   ],
+   "size": [
+    0.4,
+    6.6
+   ],
+   "text": ""
+  },
+  {
+   "id": "r3",
+   "type": "reg",
+   "at": [
+    38.4,
+    -1.05
+   ],
+   "size": [
+    0.4,
+    13.9
+   ],
+   "text": ""
+  },
+  {
+   "id": "r3_c",
+   "type": "reg",
+   "at": [
+    38.4,
+    10.5
+   ],
+   "size": [
+    0.4,
+    3
+   ],
+   "text": ""
+  },
+  {
+   "id": "r4",
+   "type": "reg",
+   "at": [
+    49.4,
+    -1.05
+   ],
+   "size": [
+    0.4,
+    13.9
+   ],
+   "text": ""
+  },
+  {
+   "id": "r4_c",
+   "type": "reg",
+   "at": [
+    49.4,
+    10.5
+   ],
+   "size": [
+    0.4,
+    3
+   ],
+   "text": ""
+  },
+  {
+   "id": "pcm",
+   "type": "mux2",
+   "at": [
+    -5.4,
+    0
+   ]
+  },
+  {
+   "id": "pc",
+   "type": "reg",
+   "at": [
+    -3.7,
+    0
+   ],
+   "size": [
+    0.7,
+    1.3
+   ],
+   "text": "PC"
+  },
+  {
+   "id": "imem",
+   "type": "mem",
+   "at": [
+    1.05,
+    0
+   ],
+   "size": [
+    1.7,
+    2.4
+   ],
+   "text": ""
+  },
+  {
+   "id": "add4",
+   "type": "comb",
+   "at": [
+    -1.4,
+    4
+   ],
+   "size": [
+    0.8,
+    0.6
+   ],
+   "text": "+4"
+  },
+  {
+   "id": "im",
+   "type": "mux2",
+   "at": [
+    3.1,
+    0
+   ]
+  },
+  {
+   "id": "fck",
+   "type": "comb",
+   "at": [
+    1.7,
+    -3.2
+   ],
+   "size": [
+    4.2,
+    1.2
+   ],
+   "text": "Fetch\ncheck"
+  },
+  {
+   "id": "leg",
+   "type": "comb",
+   "at": [
+    10.9,
+    9.7
+   ],
+   "size": [
+    2.4,
+    1
+   ],
+   "text": "Legality"
+  },
+  {
+   "id": "alu_dec",
+   "type": "comb",
+   "at": [
+    10.9,
+    11.95
+   ],
+   "size": [
+    2.4,
+    1.1
+   ],
+   "text": "ALU\ndecoder"
+  },
+  {
+   "id": "dec",
+   "type": "comb",
+   "at": [
+    10.9,
+    14.1
+   ],
+   "size": [
+    2.4,
+    1
+   ],
+   "text": "Main\ndecoder"
+  },
+  {
+   "id": "rsel",
+   "type": "comb",
+   "at": [
+    10.9,
+    1.35
+   ],
+   "size": [
+    2.4,
+    2.3
+   ],
+   "text": "Operand\nselect"
+  },
+  {
+   "id": "imm",
+   "type": "comb",
+   "at": [
+    10.9,
+    -1.4
+   ],
+   "size": [
+    2.4,
+    1
+   ],
+   "text": "Immediate"
+  },
+  {
+   "id": "evt",
+   "type": "comb",
+   "at": [
+    10.9,
+    -3.2
+   ],
+   "size": [
+    2.4,
+    1.2
+   ],
+   "text": "Event\ndetect"
+  },
+  {
+   "id": "rf",
+   "type": "block",
+   "at": [
+    14.75,
+    -0.2
+   ],
+   "size": [
+    1.9,
+    5.6
+   ],
+   "text": ""
+  },
+  {
+   "id": "rca",
+   "type": "mux2f",
+   "at": [
+    17.6,
+    1.7
+   ]
+  },
+  {
+   "id": "rcb",
+   "type": "mux2f",
+   "at": [
+    17.6,
+    -0.5
+   ]
+  },
+  {
+   "id": "gmw",
+   "type": "and2",
+   "at": [
+    16,
+    13
+   ]
+  },
+  {
+   "id": "fa",
+   "type": "mux3f",
+   "at": [
+    22.9,
+    4.9
+   ]
+  },
+  {
+   "id": "fb",
+   "type": "mux3f",
+   "at": [
+    22.9,
+    0.6
+   ]
+  },
+  {
+   "id": "bm",
+   "type": "mux2f",
+   "at": [
+    25.3,
+    2.9
+   ]
+  },
+  {
+   "id": "alu",
+   "type": "alu",
+   "at": [
+    27.3,
+    3.65
+   ]
+  },
+  {
+   "id": "md",
+   "type": "comb",
+   "at": [
+    29.8,
+    5.8
+   ],
+   "size": [
+    1.8,
+    1.2
+   ],
+   "text": "Multiply\nand divide"
+  },
+  {
+   "id": "exm",
+   "type": "mux2f",
+   "at": [
+    32,
+    4.2
+   ]
+  },
+  {
+   "id": "mdc",
+   "type": "comb",
+   "at": [
+    31.9,
+    2.7
+   ],
+   "size": [
+    1.8,
+    0.6
+   ],
+   "text": "is M"
+  },
+  {
+   "id": "bc",
+   "type": "comb",
+   "at": [
+    30.3,
+    1.6
+   ],
+   "size": [
+    1.8,
+    1.2
+   ],
+   "text": "Branch\ncondition"
+  },
+  {
+   "id": "rdr",
+   "type": "comb",
+   "at": [
+    33.4,
+    1.6
+   ],
+   "size": [
+    2,
+    1.2
+   ],
+   "text": "Redirect"
+  },
+  {
+   "id": "xm",
+   "type": "mux4",
+   "at": [
+    36.6,
+    -2.9
+   ]
+  },
+  {
+   "id": "tm",
+   "type": "mux2",
+   "at": [
+    25.4,
+    -4.3
+   ]
+  },
+  {
+   "id": "tadd",
+   "type": "comb",
+   "at": [
+    27,
+    -4.5
+   ],
+   "size": [
+    0.8,
+    1.2
+   ],
+   "text": "+"
+  },
+  {
+   "id": "tclr",
+   "type": "comb",
+   "at": [
+    28.9,
+    -4.5
+   ],
+   "size": [
+    1.4,
+    0.8
+   ],
+   "text": "Clear\nbit 0"
+  },
+  {
+   "id": "rdm",
+   "type": "mux2",
+   "at": [
+    31.2,
+    -4.08
+   ]
+  },
+  {
+   "id": "ecx",
+   "type": "comb",
+   "at": [
+    33.2,
+    -6.8
+   ],
+   "size": [
+    2.4,
+    1.2
+   ],
+   "text": "Ecall\ndecode"
+  },
+  {
+   "id": "ac",
+   "type": "comb",
+   "at": [
+    42.7,
+    3
+   ],
+   "size": [
+    1.8,
+    1.2
+   ],
+   "text": "Align\ncheck"
+  },
+  {
+   "id": "evm",
+   "type": "comb",
+   "at": [
+    45.1,
+    3
+   ],
+   "size": [
+    1.8,
+    1.2
+   ],
+   "text": "Misalign\nevent"
+  },
+  {
+   "id": "sa",
+   "type": "comb",
+   "at": [
+    42.3,
+    -0.8
+   ],
+   "size": [
+    1.8,
+    1.6
+   ],
+   "text": "Store\nalign"
+  },
+  {
+   "id": "dm",
+   "type": "mem",
+   "at": [
+    45.1,
+    0.05
+   ],
+   "size": [
+    1.8,
+    3.3
+   ],
+   "text": ""
+  },
+  {
+   "id": "mwe",
+   "type": "comb",
+   "at": [
+    43.7,
+    -4.5
+   ],
+   "size": [
+    2.2,
+    1.6
+   ],
+   "text": "Write\nenable"
+  },
+  {
+   "id": "le",
+   "type": "comb",
+   "at": [
+    51.9,
+    -0.4
+   ],
+   "size": [
+    1.8,
+    1.6
+   ],
+   "text": "Load\nextend"
+  },
+  {
+   "id": "rm",
+   "type": "mux2",
+   "at": [
+    53.6,
+    0.7
+   ]
+  },
+  {
+   "id": "stp",
+   "type": "comb",
+   "at": [
+    52.3,
+    4.5
+   ],
+   "size": [
+    2.2,
+    1.4
+   ],
+   "text": "Stop\ndetect"
+  },
+  {
+   "id": "rwe",
+   "type": "comb",
+   "at": [
+    54,
+    -4.4
+   ],
+   "size": [
+    2,
+    1.2
+   ],
+   "text": "Register\nwrite enable"
+  },
+  {
+   "id": "hz",
+   "type": "block",
+   "at": [
+    22,
+    -12.1
+   ],
+   "size": [
+    28,
+    1.4
+   ],
+   "text": "Hazard unit"
+  },
+  {
+   "id": "stl",
+   "type": "block",
+   "at": [
+    47.8,
+    -12.1
+   ],
+   "size": [
+    18.4,
+    1.4
+   ],
+   "text": "Stall and enable unit"
+  }
+ ],
+ "labels": [
+  {
+   "type": "label",
+   "style": "sig",
+   "at": [
+    0.2,
+    0
+   ],
+   "anchor": "west",
+   "text": "A"
+  },
+  {
+   "type": "label",
+   "style": "sig",
+   "at": [
+    1.9,
+    -0.42
+   ],
+   "anchor": "east",
+   "text": "RD"
+  },
+  {
+   "type": "label",
+   "style": "figlabel",
+   "at": [
+    1.05,
+    -1.3
+   ],
+   "anchor": "north",
+   "text": "Instruction\nmemory"
+  },
+  {
+   "type": "label",
+   "style": "figlabel",
+   "at": [
+    7.2,
+    7.3
+   ],
+   "text": "IF/ID"
+  },
+  {
+   "type": "label",
+   "style": "sig",
+   "at": [
+    13.8,
+    2.1
+   ],
+   "anchor": "west",
+   "text": "A1"
+  },
+  {
+   "type": "label",
+   "style": "sig",
+   "at": [
+    13.8,
+    1.3
+   ],
+   "anchor": "west",
+   "text": "A2"
+  },
+  {
+   "type": "label",
+   "style": "sig",
+   "at": [
+    15.7,
+    -2
+   ],
+   "anchor": "east",
+   "text": "WE3"
+  },
+  {
+   "type": "label",
+   "style": "sig",
+   "at": [
+    15.7,
+    1.28
+   ],
+   "anchor": "east",
+   "text": "RD1"
+  },
+  {
+   "type": "label",
+   "style": "sig",
+   "at": [
+    15.7,
+    -0.92
+   ],
+   "anchor": "east",
+   "text": "RD2"
+  },
+  {
+   "type": "label",
+   "style": "sig",
+   "at": [
+    14.3,
+    2.6
+   ],
+   "anchor": "north",
+   "text": "A3"
+  },
+  {
+   "type": "label",
+   "style": "sig",
+   "at": [
+    15.1,
+    2.6
+   ],
+   "anchor": "north",
+   "text": "WD3"
+  },
+  {
+   "type": "label",
+   "style": "figlabel",
+   "at": [
+    14.75,
+    0.4
+   ],
+   "anchor": "center",
+   "text": "Register\nfile"
+  },
+  {
+   "type": "label",
+   "style": "figlabel",
+   "at": [
+    20.6,
+    16.2
+   ],
+   "text": "ID/EX"
+  },
+  {
+   "type": "label",
+   "style": "sig",
+   "at": [
+    44.2,
+    1.2
+   ],
+   "anchor": "west",
+   "text": "A"
+  },
+  {
+   "type": "label",
+   "style": "sig",
+   "at": [
+    44.2,
+    -0.4
+   ],
+   "anchor": "west",
+   "text": "WD"
+  },
+  {
+   "type": "label",
+   "style": "sig",
+   "at": [
+    46,
+    0.6
+   ],
+   "anchor": "east",
+   "text": "RD"
+  },
+  {
+   "type": "label",
+   "style": "figlabel",
+   "at": [
+    45.1,
+    0.2
+   ],
+   "anchor": "center",
+   "text": "Data\nmemory"
+  },
+  {
+   "type": "label",
+   "style": "figlabel",
+   "at": [
+    38.4,
+    12.6
+   ],
+   "text": "EX/MEM"
+  },
+  {
+   "type": "label",
+   "style": "figlabel",
+   "at": [
+    49.4,
+    12.6
+   ],
+   "text": "MEM/WB"
+  },
+  {
+   "type": "label",
+   "style": "figtitle",
+   "at": [
+    -1.2,
+    17
+   ],
+   "text": "IF"
+  },
+  {
+   "type": "label",
+   "style": "figtitle",
+   "at": [
+    14,
+    17
+   ],
+   "text": "ID"
+  },
+  {
+   "type": "label",
+   "style": "figtitle",
+   "at": [
+    29,
+    17
+   ],
+   "text": "EX"
+  },
+  {
+   "type": "label",
+   "style": "figtitle",
+   "at": [
+    43.8,
+    17
+   ],
+   "text": "MEM"
+  },
+  {
+   "type": "label",
+   "style": "figtitle",
+   "at": [
+    52.4,
+    17
+   ],
+   "text": "WB"
+  }
+ ],
+ "wires": [
+  {
+   "id": "pcm_pc",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     -4.8,
+     0
+    ],
+    [
+     -4.05,
+     0
+    ]
+   ],
+   "signal": "pc_next",
+   "labels": []
+  },
+  {
+   "id": "pc_a",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     -3.35,
+     0
+    ],
+    [
+     -2.6,
+     0
+    ]
+   ],
+   "signal": "pc_if",
+   "labels": []
+  },
+  {
+   "id": "pc_imem",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     -2.6,
+     0
+    ],
+    [
+     0.2,
+     0
+    ]
+   ],
+   "signal": "pc_if",
+   "labels": []
+  },
+  {
+   "id": "pc_up",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     -2.6,
+     0
+    ],
+    [
+     -2.6,
+     3.2
+    ]
+   ],
+   "signal": "pc_if",
+   "labels": []
+  },
+  {
+   "id": "pc_r1",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     -2.6,
+     3.2
+    ],
+    [
+     7,
+     3.2
+    ]
+   ],
+   "signal": "pc_if",
+   "labels": []
+  },
+  {
+   "id": "pc_add4",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     -2.6,
+     3.2
+    ],
+    [
+     -2.6,
+     4
+    ],
+    [
+     -1.8,
+     4
+    ]
+   ],
+   "signal": "pc_if",
+   "labels": []
+  },
+  {
+   "id": "pc_fck",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     -2.6,
+     0
+    ],
+    [
+     -2.6,
+     -3
+    ],
+    [
+     -0.4,
+     -3
+    ]
+   ],
+   "signal": "pc_if",
+   "labels": []
+  },
+  {
+   "id": "add4_a",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     -1,
+     4
+    ],
+    [
+     -0.6,
+     4
+    ]
+   ],
+   "signal": "pc_plus4_if",
+   "labels": []
+  },
+  {
+   "id": "p4_r1",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     -0.6,
+     4
+    ],
+    [
+     7,
+     4
+    ]
+   ],
+   "signal": "pc_plus4_if",
+   "labels": []
+  },
+  {
+   "id": "p4_pcm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     -0.6,
+     4
+    ],
+    [
+     -0.6,
+     5
+    ],
+    [
+     -6.9,
+     5
+    ],
+    [
+     -6.9,
+     0.42
+    ],
+    [
+     -5.4,
+     0.42
+    ]
+   ],
+   "signal": "pc_plus4_if",
+   "labels": [
+    {
+     "text": "pc_plus4_if",
+     "at": [
+      -3.4,
+      5
+     ],
+     "place": "above"
+    }
+   ]
+  },
+  {
+   "id": "imem_im",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     1.9,
+     -0.42
+    ],
+    [
+     3.1,
+     -0.42
+    ]
+   ],
+   "signal": "instr_raw_if",
+   "labels": []
+  },
+  {
+   "id": "zero_im",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     2.5,
+     0.42
+    ],
+    [
+     3.1,
+     0.42
+    ]
+   ],
+   "signal": "zero32",
+   "labels": [
+    {
+     "text": "0",
+     "at": [
+      2.5,
+      0.42
+     ],
+     "place": "left"
+    }
+   ]
+  },
+  {
+   "id": "im_r1",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     3.7,
+     0
+    ],
+    [
+     7,
+     0
+    ]
+   ],
+   "signal": "instr_if",
+   "labels": [
+    {
+     "text": "instr_if",
+     "at": [
+      5.9,
+      0
+     ],
+     "place": "above"
+    }
+   ]
+  },
+  {
+   "id": "im_fck",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     5,
+     0
+    ],
+    [
+     5,
+     -3.2
+    ],
+    [
+     3.8,
+     -3.2
+    ]
+   ],
+   "signal": "instr_if",
+   "labels": []
+  },
+  {
+   "id": "fck_im",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     3.4,
+     -2.6
+    ],
+    [
+     3.4,
+     -0.65
+    ]
+   ],
+   "signal": "fetch_ok_if",
+   "labels": []
+  },
+  {
+   "id": "fck_valid",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     2.4,
+     -3.8
+    ],
+    [
+     2.4,
+     -5.4
+    ],
+    [
+     7,
+     -5.4
+    ]
+   ],
+   "signal": "valid_if",
+   "labels": []
+  },
+  {
+   "id": "fck_ifault",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     3,
+     -3.8
+    ],
+    [
+     3,
+     -4.6
+    ],
+    [
+     7,
+     -4.6
+    ]
+   ],
+   "signal": "ifault_if",
+   "labels": []
+  },
+  {
+   "id": "instr_in",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     7.4,
+     0
+    ],
+    [
+     8.5,
+     0
+    ]
+   ],
+   "signal": "instr_id",
+   "labels": []
+  },
+  {
+   "id": "bus_u0",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     8.5,
+     0
+    ],
+    [
+     8.5,
+     0.6
+    ]
+   ],
+   "signal": "instr_id",
+   "labels": []
+  },
+  {
+   "id": "bus_u1",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     8.5,
+     0.6
+    ],
+    [
+     8.5,
+     1.1
+    ]
+   ],
+   "signal": "instr_id",
+   "labels": []
+  },
+  {
+   "id": "bus_u2",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     8.5,
+     1.1
+    ],
+    [
+     8.5,
+     1.6
+    ]
+   ],
+   "signal": "instr_id",
+   "labels": []
+  },
+  {
+   "id": "bus_u3",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     8.5,
+     1.6
+    ],
+    [
+     8.5,
+     2.1
+    ]
+   ],
+   "signal": "instr_id",
+   "labels": []
+  },
+  {
+   "id": "bus_u4",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     8.5,
+     2.1
+    ],
+    [
+     8.5,
+     9.7
+    ]
+   ],
+   "signal": "instr_id",
+   "labels": []
+  },
+  {
+   "id": "bus_u5",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     8.5,
+     9.7
+    ],
+    [
+     8.5,
+     11.95
+    ]
+   ],
+   "signal": "instr_id",
+   "labels": []
+  },
+  {
+   "id": "bus_u6",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     8.5,
+     11.95
+    ],
+    [
+     8.5,
+     14.1
+    ]
+   ],
+   "signal": "instr_id",
+   "labels": []
+  },
+  {
+   "id": "bus_u7",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     8.5,
+     14.1
+    ],
+    [
+     8.5,
+     15.2
+    ]
+   ],
+   "signal": "instr_id",
+   "labels": []
+  },
+  {
+   "id": "bus_d0",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     8.5,
+     0
+    ],
+    [
+     8.5,
+     -1.4
+    ]
+   ],
+   "signal": "instr_id",
+   "labels": []
+  },
+  {
+   "id": "bus_d1",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     8.5,
+     -1.4
+    ],
+    [
+     8.5,
+     -3.2
+    ]
+   ],
+   "signal": "instr_id",
+   "labels": []
+  },
+  {
+   "id": "tap_imm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     8.5,
+     -1.4
+    ],
+    [
+     9.7,
+     -1.4
+    ]
+   ],
+   "signal": "instr_id",
+   "labels": []
+  },
+  {
+   "id": "tap_evt",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     8.5,
+     -3.2
+    ],
+    [
+     9.7,
+     -3.2
+    ]
+   ],
+   "signal": "instr_id",
+   "labels": []
+  },
+  {
+   "id": "tap_rs1",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     8.5,
+     2.1
+    ],
+    [
+     9.7,
+     2.1
+    ]
+   ],
+   "signal": "rs1_raw",
+   "labels": [
+    {
+     "text": "19:15",
+     "at": [
+      8.45,
+      2.1
+     ],
+     "anchor": "east"
+    }
+   ]
+  },
+  {
+   "id": "tap_rs2",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     8.5,
+     1.6
+    ],
+    [
+     9.7,
+     1.6
+    ]
+   ],
+   "signal": "rs2_raw",
+   "labels": [
+    {
+     "text": "24:20",
+     "at": [
+      8.45,
+      1.6
+     ],
+     "anchor": "east"
+    }
+   ]
+  },
+  {
+   "id": "tap_rd",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     8.5,
+     1.1
+    ],
+    [
+     9.7,
+     1.1
+    ]
+   ],
+   "signal": "rd_raw",
+   "labels": [
+    {
+     "text": "11:7",
+     "at": [
+      8.45,
+      1.1
+     ],
+     "anchor": "east"
+    }
+   ]
+  },
+  {
+   "id": "tap_op",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     8.5,
+     0.6
+    ],
+    [
+     9.7,
+     0.6
+    ]
+   ],
+   "signal": "op_id",
+   "labels": [
+    {
+     "text": "6:0",
+     "at": [
+      8.45,
+      0.6
+     ],
+     "anchor": "east"
+    }
+   ]
+  },
+  {
+   "id": "tap_dec",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     8.5,
+     14.1
+    ],
+    [
+     9.7,
+     14.1
+    ]
+   ],
+   "signal": "op_id",
+   "labels": []
+  },
+  {
+   "id": "tap_leg",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     8.5,
+     9.7
+    ],
+    [
+     9.7,
+     9.7
+    ]
+   ],
+   "signal": "op_id,funct3_id,funct7_id",
+   "labels": []
+  },
+  {
+   "id": "tap_alu",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     8.5,
+     11.95
+    ],
+    [
+     9.7,
+     11.95
+    ]
+   ],
+   "signal": "funct3_id,instr30_id,instr25_id",
+   "labels": []
+  },
+  {
+   "id": "lane_f3",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     8.5,
+     15.2
+    ],
+    [
+     20.4,
+     15.2
+    ]
+   ],
+   "signal": "funct3_id",
+   "labels": [
+    {
+     "text": "funct3_id",
+     "at": [
+      11,
+      15.2
+     ],
+     "place": "above"
+    }
+   ]
+  },
+  {
+   "id": "dec_r2",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     12.1,
+     14.1
+    ],
+    [
+     20.4,
+     14.1
+    ]
+   ],
+   "signal": "RegWrite_id,ALUSrc_id,Branch_id,Jump_id,TargetSrc_id,ResultSel_id",
+   "labels": []
+  },
+  {
+   "id": "ad_r2",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     12.1,
+     11.95
+    ],
+    [
+     20.4,
+     11.95
+    ]
+   ],
+   "signal": "ALUCtrl_id",
+   "labels": []
+  },
+  {
+   "id": "gmw_r2",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     16.8,
+     13
+    ],
+    [
+     20.4,
+     13
+    ]
+   ],
+   "signal": "MemWrite_id",
+   "labels": []
+  },
+  {
+   "id": "rsel_ra1",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     12.1,
+     2.1
+    ],
+    [
+     13.8,
+     2.1
+    ]
+   ],
+   "signal": "rs1_id",
+   "labels": []
+  },
+  {
+   "id": "rsel_ra2",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     12.1,
+     1.3
+    ],
+    [
+     13.8,
+     1.3
+    ]
+   ],
+   "signal": "rs2_id",
+   "labels": []
+  },
+  {
+   "id": "rsel_r2",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     12.1,
+     0.5
+    ],
+    [
+     12.6,
+     0.5
+    ],
+    [
+     12.6,
+     -3.6
+    ],
+    [
+     20.4,
+     -3.6
+    ]
+   ],
+   "signal": "rs1_id,rs2_id,rd_id",
+   "labels": []
+  },
+  {
+   "id": "imm_r2",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     12.1,
+     -1.4
+    ],
+    [
+     12.3,
+     -1.4
+    ],
+    [
+     12.3,
+     -4.2
+    ],
+    [
+     20.4,
+     -4.2
+    ]
+   ],
+   "signal": "imm_id",
+   "labels": []
+  },
+  {
+   "id": "r1_ifault",
+   "style": "wire",
+   "arrow": true,
+   "points": [
+    [
+     7.4,
+     -4.6
+    ],
+    [
+     10.2,
+     -4.6
+    ],
+    [
+     10.2,
+     -3.8
+    ]
+   ],
+   "signal": "ifault_id",
+   "labels": []
+  },
+  {
+   "id": "evt_r2",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     11.4,
+     -3.8
+    ],
+    [
+     11.4,
+     -5
+    ],
+    [
+     20.4,
+     -5
+    ]
+   ],
+   "signal": "event_id",
+   "labels": []
+  },
+  {
+   "id": "pc_id",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     7.4,
+     -5.8
+    ],
+    [
+     20.4,
+     -5.8
+    ]
+   ],
+   "signal": "pc_id",
+   "labels": []
+  },
+  {
+   "id": "p4_id",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     7.4,
+     -6.4
+    ],
+    [
+     20.4,
+     -6.4
+    ]
+   ],
+   "signal": "pc_plus4_id",
+   "labels": []
+  },
+  {
+   "id": "rf_rca",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     15.7,
+     1.28
+    ],
+    [
+     17.6,
+     1.28
+    ]
+   ],
+   "signal": "rs1_val_id",
+   "labels": []
+  },
+  {
+   "id": "rf_rcb",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     15.7,
+     -0.92
+    ],
+    [
+     17.6,
+     -0.92
+    ]
+   ],
+   "signal": "rs2_val_id",
+   "labels": []
+  },
+  {
+   "id": "rca_r2",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     18.2,
+     1.7
+    ],
+    [
+     20.4,
+     1.7
+    ]
+   ],
+   "signal": "rs1_val_d",
+   "labels": []
+  },
+  {
+   "id": "rcb_r2",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     18.2,
+     -0.5
+    ],
+    [
+     20.4,
+     -0.5
+    ]
+   ],
+   "signal": "rs2_val_d",
+   "labels": []
+  },
+  {
+   "id": "rs1_fa",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     20.8,
+     4.3
+    ],
+    [
+     22.9,
+     4.3
+    ]
+   ],
+   "signal": "rs1_val_ex",
+   "labels": []
+  },
+  {
+   "id": "rs2_fb",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     20.8,
+     0
+    ],
+    [
+     22.9,
+     0
+    ]
+   ],
+   "signal": "rs2_val_ex",
+   "labels": []
+  },
+  {
+   "id": "rx_fa",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     21.6,
+     7.6
+    ],
+    [
+     21.6,
+     4.9
+    ],
+    [
+     22.9,
+     4.9
+    ]
+   ],
+   "signal": "result_wb",
+   "labels": []
+  },
+  {
+   "id": "rx_fb",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     21.2,
+     7.6
+    ],
+    [
+     21.2,
+     0.6
+    ],
+    [
+     22.9,
+     0.6
+    ]
+   ],
+   "signal": "result_wb",
+   "labels": []
+  },
+  {
+   "id": "rx_lane",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     21.6,
+     7.6
+    ],
+    [
+     21.2,
+     7.6
+    ]
+   ],
+   "signal": "result_wb",
+   "labels": []
+  },
+  {
+   "id": "rx_rf",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     21.2,
+     7.6
+    ],
+    [
+     15.1,
+     7.6
+    ],
+    [
+     15.1,
+     2.6
+    ]
+   ],
+   "signal": "result_wb",
+   "labels": []
+  },
+  {
+   "id": "ax_fa",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     22.4,
+     7
+    ],
+    [
+     22.4,
+     5.5
+    ],
+    [
+     22.9,
+     5.5
+    ]
+   ],
+   "signal": "exres_mem",
+   "labels": []
+  },
+  {
+   "id": "ax_fb",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     22,
+     7
+    ],
+    [
+     22,
+     1.2
+    ],
+    [
+     22.9,
+     1.2
+    ]
+   ],
+   "signal": "exres_mem",
+   "labels": []
+  },
+  {
+   "id": "ax_lane",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     22.4,
+     7
+    ],
+    [
+     22,
+     7
+    ]
+   ],
+   "signal": "exres_mem",
+   "labels": []
+  },
+  {
+   "id": "fa_a",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     23.5,
+     4.9
+    ],
+    [
+     24.3,
+     4.9
+    ]
+   ],
+   "signal": "src_a_ex",
+   "labels": []
+  },
+  {
+   "id": "fa_alu",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     24.3,
+     4.9
+    ],
+    [
+     24.3,
+     4.4
+    ],
+    [
+     27.3,
+     4.4
+    ]
+   ],
+   "signal": "src_a_ex",
+   "labels": []
+  },
+  {
+   "id": "fa_md",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     24.3,
+     4.9
+    ],
+    [
+     24.3,
+     6.1
+    ],
+    [
+     28.9,
+     6.1
+    ]
+   ],
+   "signal": "src_a_ex",
+   "labels": []
+  },
+  {
+   "id": "fb_a",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     23.5,
+     0.6
+    ],
+    [
+     24.5,
+     0.6
+    ]
+   ],
+   "signal": "fwd_b_ex",
+   "labels": []
+  },
+  {
+   "id": "fb_bm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     24.5,
+     0.6
+    ],
+    [
+     24.5,
+     2.48
+    ],
+    [
+     25.3,
+     2.48
+    ]
+   ],
+   "signal": "fwd_b_ex",
+   "labels": []
+  },
+  {
+   "id": "fb_r3",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     24.5,
+     0.6
+    ],
+    [
+     24.5,
+     -0.7
+    ],
+    [
+     38.2,
+     -0.7
+    ]
+   ],
+   "signal": "fwd_b_ex",
+   "labels": [
+    {
+     "text": "fwd_b_ex",
+     "at": [
+      30,
+      -0.7
+     ],
+     "place": "below"
+    }
+   ]
+  },
+  {
+   "id": "imm_bm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     20.8,
+     3.32
+    ],
+    [
+     25.3,
+     3.32
+    ]
+   ],
+   "signal": "imm_ex",
+   "labels": []
+  },
+  {
+   "id": "bm_a",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     25.9,
+     2.9
+    ],
+    [
+     26.6,
+     2.9
+    ]
+   ],
+   "signal": "src_b_ex",
+   "labels": []
+  },
+  {
+   "id": "bm_alu",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     26.6,
+     2.9
+    ],
+    [
+     27.3,
+     2.9
+    ]
+   ],
+   "signal": "src_b_ex",
+   "labels": []
+  },
+  {
+   "id": "bm_md",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     26.6,
+     2.9
+    ],
+    [
+     26.6,
+     5.5
+    ],
+    [
+     28.9,
+     5.5
+    ]
+   ],
+   "signal": "src_b_ex",
+   "labels": []
+  },
+  {
+   "id": "alu_exm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     28.4,
+     3.65
+    ],
+    [
+     31.4,
+     3.65
+    ],
+    [
+     31.4,
+     3.78
+    ],
+    [
+     32,
+     3.78
+    ]
+   ],
+   "signal": "alu_y_ex",
+   "labels": []
+  },
+  {
+   "id": "md_exm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     30.7,
+     5.8
+    ],
+    [
+     31.2,
+     5.8
+    ],
+    [
+     31.2,
+     4.62
+    ],
+    [
+     32,
+     4.62
+    ]
+   ],
+   "signal": "md_y_ex",
+   "labels": []
+  },
+  {
+   "id": "mdc_exm",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     32.3,
+     3
+    ],
+    [
+     32.3,
+     3.55
+    ]
+   ],
+   "signal": "is_md_ex",
+   "labels": []
+  },
+  {
+   "id": "exm_a",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     32.6,
+     4.2
+    ],
+    [
+     35.9,
+     4.2
+    ]
+   ],
+   "signal": "ex_y_ex",
+   "labels": []
+  },
+  {
+   "id": "exm_xm0",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     35.9,
+     4.2
+    ],
+    [
+     35.9,
+     -1.95
+    ],
+    [
+     36.6,
+     -1.95
+    ]
+   ],
+   "signal": "ex_y_ex",
+   "labels": []
+  },
+  {
+   "id": "exm_xm1",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     35.9,
+     -1.95
+    ],
+    [
+     35.9,
+     -2.58
+    ],
+    [
+     36.6,
+     -2.58
+    ]
+   ],
+   "signal": "ex_y_ex",
+   "labels": []
+  },
+  {
+   "id": "xm_r3",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     37.2,
+     -2.9
+    ],
+    [
+     38.2,
+     -2.9
+    ]
+   ],
+   "signal": "exres_ex",
+   "labels": []
+  },
+  {
+   "id": "alu_bc",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     28.15,
+     2.9523
+    ],
+    [
+     28.15,
+     1.6
+    ],
+    [
+     29.4,
+     1.6
+    ]
+   ],
+   "signal": "zero_ex,lt_ex,ltu_ex",
+   "labels": []
+  },
+  {
+   "id": "bc_rdr",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     31.2,
+     1.6
+    ],
+    [
+     32.4,
+     1.6
+    ]
+   ],
+   "signal": "BranchTaken_ex",
+   "labels": []
+  },
+  {
+   "id": "pc_ex",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     20.8,
+     -3.88
+    ],
+    [
+     25.4,
+     -3.88
+    ]
+   ],
+   "signal": "pc_ex",
+   "labels": []
+  },
+  {
+   "id": "tm_tadd",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     26,
+     -4.3
+    ],
+    [
+     26.6,
+     -4.3
+    ]
+   ],
+   "signal": "target_base_ex",
+   "labels": []
+  },
+  {
+   "id": "imm_tadd",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     20.8,
+     -6.2
+    ],
+    [
+     26.3,
+     -6.2
+    ],
+    [
+     26.3,
+     -4.8
+    ],
+    [
+     26.6,
+     -4.8
+    ]
+   ],
+   "signal": "imm_ex",
+   "labels": []
+  },
+  {
+   "id": "tadd_tclr",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     27.4,
+     -4.5
+    ],
+    [
+     28.2,
+     -4.5
+    ]
+   ],
+   "signal": "target_sum_ex",
+   "labels": []
+  },
+  {
+   "id": "tclr_a",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     29.6,
+     -4.5
+    ],
+    [
+     30,
+     -4.5
+    ]
+   ],
+   "signal": "pc_target_ex",
+   "labels": []
+  },
+  {
+   "id": "tclr_rdm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     30,
+     -4.5
+    ],
+    [
+     30,
+     -4.5
+    ],
+    [
+     31.2,
+     -4.5
+    ]
+   ],
+   "signal": "pc_target_ex",
+   "labels": []
+  },
+  {
+   "id": "tclr_xm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     30,
+     -4.5
+    ],
+    [
+     30,
+     -5.6
+    ],
+    [
+     35,
+     -5.6
+    ],
+    [
+     35,
+     -3.85
+    ],
+    [
+     36.6,
+     -3.85
+    ]
+   ],
+   "signal": "pc_target_ex",
+   "labels": []
+  },
+  {
+   "id": "p4_a",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     20.8,
+     -3.22
+    ],
+    [
+     30.6,
+     -3.22
+    ]
+   ],
+   "signal": "pc_plus4_ex",
+   "labels": []
+  },
+  {
+   "id": "p4_xm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     30.6,
+     -3.22
+    ],
+    [
+     36.6,
+     -3.22
+    ]
+   ],
+   "signal": "pc_plus4_ex",
+   "labels": []
+  },
+  {
+   "id": "p4_rdm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     30.6,
+     -3.22
+    ],
+    [
+     30.6,
+     -3.66
+    ],
+    [
+     31.2,
+     -3.66
+    ]
+   ],
+   "signal": "pc_plus4_ex",
+   "labels": []
+  },
+  {
+   "id": "r2_ev",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     20.8,
+     -7
+    ],
+    [
+     32,
+     -7
+    ]
+   ],
+   "signal": "event_ex",
+   "labels": [
+    {
+     "text": "event_ex",
+     "at": [
+      27,
+      -7
+     ],
+     "place": "below"
+    }
+   ]
+  },
+  {
+   "id": "ecx_ev",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     34.4,
+     -7.2
+    ],
+    [
+     38.2,
+     -7.2
+    ]
+   ],
+   "signal": "event_ex_x",
+   "labels": []
+  },
+  {
+   "id": "rd_ex",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     20.8,
+     -7.7
+    ],
+    [
+     38.2,
+     -7.7
+    ]
+   ],
+   "signal": "rd_ex",
+   "labels": [
+    {
+     "text": "rd_ex",
+     "at": [
+      30,
+      -7.7
+     ],
+     "place": "above"
+    }
+   ]
+  },
+  {
+   "id": "r2c_r3c",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     20.8,
+     9.4
+    ],
+    [
+     38.2,
+     9.4
+    ]
+   ],
+   "signal": "MemWrite_ex,ResultSel_ex",
+   "labels": []
+  },
+  {
+   "id": "x_a",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     38.6,
+     1.2
+    ],
+    [
+     39.2,
+     1.2
+    ]
+   ],
+   "signal": "exres_mem",
+   "labels": []
+  },
+  {
+   "id": "x_b",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     39.2,
+     1.2
+    ],
+    [
+     42.5,
+     1.2
+    ]
+   ],
+   "signal": "exres_mem",
+   "labels": []
+  },
+  {
+   "id": "x_dm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     42.5,
+     1.2
+    ],
+    [
+     44.2,
+     1.2
+    ]
+   ],
+   "signal": "exres_mem",
+   "labels": []
+  },
+  {
+   "id": "x_up",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     38.6,
+     5.6
+    ],
+    [
+     39.2,
+     5.6
+    ],
+    [
+     39.2,
+     7
+    ],
+    [
+     22.4,
+     7
+    ]
+   ],
+   "signal": "exres_mem",
+   "labels": []
+  },
+  {
+   "id": "x_r4",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     38.6,
+     5.2
+    ],
+    [
+     49.2,
+     5.2
+    ]
+   ],
+   "signal": "exres_mem",
+   "labels": []
+  },
+  {
+   "id": "off_ac",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     42.5,
+     1.2
+    ],
+    [
+     42.5,
+     2.4
+    ]
+   ],
+   "signal": "off_mem",
+   "labels": []
+  },
+  {
+   "id": "off_sa",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     42.5,
+     1.2
+    ],
+    [
+     42.5,
+     0
+    ]
+   ],
+   "signal": "off_mem",
+   "labels": []
+  },
+  {
+   "id": "sd_sa",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     38.6,
+     -0.4
+    ],
+    [
+     41.4,
+     -0.4
+    ]
+   ],
+   "signal": "store_data_mem",
+   "labels": []
+  },
+  {
+   "id": "ac_evm",
+   "style": "wire",
+   "arrow": true,
+   "points": [
+    [
+     43.6,
+     3
+    ],
+    [
+     44.2,
+     3
+    ]
+   ],
+   "signal": "misal_mem",
+   "labels": []
+  },
+  {
+   "id": "r3_evm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     38.6,
+     4.3
+    ],
+    [
+     44.6,
+     4.3
+    ],
+    [
+     44.6,
+     3.6
+    ]
+   ],
+   "signal": "event_mem",
+   "labels": []
+  },
+  {
+   "id": "evm_r4",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     46,
+     3
+    ],
+    [
+     46.6,
+     3
+    ],
+    [
+     46.6,
+     4.3
+    ],
+    [
+     49.2,
+     4.3
+    ]
+   ],
+   "signal": "event_mem_x",
+   "labels": []
+  },
+  {
+   "id": "sa_dm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     43.2,
+     -0.4
+    ],
+    [
+     44.2,
+     -0.4
+    ]
+   ],
+   "signal": "dm_wdata_mem",
+   "labels": []
+  },
+  {
+   "id": "sa_dm_be",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     43.2,
+     -1.2
+    ],
+    [
+     44.2,
+     -1.2
+    ]
+   ],
+   "signal": "dm_be_mem",
+   "labels": []
+  },
+  {
+   "id": "mwe_dm",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     44.4,
+     -3.7
+    ],
+    [
+     44.4,
+     -1.6
+    ]
+   ],
+   "signal": "mem_we",
+   "labels": []
+  },
+  {
+   "id": "dm_r4",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     46,
+     0.6
+    ],
+    [
+     49.2,
+     0.6
+    ]
+   ],
+   "signal": "rdata_mem",
+   "labels": []
+  },
+  {
+   "id": "rd_mem",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     38.6,
+     -7.7
+    ],
+    [
+     49.2,
+     -7.7
+    ]
+   ],
+   "signal": "rd_mem",
+   "labels": [
+    {
+     "text": "rd_mem",
+     "at": [
+      43,
+      -7.7
+     ],
+     "place": "above"
+    }
+   ]
+  },
+  {
+   "id": "r3c_r4c",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     38.6,
+     9.4
+    ],
+    [
+     49.2,
+     9.4
+    ]
+   ],
+   "signal": "RegWrite_mem,ResultSel_mem",
+   "labels": []
+  },
+  {
+   "id": "r4_xw",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     49.6,
+     2.2
+    ],
+    [
+     53,
+     2.2
+    ],
+    [
+     53,
+     1.12
+    ],
+    [
+     53.6,
+     1.12
+    ]
+   ],
+   "signal": "exres_wb",
+   "labels": []
+  },
+  {
+   "id": "r4_le",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     49.6,
+     -0.4
+    ],
+    [
+     51,
+     -0.4
+    ]
+   ],
+   "signal": "rdata_wb",
+   "labels": []
+  },
+  {
+   "id": "le_rm",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     52.8,
+     -0.4
+    ],
+    [
+     53.2,
+     -0.4
+    ],
+    [
+     53.2,
+     0.28
+    ],
+    [
+     53.6,
+     0.28
+    ]
+   ],
+   "signal": "load_val_wb",
+   "labels": []
+  },
+  {
+   "id": "rm_a",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     54.2,
+     0.7
+    ],
+    [
+     56.4,
+     0.7
+    ]
+   ],
+   "signal": "result_wb",
+   "labels": []
+  },
+  {
+   "id": "rm_up",
+   "style": "bus",
+   "arrow": false,
+   "points": [
+    [
+     56.4,
+     0.7
+    ],
+    [
+     56.4,
+     7.6
+    ],
+    [
+     21.6,
+     7.6
+    ]
+   ],
+   "signal": "result_wb",
+   "labels": []
+  },
+  {
+   "id": "r4_ev",
+   "style": "bus",
+   "arrow": true,
+   "points": [
+    [
+     49.6,
+     4.5
+    ],
+    [
+     51.2,
+     4.5
+    ]
+   ],
+   "signal": "event_wb",
+   "labels": []
+  },
+  {
+   "id": "hz_stl",
+   "style": "ctrl",
+   "arrow": true,
+   "points": [
+    [
+     36,
+     -12.1
+    ],
+    [
+     38.6,
+     -12.1
+    ]
+   ],
+   "signal": "stall_if,stall_id,flush_id,flush_ex",
+   "labels": []
+  }
+ ],
+ "junctions": [
+  [
+   5,
+   0
+  ],
+  [
+   8.5,
+   0
+  ],
+  [
+   8.5,
+   0.6
+  ],
+  [
+   8.5,
+   1.1
+  ],
+  [
+   8.5,
+   1.6
+  ],
+  [
+   8.5,
+   2.1
+  ],
+  [
+   8.5,
+   9.7
+  ],
+  [
+   8.5,
+   11.95
+  ],
+  [
+   8.5,
+   14.1
+  ],
+  [
+   8.5,
+   -1.4
+  ],
+  [
+   35.9,
+   -1.95
+  ],
+  [
+   -2.6,
+   0
+  ],
+  [
+   -2.6,
+   3.2
+  ],
+  [
+   -0.6,
+   4
+  ],
+  [
+   21.6,
+   7.6
+  ],
+  [
+   21.2,
+   7.6
+  ],
+  [
+   22.4,
+   7
+  ],
+  [
+   24.3,
+   4.9
+  ],
+  [
+   24.5,
+   0.6
+  ],
+  [
+   26.6,
+   2.9
+  ],
+  [
+   30,
+   -4.5
+  ],
+  [
+   30.6,
+   -3.22
+  ]
+ ],
+ "control": [
+  {
+   "signal": "PCSel_ex",
+   "points": [
+    [
+     -5.1,
+     -1.35
+    ],
+    [
+     -5.1,
+     -0.65
+    ]
+   ],
+   "place": "below"
+  },
+  {
+   "signal": "pc_redirect_ex",
+   "points": [
+    [
+     -6,
+     -0.42
+    ],
+    [
+     -5.4,
+     -0.42
+    ]
+   ],
+   "text": "redirect",
+   "place": "left"
+  },
+  {
+   "signal": "pc_en",
+   "points": [
+    [
+     -3.7,
+     1.35
+    ],
+    [
+     -3.7,
+     0.65
+    ]
+   ],
+   "place": "above"
+  },
+  {
+   "signal": "imem_ready",
+   "points": [
+    [
+     0.4,
+     -4.5
+    ],
+    [
+     0.4,
+     -3.8
+    ]
+   ],
+   "place": "below"
+  },
+  {
+   "signal": "id_en",
+   "points": [
+    [
+     7.2,
+     6.6
+    ],
+    [
+     7.2,
+     5.9
+    ]
+   ],
+   "place": "above"
+  },
+  {
+   "signal": "clear_id",
+   "points": [
+    [
+     7.2,
+     -8.6
+    ],
+    [
+     7.2,
+     -8
+    ]
+   ],
+   "place": "below"
+  },
+  {
+   "signal": "ALUOp_id",
+   "points": [
+    [
+     10.4,
+     13
+    ],
+    [
+     10.4,
+     12.5
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "is_rtype",
+   "points": [
+    [
+     10.4,
+     10.85
+    ],
+    [
+     10.4,
+     11.4
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "sys_ok_id",
+   "points": [
+    [
+     10.4,
+     8.7
+    ],
+    [
+     10.4,
+     9.2
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "MemWrite_dec",
+   "points": [
+    [
+     14.2,
+     13.25
+    ],
+    [
+     16,
+     13.25
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "legal_id",
+   "points": [
+    [
+     14.2,
+     12.75
+    ],
+    [
+     16,
+     12.75
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "is_ecall_id",
+   "points": [
+    [
+     10.4,
+     -0.35
+    ],
+    [
+     10.4,
+     0.2
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "ImmSel_id",
+   "points": [
+    [
+     10.4,
+     -2.3
+    ],
+    [
+     10.4,
+     -1.9
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "src_a_ex",
+   "points": [
+    [
+     16.6,
+     2.12
+    ],
+    [
+     17.6,
+     2.12
+    ]
+   ],
+   "place": "below"
+  },
+  {
+   "signal": "fwd_b_ex",
+   "points": [
+    [
+     16.6,
+     -0.08
+    ],
+    [
+     17.6,
+     -0.08
+    ]
+   ],
+   "place": "below"
+  },
+  {
+   "signal": "ex_hold",
+   "points": [
+    [
+     17.9,
+     0.4
+    ],
+    [
+     17.9,
+     1.05
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "ex_hold",
+   "points": [
+    [
+     17.9,
+     -1.7
+    ],
+    [
+     17.9,
+     -1.15
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "reg_we",
+   "points": [
+    [
+     16.7,
+     -2
+    ],
+    [
+     15.7,
+     -2
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "rd_wb",
+   "points": [
+    [
+     14.3,
+     3.4
+    ],
+    [
+     14.3,
+     2.6
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "fwd_sel_a",
+   "points": [
+    [
+     23.2,
+     6.5
+    ],
+    [
+     23.2,
+     5.8
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "fwd_sel_b",
+   "points": [
+    [
+     23.2,
+     -1
+    ],
+    [
+     23.2,
+     -0.3
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "ALUSrc_ex",
+   "points": [
+    [
+     25.6,
+     3.9
+    ],
+    [
+     25.6,
+     3.55
+    ]
+   ],
+   "text": "ALUSrc",
+   "place": "left"
+  },
+  {
+   "signal": "ALUCtrl_ex",
+   "points": [
+    [
+     27.6,
+     1.9
+    ],
+    [
+     27.6,
+     2.6273
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "funct3_ex",
+   "points": [
+    [
+     31.7,
+     6
+    ],
+    [
+     30.7,
+     6
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "ALUCtrl_ex",
+   "points": [
+    [
+     30.1,
+     2.7
+    ],
+    [
+     31,
+     2.7
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "div_stall",
+   "points": [
+    [
+     29.6,
+     5.2
+    ],
+    [
+     29.6,
+     4.5
+    ]
+   ],
+   "label_at": "end",
+   "place": "below"
+  },
+  {
+   "signal": "ResultSel_ex",
+   "points": [
+    [
+     36.9,
+     -4.9
+    ],
+    [
+     36.9,
+     -4.2
+    ]
+   ],
+   "text": "ResultSel",
+   "place": "left"
+  },
+  {
+   "signal": "funct3_ex",
+   "points": [
+    [
+     30.3,
+     0.3
+    ],
+    [
+     30.3,
+     1
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "Branch_ex",
+   "points": [
+    [
+     33,
+     0.3
+    ],
+    [
+     33,
+     1
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "Jump_ex",
+   "points": [
+    [
+     33.9,
+     0.3
+    ],
+    [
+     33.9,
+     1
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "PCSel_ex",
+   "points": [
+    [
+     34.4,
+     1.6
+    ],
+    [
+     35,
+     1.6
+    ]
+   ],
+   "label_at": "end",
+   "arrow": false,
+   "text": "PCSel",
+   "place": "right"
+  },
+  {
+   "signal": "src_a_ex",
+   "points": [
+    [
+     24.7,
+     -4.72
+    ],
+    [
+     25.4,
+     -4.72
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "PCSel_ex",
+   "points": [
+    [
+     31.5,
+     -5.3
+    ],
+    [
+     31.5,
+     -4.73
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "pc_redirect_ex",
+   "points": [
+    [
+     31.8,
+     -4.08
+    ],
+    [
+     32.7,
+     -4.08
+    ]
+   ],
+   "label_at": "end",
+   "arrow": false,
+   "text": "redirect",
+   "place": "right"
+  },
+  {
+   "signal": "TargetSrc_ex",
+   "points": [
+    [
+     25.7,
+     -5.5
+    ],
+    [
+     25.7,
+     -4.95
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "src_a_ex",
+   "points": [
+    [
+     31,
+     -6.6
+    ],
+    [
+     32,
+     -6.6
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "instr_ex",
+   "points": [
+    [
+     35.3,
+     -6.5
+    ],
+    [
+     34.4,
+     -6.5
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "RegWrite_ex",
+   "points": [
+    [
+     35.3,
+     -6.85
+    ],
+    [
+     34.4,
+     -6.85
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "adv_en",
+   "points": [
+    [
+     20.5,
+     -8.6
+    ],
+    [
+     20.5,
+     -8
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "clear_ex",
+   "points": [
+    [
+     20.7,
+     -9.2
+    ],
+    [
+     20.7,
+     -8
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "RegWrite_ex_eff",
+   "points": [
+    [
+     36.6,
+     10.2
+    ],
+    [
+     38.2,
+     10.2
+    ]
+   ],
+   "place": "above"
+  },
+  {
+   "signal": "access_mem",
+   "points": [
+    [
+     40.9,
+     3.2
+    ],
+    [
+     41.8,
+     3.2
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "size_mem",
+   "points": [
+    [
+     40.9,
+     2.7
+    ],
+    [
+     41.8,
+     2.7
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "size_mem",
+   "points": [
+    [
+     41.9,
+     -2.4
+    ],
+    [
+     41.9,
+     -1.6
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "mem_we",
+   "points": [
+    [
+     42.9,
+     -2.4
+    ],
+    [
+     42.9,
+     -1.6
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "MemWrite_mem",
+   "points": [
+    [
+     41.5,
+     -4.1
+    ],
+    [
+     42.6,
+     -4.1
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "run",
+   "points": [
+    [
+     41.5,
+     -4.5
+    ],
+    [
+     42.6,
+     -4.5
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "nmisal_mem",
+   "points": [
+    [
+     41.5,
+     -4.9
+    ],
+    [
+     42.6,
+     -4.9
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "dmem_ready",
+   "points": [
+    [
+     45.8,
+     -4.1
+    ],
+    [
+     44.8,
+     -4.1
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "nstop_wb",
+   "points": [
+    [
+     45.8,
+     -4.7
+    ],
+    [
+     44.8,
+     -4.7
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "adv_en",
+   "points": [
+    [
+     38.3,
+     -8.6
+    ],
+    [
+     38.3,
+     -8
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "clear_mem",
+   "points": [
+    [
+     38.5,
+     -9.2
+    ],
+    [
+     38.5,
+     -8
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "valid_wb",
+   "points": [
+    [
+     51.7,
+     6
+    ],
+    [
+     51.7,
+     5.2
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "stop_wb",
+   "points": [
+    [
+     53.4,
+     4.5
+    ],
+    [
+     54.6,
+     4.5
+    ]
+   ],
+   "label_at": "end",
+   "place": "right"
+  },
+  {
+   "signal": "load_wb",
+   "points": [
+    [
+     53.9,
+     2
+    ],
+    [
+     53.9,
+     1.35
+    ]
+   ],
+   "place": "right"
+  },
+  {
+   "signal": "off_wb",
+   "points": [
+    [
+     51.5,
+     0.9
+    ],
+    [
+     51.5,
+     0.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "funct3_wb",
+   "points": [
+    [
+     52.4,
+     1.6
+    ],
+    [
+     52.4,
+     0.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "mem_stall",
+   "points": [
+    [
+     49.3,
+     -8.6
+    ],
+    [
+     49.3,
+     -8
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "RegWrite_wb",
+   "points": [
+    [
+     52.2,
+     -4.1
+    ],
+    [
+     53,
+     -4.1
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "run",
+   "points": [
+    [
+     52.2,
+     -4.5
+    ],
+    [
+     53,
+     -4.5
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "nstop_wb",
+   "points": [
+    [
+     52.2,
+     -4.9
+    ],
+    [
+     53,
+     -4.9
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "reg_we",
+   "points": [
+    [
+     54,
+     -5
+    ],
+    [
+     54,
+     -5.6
+    ]
+   ],
+   "label_at": "end",
+   "arrow": false,
+   "place": "below"
+  },
+  {
+   "signal": "rs1_id",
+   "points": [
+    [
+     9.6,
+     -10.9
+    ],
+    [
+     9.6,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "rs2_id",
+   "points": [
+    [
+     11.4,
+     -10.9
+    ],
+    [
+     11.4,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "rs1_ex",
+   "points": [
+    [
+     13.2,
+     -10.9
+    ],
+    [
+     13.2,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "rs2_ex",
+   "points": [
+    [
+     15,
+     -10.9
+    ],
+    [
+     15,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "rd_ex",
+   "points": [
+    [
+     16.8,
+     -10.9
+    ],
+    [
+     16.8,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "rd_mem",
+   "points": [
+    [
+     18.6,
+     -10.9
+    ],
+    [
+     18.6,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "rd_wb",
+   "points": [
+    [
+     20.4,
+     -10.9
+    ],
+    [
+     20.4,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "ResultSel_ex",
+   "points": [
+    [
+     23,
+     -10.9
+    ],
+    [
+     23,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "RegWrite_mem",
+   "points": [
+    [
+     25.8,
+     -10.9
+    ],
+    [
+     25.8,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "RegWrite_wb",
+   "points": [
+    [
+     28.4,
+     -10.9
+    ],
+    [
+     28.4,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "PCSel_ex",
+   "points": [
+    [
+     30.8,
+     -10.9
+    ],
+    [
+     30.8,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "fwd_sel_a",
+   "points": [
+    [
+     12,
+     -12.8
+    ],
+    [
+     12,
+     -13.3
+    ]
+   ],
+   "label_at": "end",
+   "place": "below"
+  },
+  {
+   "signal": "fwd_sel_b",
+   "points": [
+    [
+     14.8,
+     -12.8
+    ],
+    [
+     14.8,
+     -13.3
+    ]
+   ],
+   "label_at": "end",
+   "place": "below"
+  },
+  {
+   "signal": "ResultSel_mem",
+   "points": [
+    [
+     41.6,
+     -10.9
+    ],
+    [
+     41.6,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "MemWrite_mem",
+   "points": [
+    [
+     44.2,
+     -10.9
+    ],
+    [
+     44.2,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "dmem_ready",
+   "points": [
+    [
+     46.6,
+     -10.9
+    ],
+    [
+     46.6,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "imem_ready",
+   "points": [
+    [
+     49,
+     -10.9
+    ],
+    [
+     49,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "PCSel_ex",
+   "points": [
+    [
+     51.2,
+     -10.9
+    ],
+    [
+     51.2,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "div_stall",
+   "points": [
+    [
+     53.6,
+     -10.9
+    ],
+    [
+     53.6,
+     -11.4
+    ]
+   ],
+   "place": "left"
+  },
+  {
+   "signal": "pc_en",
+   "points": [
+    [
+     40.2,
+     -12.8
+    ],
+    [
+     40.2,
+     -13.3
+    ]
+   ],
+   "label_at": "end",
+   "place": "below"
+  },
+  {
+   "signal": "id_en",
+   "points": [
+    [
+     42.2,
+     -12.8
+    ],
+    [
+     42.2,
+     -13.3
+    ]
+   ],
+   "label_at": "end",
+   "place": "below"
+  },
+  {
+   "signal": "clear_id",
+   "points": [
+    [
+     44.2,
+     -12.8
+    ],
+    [
+     44.2,
+     -13.3
+    ]
+   ],
+   "label_at": "end",
+   "place": "below"
+  },
+  {
+   "signal": "adv_en",
+   "points": [
+    [
+     46.2,
+     -12.8
+    ],
+    [
+     46.2,
+     -13.3
+    ]
+   ],
+   "label_at": "end",
+   "place": "below"
+  },
+  {
+   "signal": "clear_ex",
+   "points": [
+    [
+     48.2,
+     -12.8
+    ],
+    [
+     48.2,
+     -13.3
+    ]
+   ],
+   "label_at": "end",
+   "place": "below"
+  },
+  {
+   "signal": "clear_mem",
+   "points": [
+    [
+     50.2,
+     -12.8
+    ],
+    [
+     50.2,
+     -13.3
+    ]
+   ],
+   "label_at": "end",
+   "place": "below"
+  },
+  {
+   "signal": "mem_stall",
+   "points": [
+    [
+     52.2,
+     -12.8
+    ],
+    [
+     52.2,
+     -13.3
+    ]
+   ],
+   "label_at": "end",
+   "place": "below"
+  },
+  {
+   "signal": "ex_hold",
+   "points": [
+    [
+     54.2,
+     -12.8
+    ],
+    [
+     54.2,
+     -13.3
+    ]
+   ],
+   "label_at": "end",
+   "place": "below"
+  },
+  {
+   "signal": "access_mem",
+   "points": [
+    [
+     56.2,
+     -12.8
+    ],
+    [
+     56.2,
+     -13.3
+    ]
+   ],
+   "label_at": "end",
+   "place": "below"
+  }
+ ],
+ "figures": {},
+ "alt": "Five-stage pipelined RV32IM processor, left to right: Fetch (IF) has the next-PC multiplexer (PC + 4 or the redirect from EX), the PC register, a + 4 adder, the instruction memory, a multiplexer that gives a bubble when the fetch is not allowed, and the fetch check (aligned address, instruction memory ready). The IF/ID register is followed by Decode (ID): at the top the main decoder, the ALU decoder and the legality table; below them the operand select (unused source fields read x0, an ecall reads a7 and a2 and writes a0), the immediate generator, the event detector (halt, ebreak, ecall, illegal instruction, misaligned fetch), the register file, and two multiplexers that keep the operands of an instruction held in EX. The ID/EX register is drawn in two parts, control above and data below, with a gap between them in which the held operands and the redirect run. Execute (EX): the two forwarding multiplexers (register value, result of WB, ALU result of MEM), the operand multiplexer, the ALU with the multiply and divide unit beside it and a multiplexer for their results, the branch condition and the redirect select, the target adder with bit 0 cleared, the redirect multiplexer, the result multiplexer (ALU, PC + 4, target), and the decode of the environment call. After EX/MEM, Memory (MEM): the alignment check, the store alignment (byte lanes and strobe), the data memory, the write enable and the misalignment event. After MEM/WB, Writeback (WB): the load extension, the result multiplexer, the register write enable and the stop detection (event_wb to stop_wb). Along the bottom the hazard unit (forwarding selects, load-use stall, flush) and the stall and enable unit (the effect of imem_ready and dmem_ready, and of div_stall, the request of the multiply and divide unit to hold EX while a divide or remainder waits), with the returns of the ALU result of MEM and of the result of WB to the forwarding multiplexers and the register file. Control signals are dashed."
+}

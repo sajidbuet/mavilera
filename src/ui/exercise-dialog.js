@@ -36,15 +36,20 @@ export class ExerciseDialog {
       this.body.replaceChildren(el('p', { text: X.none }), listBox,
         el('div.exd-actions', {}, el('button', { type: 'button', text: X.open, onclick: () => this.onOpenFile() })),
         el('p.note', { text: X.privacy }));
-      this.fillList(listBox);
+      // the list is fetched when the dialog is opened, not with the page (DS-2 step 5: it lists the design exercises, whose files belong
+      // to the design side that loads on demand); set while the dialog is open (Close the exercise), it is fetched at once
+      if (this.root.open) this.fillList(listBox); else this.pending = listBox;
       return;
     }
     this.title.textContent = ex.title;
+    // a design exercise (DS-2 step 5): its design is in the design workspace, which has "Check design"; tests are optional beside it
+    const tests = ex.tests.length > 0;
     this.body.replaceChildren(
       el('p.exd-task', { text: ex.task || X.noTask }),
-      el('p.note', { text: X.about(ex.tests.length, ex.lang, ex.entry) }),
+      ex.design ? el('p.note', { text: X.aboutDesign(ex.checks.length) }) : null,
+      tests ? el('p.note', { text: X.about(ex.tests.length, ex.lang, ex.entry) }) : null,
       el('div.exd-actions', {},
-        el('button.primary', { type: 'button', text: X.run, onclick: () => this.run() }),
+        tests ? el('button.primary', { type: 'button', text: X.run, onclick: () => this.run() }) : null,
         ex.starter ? el('button', { type: 'button', text: X.starter, title: X.starterTitle, onclick: () => this.onStarter(ex.starter, ex.lang, ex.companion ?? null) }) : null,
         el('button', { type: 'button', text: X.unload, title: X.unloadTitle, onclick: () => { this.onClose(); this.set(null); } })),
       el('p.note', { text: X.privacy }));
@@ -63,7 +68,10 @@ export class ExerciseDialog {
       }));
   }
 
-  open() { this.root.showModal(); }
+  open() {
+    this.root.showModal();
+    if (this.pending) { const box = this.pending; this.pending = null; this.fillList(box); }
+  }
 
   async run() {
     const X = this.X;

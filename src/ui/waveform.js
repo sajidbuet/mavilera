@@ -9,6 +9,7 @@
 
 import { el, store } from './dom.js';
 import { STRINGS } from './strings.js';
+import { migrateSignalNames } from './signal-renames.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, ...kids) => {
@@ -39,7 +40,7 @@ export class WaveformPanel {
     try { saved = JSON.parse(store.get(key) ?? 'null'); } catch { /* none kept */ }
     this.key = key;
     // the names chosen, kept even while a signal is not offered (the NPU's, with the platform devices off)
-    this.chosen = (Array.isArray(saved) ? saved : defaults).filter((n) => typeof n === 'string');
+    this.chosen = migrateSignalNames((Array.isArray(saved) ? saved : defaults).filter((n) => typeof n === 'string')); // old names: W-D41
     this.frames = [];
     this.current = 0;
     this.picks = el('div.wave-picks');

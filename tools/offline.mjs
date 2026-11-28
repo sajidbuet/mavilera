@@ -3,7 +3,7 @@
 // disk, where browsers refuse to load ES-module files. Used by tools/release.mjs.
 //
 // The modules use only these forms (checked here; anything else stops the build):
-//   import { a, b as c } from './x.js';     export function|class|const ...;
+//   import { a, b as c } from './x.js';     export function|class|const ...;     export { a, b as c };
 //   import('./x.js')                         import.meta.url
 // Each module becomes a function that fills its export object (getters, so that a
 // binding reads its current value); an import becomes a lookup of that object, evaluated on
@@ -44,6 +44,17 @@ export function transform(path, source, { entry = false } = {}) {
     exports.push(name);
     return `${kw} ${name}`;
   });
+  // export { a, b as c };  (a list of names of this module; `export { ... } from` is not understood and stops the build)
+  const locals = new Map();
+  code = code.replace(/^export\s*\{([^}]*)\}(?!\s*from\b)\s*;?/gm, (m, names) => {
+    for (const s of names.split(',').map((x) => x.trim()).filter(Boolean)) {
+      const [local, as = local] = s.split(/\s+as\s+/);
+      if (!IDENT.test(local) || !IDENT.test(as)) throw new Error(`${path}: cannot read export list {${names}}`);
+      exports.push(as);
+      locals.set(as, local);
+    }
+    return keepLines(m);
+  });
   code = code.replace(/\bimport\(\s*'([^']+)'\s*\)/g, (m, spec) => {
     const p = resolve(spec);
     deps.push(p);
@@ -52,7 +63,7 @@ export function transform(path, source, { entry = false } = {}) {
   code = code.replace(/\bimport\.meta\.url\b/g, JSON.stringify(ORIGIN + path));
   const left = code.match(/^(import|export)\b.*$/m) ?? code.match(/\bimport\(/);
   if (left) throw new Error(`${path}: unsupported module syntax: ${left[0].slice(0, 80)}`);
-  const getters = exports.map((n) => `${n}: { get: () => ${n}, enumerable: true }`).join(', ');
+  const getters = exports.map((n) => `${n}: { get: () => ${locals.get(n) ?? n}, enumerable: true }`).join(', ');
   // an entry module may await at its top level (main.js does); nothing imports it, so its
   // definition can be an async function whose promise nobody waits for
   return {
@@ -63,12 +74,13 @@ export function transform(path, source, { entry = false } = {}) {
 }
 
 /** Every module reachable from `entry` (static and dynamic imports), transformed, in a stable order.
- *  `overrides` gives the source of a module in place of its file (one architecture's build, site-files.mjs);
+ *  `overrides` gives the source of a module in place of its file (one architecture's build, site-files.mjs), or null for a module
+ *  the build leaves out (not collected; an import of it, which that architecture never runs, is left as it is);
  *  `prepare(path, text)` the text a release publishes (tools/minify.mjs; default the source). */
 export function collect(root, entry, overrides = {}, prepare = (p, s) => s) {
   const out = new Map();
   const visit = (p) => {
-    if (out.has(p)) return;
+    if (out.has(p) || overrides[p] === null) return; // null: a module this build leaves out (its import is never run there)
     const t = transform(p, prepare(p, overrides[p] ?? readFileSync(join(root, p), 'utf8')), { entry: p === entry });
     out.set(p, t);
     t.deps.forEach(visit);

@@ -4,17 +4,17 @@
     {
       "id": "riscv",
       "name": "RISC-V",
-      "description": "RV32I with the M extension: assembler, C-subset compiler, and single-cycle, multicycle and five-stage pipelined processors animated on their datapaths. With the NPU tool: a 4 × 4 systolic-array accelerator on the bus, shown from the system down to one processing element.",
-      "tagline": "RV32I with M: an assembler, a C subset, and single-cycle, multicycle and pipelined processors on their datapaths.",
+      "description": "RV32I with the M extension: assembler, C-subset compiler, and single-cycle, multicycle and five-stage pipelined processors animated on their datapaths. Its Design Studio (from 1.7.0) runs the processors as hardware designs: edit their control tables and datapaths without HDL, read the generated SystemVerilog, and compile a component's own RTL in the browser. With the NPU tool: a 4 × 4 systolic-array accelerator on the bus, shown from the system down to one processing element.",
+      "tagline": "RV32I with M: an assembler, a C subset, and single-cycle, multicycle and pipelined processors, also as editable hardware designs.",
       "path": "riscv/",
       "status": "available",
       "docs": "riscv/docs/",
-      "content": ["content/data/", "content/examples/", "content/exercises/", "content/geometry/", "content/help/", "content/templates/"]
+      "content": ["content/data/", "content/designs/", "content/examples/", "content/exercises/", "content/geometry/", "content/help/", "content/templates/"]
     },
     {
       "id": "sap-1",
       "name": "SAP-1",
-      "description": "The simple-as-possible computer: five instructions, sixteen bytes of memory, an accumulator and an adder-subtracter on one bus, each instruction stepped through its six timing states on a drawing of the bus and its controller.",
+      "description": "The simple-as-possible computer: five instructions, sixteen bytes of memory, an accumulator and an adder-subtracter on one bus, each instruction stepped through its six timing states on a drawing of the bus and its controller. In its Design Studio the computer is built from components, wire by wire.",
       "tagline": "The simple-as-possible computer: five instructions on one bus, each stepped through six timing states.",
       "path": "sap-1/",
       "status": "available",
@@ -54,12 +54,22 @@
     {
       "id": "pico2",
       "name": "Pico 2",
-      "description": "A Raspberry Pi Pico 2 with the RP2350's two Hazard3 RISC-V cores: an assembler and MAVILERA's C subset, every instruction timed by Hazard3's documented cycle counts with a view of its three-stage pipeline, and the chip's GPIO, UART, timers, PWM, DMA, ADC, SPI, I2C and PIO in real time, with a lab kit of sensors and a display, sound from a pin, sample projects and practice exercises. Checked against an RP2350 emulator, Hazard3's hardware design and the RISC-V architecture tests. The beta adds Pico Full: Pico SDK C built in the browser and loading onto a real Pico 2 (to be tested).",
-      "tagline": "A Raspberry Pi Pico 2 in the browser: Hazard3's RISC-V cores, their pipeline and the chip's devices, in real time.",
+      "description": "A Raspberry Pi Pico 2 with the RP2350's two Hazard3 RISC-V cores: an assembler and MAVILERA's C subset, every instruction timed by Hazard3's documented cycle counts with a view of its three-stage pipeline, and the chip's GPIO, UART, timers, PWM, DMA, ADC, SPI, I2C and PIO in real time, with a lab kit of sensors and a display, sound from a pin, sample projects and practice exercises. Checked against an RP2350 emulator, Hazard3's hardware design and the RISC-V architecture tests. Pico Full (from 1.7.0) adds projects, Pico SDK C built in the browser and loading onto a real Pico 2 over USB.",
+      "tagline": "A Raspberry Pi Pico 2 in the browser: Hazard3's RISC-V cores, their pipeline and the chip's devices in real time, then on a real board.",
       "path": "pico2/",
       "status": "available",
       "docs": "pico2/docs/",
       "content": ["content/pico2/"]
+    },
+    {
+      "id": "hazard3",
+      "name": "Hazard3",
+      "description": "Hazard3 v1.1.1, Luke Wren's open-source RISC-V processor, imported as RTL into the application's own system: write RV32IM programs, run them on the instruction-level simulator, and step Hazard3's three stages (fetch, execute, memory) clock by clock with its own signals, the operand bypass, stalls, jumps and traps, and the waveform.",
+      "tagline": "Hazard3, a three-stage RV32IM processor, run from its own RTL, cycle by cycle.",
+      "path": "hazard3/",
+      "status": "available",
+      "docs": "hazard3/docs/",
+      "content": ["content/hazard3/"]
     },
     {
       "id": "gpu",
@@ -75,7 +85,7 @@
     { "id": "mips", "name": "MIPS", "path": "mips/", "status": "planned" }
   ],
   "_landing": "The order of the landing page's cards, three to a row (author, 2026-11-05): every module and tool once.",
-  "landing": ["riscv", "gpu", "npu", "sap-1", "sap-2", "armv7", "i8086", "pico2", "mips", "6502"],
+  "landing": ["riscv", "gpu", "npu", "sap-1", "sap-2", "armv7", "i8086", "pico2", "hazard3", "mips", "6502"],
   "_tools": "Tools inside a module (src/shell/platform-archs.js): a card after their module's, linking into it; not built on their own.",
   "tools": [
     {
@@ -86,6 +96,15 @@
       "tagline": "A 4 × 4 systolic array on the RISC-V processor's bus, driven by your program, cycle by cycle.",
       "path": "riscv/?tool=npu",
       "since": "1.2.0"
+    },
+    {
+      "id": "py",
+      "name": "Pico 2 Py",
+      "module": "pico2",
+      "preview": true,
+      "description": "MicroPython programs written in the browser and run on a real Pico 2 over Web Serial: the raw REPL, Copy to board, Run, Interrupt and the board's output, shown while the program runs. Tried on a Pico 2 W running MicroPython 1.29 in Chrome.",
+      "tagline": "MicroPython on a real Pico 2, from the browser (preview, tried on a Pico 2 W).",
+      "path": "pico2/?tool=py&edition=full"
     }
   ],
   "_learn": "The landing page's learning paths by topic (author, 2026-11-05): each step opens a laboratory or tool (`lab`, an id of `architectures` or `tools`) and names the view to choose there (`view`, as the application labels it). tools/release.mjs refuses a step whose laboratory is not available.",
@@ -124,6 +143,38 @@
         { "lab": "npu", "text": "A systolic array driven by a RISC-V program: where the cycles go when the work is offloaded." },
         { "lab": "gpu", "text": "Lanes running one instruction stream: the active mask and divergent branches." }
       ]
+    },
+    {
+      "title": "Embedded systems",
+      "summary": "A real microcontroller's devices, first simulated, then on the board.",
+      "steps": [
+        { "lab": "pico2", "view": "Instructions", "text": "Blink an LED, read a button and print over the UART, in assembly or MAVILERA C, timed by the core's cycle counts." },
+        { "lab": "pico2", "view": "Board", "text": "Wire sensors, a display and a speaker to the pins, and watch the circuit run in real time." },
+        { "lab": "pico2", "view": "Hardware", "text": "In Pico Full, build with the Pico SDK and load the program onto a real Pico 2 over USB (Chrome or Edge)." }
+      ]
+    },
+    {
+      "title": "Hardware design",
+      "summary": "The processor as a design you can change: tables, wires, then RTL.",
+      "steps": [
+        { "lab": "sap-1", "text": "Open the Design workspace and build the computer from components, wire by wire." },
+        { "lab": "riscv", "view": "Single-cycle", "text": "In the Design workspace, change the control table, add a path, and run the generated processor." },
+        { "lab": "riscv", "view": "Pipelined", "text": "Read the generated SystemVerilog, then edit a unit's RTL, compile it in the browser and find a hazard." }
+      ]
     }
+  ],
+  "_news": "The landing page's \"New in this release\" list (tools/release.mjs fills it under the release's version): short, what a student or teacher can now do.",
+  "news": [
+    "Pico Full in the Pico 2 Laboratory: projects of several files, Pico SDK C built in the browser, SDK-built UF2 and ELF files.",
+    "Loading onto a real Pico 2 over USB from Chrome or Edge, with a running board restarted by the page itself; tried on a Pico 2 W.",
+    "The Design Studio in the RISC-V and SAP-1 laboratories: processors as hardware designs, edited without HDL or in their own RTL.",
+    "The Hazard3 Laboratory: Hazard3, a three-stage RV32IM processor, run from its own RTL, cycle by cycle.",
+    "Sample projects in every laboratory, with C and Assembly tabs; the themes Green and BUET maroon."
+  ],
+  "_roadmap": "The landing page's \"Planned\" list, from the development roadmaps (pico2 and the HDL Design Studio); plans, not promises: no dates.",
+  "roadmap": [
+    "The Design Studio's processors on FPGA boards: the Tang Nano 9K and the Nexys A7, with project export.",
+    "Stepping and breakpoints on a real Pico 2 through a debug probe.",
+    "MicroPython samples for the Pico 2."
   ]
 }

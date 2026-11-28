@@ -22,8 +22,16 @@ export const EBREAK_WORD = 0x00100073;
  */
 export const stopKind = (w, a7) => (w === HALT_WORD ? 'halt' : w === EBREAK_WORD ? 'ebreak' : w === ECALL_WORD && a7 === 93 ? 'exit' : null);
 
-/** The error for an ecall that is not an exit. */
-export const unsupportedEcall = (name, a7) => `ecall with a7 = ${a7 >>> 0} is not implemented by the ${name} processor (it has no trap hardware): only a7 = 93 (exit) and ebreak stop the run`;
+/** What the three chapter processors serve, as the text of an unsupported ecall says it (the default of unsupportedEcall; the three texts are pinned by tests). */
+export const CHAPTER_SERVES = 'only a7 = 93 (exit) and ebreak stop the run';
+/** What the application's own RV32IM processor serves: ebreak and a7 = 93 stop it, a7 = 64 writes to the console. DRAFT wording, for the author's approval. */
+export const RV32IM_SERVES = 'it serves ebreak (halt), a7 = 93 (exit) and a7 = 64 (console write)';
+
+/**
+ * The error for an ecall that the processor does not serve. `serves` names what it does serve (the tail of the sentence); the default is the
+ * chapter processors', so their text is unchanged.
+ */
+export const unsupportedEcall = (name, a7, serves = CHAPTER_SERVES) => `ecall with a7 = ${a7 >>> 0} is not implemented by the ${name} processor (it has no trap hardware): ${serves}`;
 
 export const ABI_NAMES = Object.freeze([
   'zero', 'ra', 'sp', 'gp', 'tp', 't0', 't1', 't2', 's0', 's1',

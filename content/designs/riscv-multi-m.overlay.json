@@ -1,0 +1,356 @@
+{
+  "_copyright": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: content (book-derived; Apache-2.0).",
+  "base": "content/designs/riscv-multi.json",
+  "components": {
+    "add": [
+      {
+        "connect": {
+          "in": "ir",
+          "out": "instr25"
+        },
+        "id": "s_instr25",
+        "params": {
+          "inWidth": 32,
+          "lsb": 25,
+          "width": 1
+        },
+        "type": "slice"
+      },
+      {
+        "connect": {
+          "in0": "is_rtype",
+          "in1": "instr25",
+          "y": "mext"
+        },
+        "id": "g_mext",
+        "params": {
+          "inputs": 2,
+          "op": "and",
+          "width": 1
+        },
+        "type": "gate"
+      },
+      {
+        "connect": {
+          "a": "src_a",
+          "b": "src_b",
+          "op": "funct3",
+          "y": "md_y"
+        },
+        "id": "md",
+        "params": {
+          "width": 32
+        },
+        "type": "muldiv"
+      },
+      {
+        "connect": {
+          "y": "md_code"
+        },
+        "id": "md_const",
+        "params": {
+          "value": 14,
+          "width": 4
+        },
+        "type": "constant"
+      },
+      {
+        "connect": {
+          "a": "ALUCtrl",
+          "b": "md_code",
+          "y": "is_md"
+        },
+        "id": "is_md",
+        "params": {
+          "op": "eq",
+          "width": 4
+        },
+        "type": "comparator"
+      },
+      {
+        "connect": {
+          "in0": "alu_y",
+          "in1": "md_y",
+          "sel": "is_md",
+          "y": "aq_d"
+        },
+        "id": "aqm",
+        "params": {
+          "inputs": 2,
+          "width": 32
+        },
+        "type": "mux"
+      }
+    ],
+    "replace": [
+      {
+        "connect": {
+          "d": "aq_d",
+          "q": "alu_q"
+        },
+        "id": "aq",
+        "params": {
+          "resetValue": 0,
+          "width": 32
+        },
+        "type": "register"
+      },
+      {
+        "connect": {
+          "ALUCtrl": "ALUCtrl",
+          "ALUOp": "ALUOp",
+          "funct3": "funct3",
+          "instr30": "instr30",
+          "is_rtype": "is_rtype",
+          "mext": "mext"
+        },
+        "id": "alu_decoder",
+        "params": {
+          "form": "pattern-rows",
+          "inputs": [
+            {
+              "name": "ALUOp",
+              "width": 2
+            },
+            {
+              "name": "is_rtype",
+              "width": 1
+            },
+            {
+              "name": "funct3",
+              "width": 3
+            },
+            {
+              "name": "instr30",
+              "width": 1
+            },
+            {
+              "name": "mext",
+              "width": 1
+            }
+          ],
+          "outputs": [
+            {
+              "name": "ALUCtrl",
+              "width": 4
+            }
+          ],
+          "table": "alu_decoder"
+        },
+        "type": "table_decoder"
+      }
+    ]
+  },
+  "format": "mavilera-design-overlay/1",
+  "nets": {
+    "add": [
+      {
+        "name": "instr25",
+        "width": 1
+      },
+      {
+        "name": "mext",
+        "width": 1
+      },
+      {
+        "name": "md_y",
+        "width": 32
+      },
+      {
+        "name": "md_code",
+        "width": 4
+      },
+      {
+        "name": "is_md",
+        "width": 1
+      },
+      {
+        "name": "aq_d",
+        "width": 32
+      }
+    ]
+  },
+  "set": {
+    "hardware/isa": [
+      "add",
+      "addi",
+      "and",
+      "andi",
+      "auipc",
+      "beq",
+      "bge",
+      "bgeu",
+      "blt",
+      "bltu",
+      "bne",
+      "div",
+      "divu",
+      "jal",
+      "jalr",
+      "lui",
+      "lw",
+      "mul",
+      "mulh",
+      "mulhsu",
+      "mulhu",
+      "or",
+      "ori",
+      "rem",
+      "remu",
+      "sll",
+      "slli",
+      "slt",
+      "slti",
+      "sltiu",
+      "sltu",
+      "sra",
+      "srai",
+      "srl",
+      "srli",
+      "sub",
+      "sw",
+      "xor",
+      "xori"
+    ],
+    "hardware/name": "riscv_multi_m",
+    "hardware/tables/alu_decoder": [
+      {
+        "ALUCtrl": "0000",
+        "ALUOp": "00",
+        "funct3": "xxx",
+        "instr30": "x",
+        "is_rtype": "x",
+        "mext": "x",
+        "used_by": "lw, sw: add"
+      },
+      {
+        "ALUCtrl": "1000",
+        "ALUOp": "01",
+        "funct3": "xxx",
+        "instr30": "x",
+        "is_rtype": "x",
+        "mext": "x",
+        "used_by": "branches: subtract"
+      },
+      {
+        "ALUCtrl": "0000",
+        "ALUOp": "10",
+        "funct3": "000",
+        "instr30": "x",
+        "is_rtype": "0",
+        "mext": "0",
+        "used_by": "addi"
+      },
+      {
+        "ALUCtrl": "0000",
+        "ALUOp": "10",
+        "funct3": "000",
+        "instr30": "0",
+        "is_rtype": "1",
+        "mext": "0",
+        "used_by": "add"
+      },
+      {
+        "ALUCtrl": "1000",
+        "ALUOp": "10",
+        "funct3": "000",
+        "instr30": "1",
+        "is_rtype": "1",
+        "mext": "0",
+        "used_by": "sub"
+      },
+      {
+        "ALUCtrl": "0001",
+        "ALUOp": "10",
+        "funct3": "001",
+        "instr30": "x",
+        "is_rtype": "x",
+        "mext": "0",
+        "used_by": "sll, slli"
+      },
+      {
+        "ALUCtrl": "0010",
+        "ALUOp": "10",
+        "funct3": "010",
+        "instr30": "x",
+        "is_rtype": "x",
+        "mext": "0",
+        "used_by": "slt, slti"
+      },
+      {
+        "ALUCtrl": "0011",
+        "ALUOp": "10",
+        "funct3": "011",
+        "instr30": "x",
+        "is_rtype": "x",
+        "mext": "0",
+        "used_by": "sltu, sltiu"
+      },
+      {
+        "ALUCtrl": "0100",
+        "ALUOp": "10",
+        "funct3": "100",
+        "instr30": "x",
+        "is_rtype": "x",
+        "mext": "0",
+        "used_by": "xor, xori"
+      },
+      {
+        "ALUCtrl": "0101",
+        "ALUOp": "10",
+        "funct3": "101",
+        "instr30": "0",
+        "is_rtype": "x",
+        "mext": "0",
+        "used_by": "srl, srli"
+      },
+      {
+        "ALUCtrl": "1101",
+        "ALUOp": "10",
+        "funct3": "101",
+        "instr30": "1",
+        "is_rtype": "x",
+        "mext": "0",
+        "used_by": "sra, srai"
+      },
+      {
+        "ALUCtrl": "1110",
+        "ALUOp": "10",
+        "funct3": "xxx",
+        "instr30": "x",
+        "is_rtype": "1",
+        "mext": "1",
+        "used_by": "mul, mulh, mulhsu, mulhu, div, divu, rem, remu: the unit md"
+      },
+      {
+        "ALUCtrl": "0110",
+        "ALUOp": "10",
+        "funct3": "110",
+        "instr30": "x",
+        "is_rtype": "x",
+        "mext": "0",
+        "used_by": "or, ori"
+      },
+      {
+        "ALUCtrl": "0111",
+        "ALUOp": "10",
+        "funct3": "111",
+        "instr30": "x",
+        "is_rtype": "x",
+        "mext": "0",
+        "used_by": "and, andi"
+      },
+      {
+        "ALUCtrl": "1111",
+        "ALUOp": "11",
+        "funct3": "xxx",
+        "instr30": "x",
+        "is_rtype": "x",
+        "mext": "x",
+        "used_by": "lui: pass"
+      }
+    ],
+    "kind": "graph-constrained RTL (tiers 1 and 2), the Chapter 7 multicycle processor as drawn in the views and computed by Multicycle, with the JALR state (the author's decision of 2026-11-20); the tables are the book's; with RV32M: a multiply and divide unit, the ALU decoder widened by funct7[0]",
+    "name": "riscv_multi_m"
+  }
+}

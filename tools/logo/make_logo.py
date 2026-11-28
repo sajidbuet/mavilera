@@ -288,6 +288,59 @@ def i8086_header(x):
         parts.append(d(x)); x += 150 + 22
     return union(parts), x - 22
 
+def letter_H(x0):
+    """H, 170 wide (as the U): stems 51 wide and the E's middle arm (570 to 610) between them (DS-7 G2; approved by the author,
+    2026-11-26)."""
+    return union([rect(x0, T, 51, B - T), rect(x0 + 119, T, 51, B - T), rect(x0 + 51, 570, 68, 40)])
+
+def letter_Z(x0):
+    """Z, 150 wide: the C's top and bottom bars (46) and a diagonal between them about 52 thick at right angles, as
+    heavy as the N's (DS-7 G2; approved by the author, 2026-11-26)."""
+    xr = x0 + 150; y0, y1 = 552.0, 628.0
+    lo, hi = 1.0, 149.0                        # wh, the diagonal's horizontal width: wh s / sqrt(1 + s^2) = 52
+    for _ in range(60):
+        wh = (lo + hi) / 2; s = (y1 - y0) / (150 - wh)
+        if wh * s / math.sqrt(1 + s * s) < 52: lo = wh
+        else: hi = wh
+    return union([rect(x0, T, 150, y0 - T), rect(x0, y1, 150, B - y1), poly([(xr - wh, y0), (xr, y0), (x0 + wh, y1), (x0, y1)])])
+
+def digit_3(x0):
+    """3, 150 wide: the 8's two bowls opened on the left, so that the top, middle and bottom bars end square; the
+    middle bar begins 30 in (DS-7 G2; approved by the author, 2026-11-26)."""
+    outer = union([rrect(x0, T, 150, SH, 52.5), rrect(x0, SB, 150, SH, 52.5), rect(x0, T, 52.5, 46), rect(x0, B - 46, 52.5, 46)])
+    cut = union([counter(x0, 552), counter(x0, 611), rect(x0 - 1, 552, 60.5, 17), rect(x0 - 1, 611, 60.5, 17), rect(x0 - 1, 552, 31, 76)])
+    return diff(outer, cut)
+
+def letter_a_small(x0):
+    """a: the 0's construction scaled to the x-height, its right side a straight stem to the baseline with a square
+    corner, as a single-storey a (DS-7 G2, the author's mixed case of 2026-11-26; approved 2026-11-26). Returns (path, right edge)."""
+    a = union([digit_0(0), rect(99, T + 52.5, 51, B - T - 52.5)])
+    return small(a, x0), x0 + XH * 150
+
+def letter_d_small(x0):
+    """d: the a, its stem running up to the cap height, as the i's dot and the p's descender run beyond the x-height
+    (DS-7 G2, 2026-11-26; approved 2026-11-26). Returns (path, right edge)."""
+    a, right = letter_a_small(x0)
+    return union([a, rect(x0 + XH * 99, T, XH * 51, B - T)]), right
+
+def letter_r_small(x0):
+    """r: the C's stem and top bar with its rounded corner, the bar cut at 110, the stem's foot square, scaled to the
+    x-height (DS-7 G2, 2026-11-26; approved 2026-11-26). Returns (path, right edge)."""
+    r = diff(diff(letter_C(0), rect(51, 552, 200, 200)), rect(110, T - 1, 100, 60))
+    return small(union([r, rect(0, 552, 51, B - 552)]), x0), x0 + XH * 110
+
+def hazard3_header(x):
+    """'Hazard3' in the wordmark's construction from x, as Hazard3 writes its name: the H and the 3 capitals, the a, z,
+    a, r and d at the x-height, letters 20 apart (the author's mixed case, 2026-11-26; approved 2026-11-26). Returns (path,
+    right edge)."""
+    parts = [letter_H(x)]; x += 170 + 20
+    a, x = letter_a_small(x); parts.append(a); x += 20
+    parts.append(small(letter_Z(0), x)); x += XH * 150 + 20
+    a, x = letter_a_small(x); parts.append(a); x += 20
+    r, x = letter_r_small(x); parts.append(r); x += 20
+    d, x = letter_d_small(x); parts.append(d); x += 20
+    parts.append(digit_3(x)); x += 150
+    return union(parts), x
 def small(path, x0):
     """A capital's or digit's outline, drawn from x 0, scaled to the x-height about the baseline (stroke widths
     scaled with it, as the v of ARMv7) and set from x0."""
@@ -309,8 +362,32 @@ def pico2_header(x):
     two = digit_2(x); x += 150
     return union([P, i, c, o, two]), x
 
+def letter_y_small(x0):
+    """y: the small v (the V's construction at the x-height) whose right arm runs on below the baseline, in the same
+    slant and the same width at the baseline (40.6 before scaling), down to a flat end 0.45 of the cap height lower
+    (P1-P1a, proposal 2026-11-19; awaits the author's approval). Returns (path, right edge)."""
+    c = 706.8; d = 0.45 * (B - T); k = d / (B - T); dx = 110.6 * k
+    f = lambda x, y: (x0 + XH * (x - (c - 130.9)), B - XH * (B - y))
+    arm = poly([f(c - 20.3, B), f(c + 20.3, B), f(c + 20.3 - dx, B + d), f(c - 20.3 - dx, B + d)])
+    v, right = letter_v_small(x0)
+    return union([v, arm]), right
+
+def letter_p_small(x0):
+    """p: the P scaled to the x-height (stroke widths scaled with it), its stem running on below the baseline by the
+    same descender as the y. Returns (path, right edge)."""
+    d = 0.45 * (B - T) * XH
+    stem = rect(x0, B, 51 * XH, d)
+    return union([small(letter_P(0), x0), stem]), x0 + XH * 174
+
+def pico2py_header(x):
+    """'Pico 2 py': 'Pico 2' as above, a word space of 64, then the lower-case p and y at the x-height, 20 apart
+    (author, 2026-11-19: the 'py' smaller and in small letters)."""
+    name, x = pico2_header(x); x += 64
+    p, x = letter_p_small(x); x += 20
+    y, x = letter_y_small(x)
+    return union([name, p, y]), x
 def wordmark():
-    navy = union([letter_M(), letter_A1(), letter_V(), letter_I(), letter_L(), letter_E(), letter_R(), letter_A2()])
+    navy =union([letter_M(), letter_A1(), letter_V(), letter_I(), letter_L(), letter_E(), letter_R(), letter_A2()])
     light = union([tri_A1(), tri_A2()])
     return navy, light
 
@@ -478,6 +555,8 @@ TOOL_NAMES = {  # key: (the name after the chip, as built from its left end x; i
     'npu': (lambda x: accel_header(x, 'N')[0], 'NPU'), 'gpu': (lambda x: accel_header(x, 'G')[0], 'GPU'),
     '8086': (lambda x: i8086_header(x)[0], '8086'),  # 8086-B1 (proposal, 2026-11-05; awaits the author's approval)
     'pico2': (lambda x: pico2_header(x)[0], 'Pico 2'),  # the Pico 2 module (proposal, 2026-11-06)
+    'pico2py': (lambda x: pico2py_header(x)[0], 'Pico 2 py'),  # the MicroPython tool of the Pico 2 module (P1-P1a, proposal 2026-11-19)
+    'hazard3': (lambda x: hazard3_header(x)[0], 'Hazard3'),  # the Hazard3 module (DS-7 G2; approved by the author, 2026-11-26)
 }
 
 def module_headers(only):

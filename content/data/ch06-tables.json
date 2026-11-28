@@ -161,113 +161,113 @@
  "alu_decoder": [
   {
    "ALUOp": "00",
-   "op5": "x",
+   "is_rtype": "x",
    "funct3": "xxx",
-   "funct7b5": "x",
+   "instr30": "x",
    "ALUCtrl": "0000",
    "used_by": "lw, sw: add"
   },
   {
    "ALUOp": "01",
-   "op5": "x",
+   "is_rtype": "x",
    "funct3": "xxx",
-   "funct7b5": "x",
+   "instr30": "x",
    "ALUCtrl": "1000",
    "used_by": "branches: subtract"
   },
   {
    "ALUOp": "10",
-   "op5": "0",
+   "is_rtype": "0",
    "funct3": "000",
-   "funct7b5": "x",
+   "instr30": "x",
    "ALUCtrl": "0000",
    "used_by": "addi"
   },
   {
    "ALUOp": "10",
-   "op5": "1",
+   "is_rtype": "1",
    "funct3": "000",
-   "funct7b5": "0",
+   "instr30": "0",
    "ALUCtrl": "0000",
    "used_by": "add"
   },
   {
    "ALUOp": "10",
-   "op5": "1",
+   "is_rtype": "1",
    "funct3": "000",
-   "funct7b5": "1",
+   "instr30": "1",
    "ALUCtrl": "1000",
    "used_by": "sub"
   },
   {
    "ALUOp": "10",
-   "op5": "x",
+   "is_rtype": "x",
    "funct3": "001",
-   "funct7b5": "x",
+   "instr30": "x",
    "ALUCtrl": "0001",
    "used_by": "sll, slli"
   },
   {
    "ALUOp": "10",
-   "op5": "x",
+   "is_rtype": "x",
    "funct3": "010",
-   "funct7b5": "x",
+   "instr30": "x",
    "ALUCtrl": "0010",
    "used_by": "slt, slti"
   },
   {
    "ALUOp": "10",
-   "op5": "x",
+   "is_rtype": "x",
    "funct3": "011",
-   "funct7b5": "x",
+   "instr30": "x",
    "ALUCtrl": "0011",
    "used_by": "sltu, sltiu"
   },
   {
    "ALUOp": "10",
-   "op5": "x",
+   "is_rtype": "x",
    "funct3": "100",
-   "funct7b5": "x",
+   "instr30": "x",
    "ALUCtrl": "0100",
    "used_by": "xor, xori"
   },
   {
    "ALUOp": "10",
-   "op5": "x",
+   "is_rtype": "x",
    "funct3": "101",
-   "funct7b5": "0",
+   "instr30": "0",
    "ALUCtrl": "0101",
    "used_by": "srl, srli"
   },
   {
    "ALUOp": "10",
-   "op5": "x",
+   "is_rtype": "x",
    "funct3": "101",
-   "funct7b5": "1",
+   "instr30": "1",
    "ALUCtrl": "1101",
    "used_by": "sra, srai"
   },
   {
    "ALUOp": "10",
-   "op5": "x",
+   "is_rtype": "x",
    "funct3": "110",
-   "funct7b5": "x",
+   "instr30": "x",
    "ALUCtrl": "0110",
    "used_by": "or, ori"
   },
   {
    "ALUOp": "10",
-   "op5": "x",
+   "is_rtype": "x",
    "funct3": "111",
-   "funct7b5": "x",
+   "instr30": "x",
    "ALUCtrl": "0111",
    "used_by": "and, andi"
   },
   {
    "ALUOp": "11",
-   "op5": "x",
+   "is_rtype": "x",
    "funct3": "xxx",
-   "funct7b5": "x",
+   "instr30": "x",
    "ALUCtrl": "1111",
    "used_by": "lui: pass"
   }

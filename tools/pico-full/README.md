@@ -15,6 +15,14 @@ Environment: `PICO_FULL_WORK` (work folder, default `%LOCALAPPDATA%\pico2sim-bui
 `PICO_SDK_PATH` (pinned pico-sdk); `PICO_EXAMPLES_SRC` (pinned pico-examples, for the check). The work-folder layout is that of
 E-CC-WASM-1, so `PICO_FULL_WORK=<the E-CC-WASM-1 work folder>` reuses its builds.
 
+**Another PC (built 2026-11-23 on the office PC, work folder on D:, repository on F:).** `MSYS2_UCRT64_BIN` when MSYS2 is not
+at `C:\msys64`; `CCD_DRIVES` (e.g. `D,F`) for the compile daemon, which shows the WebAssembly clang C:\ as "/" and each named
+drive X: as "/@x" (`ccd-client.mjs`, `build-profile.ps1` and `build-pack.mjs` map paths the same way); `RISCV_GCC_OBJDUMP` for the
+`.dis` listings; `ninja.exe` itself on `PATH` for `build-pack.mjs` (a winget link is not found by Node). `fetch.ps1` clones with
+`core.autocrlf=false` (with Git for Windows' default the WASI patch does not apply). Run the scripts in PowerShell 7 when their
+output is redirected (Windows PowerShell 5 stops on git's progress lines). Result there: `llvm.wasm` bit-identical to
+`pins.json`; the pack passed its self-check but differed from the P1-R4 pack (not examined).
+
 ## Steps
 | Step | Script | Result | Time (development host) |
 |---|---|---|---|

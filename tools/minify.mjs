@@ -237,6 +237,9 @@ export async function checkSuite({ root, book }) {
       .map((l) => l.slice(2).replace(/ \([\d.]+m?s\)$/, '').trim()))];
     const css = await compareCss(walk(join(root, 'src')).filter((p) => p.endsWith('.css')));
     const summary = { tests: count('tests'), pass: count('pass'), fail: count('fail'), skipped: count('skipped'), failed, css };
+    // a non-zero exit with no failed test (1.7.0 validation, 2026-11-26): say why (cancelled tests, a signal, stderr)
+    if (r.status !== 0) Object.assign(summary, { exitStatus: r.status, signal: r.signal, error: r.error?.message,
+      cancelled: count('cancelled'), stderr: `${r.stderr ?? ''}`.trim().split('\n').slice(-5) });
     return { status: r.status === 0 && css.differ === 0 && css.rules > 0 ? 0 : 1, summary };
   } finally {
     rmSync(dir, { recursive: true, force: true });

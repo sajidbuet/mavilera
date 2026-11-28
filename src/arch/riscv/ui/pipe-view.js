@@ -12,6 +12,9 @@
 // lost cycles by cause (WS-F-140); folded loop iterations in the diagram
 // (WS-F-141); prediction statistics and the CPI bar (WS-F-142). Loaded on
 // demand when its tab is first opened (WS-N-011).
+// DS-3b step 5b: the view is configured by a `variant` (what the processor is: its drawing's signals and their information, the registers
+// listed, the run source, the file names of the exports, the controls it offers). The default variant, CH08, is the Chapter 8 view exactly as
+// it was; rv32im-view.js gives the application's own RV32IM processor the same view with its own variant and the parts that differ.
 // Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0.
 // Rights class: code.
 
@@ -24,6 +27,9 @@ import { PIPE_SIGNALS, PIPE_EXT_SIGNALS, SIGNAL_INFO, binary, meaning } from '..
 import { HALT_WORD, decodeMnemonic } from '../../../isa/encoding.js';
 import { disassemble } from '../../../asm/disassembler.js';
 import { STAGES, STOP_EVENTS, pipeEvents, hazardSummary, predictionStats, cpiParts, diagramRows, foldRows, foldColumns } from '../../../uarch/pipe-summary.js';
+import { designUnavailable } from '../design-source.js'; // the generated designs themselves (../design-pipe.js) are loaded on demand
+import { RunSource } from './run-source.js';
+import { archUrl } from '../../../shell/platform-archs.js';
 
 const S = STRINGS.pipe;
 const WINDOW = 20; // cycles in the pipeline diagram
@@ -45,6 +51,41 @@ const REGISTERS = [
   ['EX/MEM', ['instr_mem', 'exres_mem', 'store_data_mem', 'rd_mem', 'RegWrite_mem', 'MemWrite_mem', 'ResultSel_mem']],
   ['MEM/WB', ['instr_wb', 'exres_wb', 'rdata_wb', 'rd_wb', 'RegWrite_wb', 'ResultSel_wb']],
 ];
+
+/**
+ * The variant of the Chapter 8 processor: what PipeView shows when it is given none. A variant names, for its processor: `runView` (the key of
+ * run-source.js RUN_VIEWS), `key` (the prefix of the settings kept in the browser, `<key>.fold`, `<key>.stop`), `file` (the name the exports
+ * carry), `S` (its strings), `info` (the signal information: name -> {width, kind, values}), `signals` (the records of every signal the drawing
+ * shows, with `stage`), `registers`, `valueAt` (geometry -> where each value goes when all values are shown), `targets` (strings -> element id
+ * -> what a click opens), `control` (does a signal go to the control stubs), `paths` (the connections a cycle uses; null: none is highlighted),
+ * `options` (the hazard, resolution and predictor settings of the teaching model), `ids` (the drawing's element id prefix, when it is not the
+ * default). The Chapter 8 export model keeps its own module name and label (exportModel).
+ */
+export const CH08 = Object.freeze({
+  runView: 'pipe',
+  key: 'pips.pipe',
+  file: 'ch08',
+  S,
+  info: SIGNAL_INFO,
+  signals: Object.freeze([...PIPE_SIGNALS, ...PIPE_EXT_SIGNALS]),
+  registers: REGISTERS,
+  valueAt: () => VALUE_AT,
+  targets: (T) => {
+    const sig = { tab: T.tabSignals };
+    const regs = { tab: T.tabRegisters };
+    const hz = { tab: T.tabHazards };
+    const pred = { tab: T.tabPredictor };
+    return {
+      pc: { panel: 'regs' }, rf: { panel: 'regs' }, imem: { tab: STRINGS.listing }, dm: { tab: STRINGS.single.tabMemory },
+      r1: regs, r2: regs, r3: regs, r4: regs, fa: hz, fb: hz, bc: hz, immb: pred, padd: pred, pm: pred,
+      dec: sig, alu: sig, bm: sig, tm: sig, tadd: sig, xm: sig, rm: sig, imm: sig, add4: sig, pcm: sig,
+    };
+  },
+  control: (d) => d.kind === 'control',
+  paths: (s, view) => pipePaths(s, { predictor: view.options.predictor !== 'none', early: view.early }),
+  options: true,
+  ids: null,
+});
 
 /** Fetch the Chapter 8 drawing and the Chapter 6 decoder tables from content/. */
 export async function loadPipeContent(base) {
@@ -76,17 +117,40 @@ function stageBands(geom) {
   return [['r1', 'r2'], ['r3', 'r4']].map(([a, b]) => ({ left: x(a), right: x(b) })).filter((b) => b.left !== undefined && b.right !== undefined);
 }
 
+/** The Hazard3 module's page, by the header switcher's rules (development page, release, offline file). */
+function hazard3Url() {
+  const where = { protocol: location.protocol, href: location.href, release: !!document.querySelector('meta[name="risc-vista-edition"][content="release"]') };
+  return archUrl('hazard3', where);
+}
+
 export class PipeView {
-  /** @param {{geom, tables}} content  @param {{onGoTo?: () => void}} opts onGoTo: called after a diagram cell moved the cycle */
-  constructor({ geom, tables }, { onGoTo = () => {} } = {}) {
+  /**
+   * @param {{geom, tables}} content
+   * @param {{onGoTo?: () => void, designSource?: boolean, onSource?: Function, onEntry?: Function, message?: Function}} opts onGoTo: called after
+   *   a diagram cell moved the cycle. designSource: offer the run source "Generated design" and "Generated design with M" (HDL Design Studio
+   *   DS-3; see run-source.js); onSource, onEntry: as RunSource's; message(text): a failure of the export, to the console;
+   *   variant: the processor shown (CH08 by default; see above); design: a design loaded before the view is made, which a processor without a
+   *   teaching model runs from the start (RunSource's `design`)
+   */
+  constructor({ geom, tables }, { onGoTo = () => {}, designSource = false, onSource = null, onEntry = null, message = null, variant = CH08, design = null } = {}) {
     Object.assign(this, { geom, tables, onGoTo });
+    const V = variant;
+    const S = V.S;
+    this.V = V;
+    this.S = S;
     const saved = (k, list, d) => { const v = store.get(k); return list.includes(v) ? v : d; };
-    this.options = {
-      hazard: saved('pips.pipe.hazard', HAZARD_MODES, 'full'),
-      predictor: saved('pips.pipe.predictor', PREDICTORS, 'none'),
-      entries: Number(saved('pips.pipe.entries', ENTRIES.map(String), '8')),
-      resolution: saved('pips.pipe.resolution', ['ex', 'id'], 'ex'),
-    };
+    this.options = V.options ? {
+      hazard: saved(`${V.key}.hazard`, HAZARD_MODES, 'full'),
+      predictor: saved(`${V.key}.predictor`, PREDICTORS, 'none'),
+      entries: Number(saved(`${V.key}.entries`, ENTRIES.map(String), '8')),
+      resolution: saved(`${V.key}.resolution`, ['ex', 'id'], 'ex'),
+    } : { hazard: 'full', predictor: 'none', entries: 8, resolution: 'ex' }; // a processor without the teaching model's settings: the design's own
+    // the run source: the teaching model (the default) or the netlist generated from the design, loaded on demand. The design has the complete
+    // hazard unit, resolves in EX and has no predictor: a setting that needs another leaves the option disabled, with the reason
+    this.rs = designSource ? new RunSource({ view: V.runView, onSource, onEntry, message, design,
+      unavailable: () => (V.unavailable ? V.unavailable(this) : designUnavailable({ view: 'pipe', memsys: this.memsys, predictor: this.options.predictor !== 'none',
+        early: this.early, hazard: this.options.hazard !== 'full' })),
+      apply: () => { this.model = this.makeModel(); this.syncControls(); this.load(this.program); } }) : null;
     this.model = this.makeModel();
     this.flow = flowControl();
     this.flowCycle = -1; // the cycle last animated
@@ -94,36 +158,40 @@ export class PipeView {
     this.loaded = false;
     this.decimal = false;
     this.diagStart = null; // first column of the diagram window; null: follow the current cycle
-    this.fold = store.get('pips.pipe.fold') === '1'; // fold repeated loop iterations (WS-F-141)
-    this.stopOn = new Set((store.get('pips.pipe.stop') ?? '').split(',').filter((k) => STOP_EVENTS.includes(k))); // WS-F-091
+    this.fold = store.get(`${V.key}.fold`) === '1'; // fold repeated loop iterations (WS-F-141)
+    this.stopOn = new Set((store.get(`${V.key}.stop`) ?? '').split(',').filter((k) => STOP_EVENTS.includes(k))); // WS-F-091
     this.summary = null; // {model, cycle, value}: the run summary, kept while the cycle stays
 
-    this.dp = new DatapathView(geom, { title: S.diagramTitle, description: geom.alt, valueAt: VALUE_AT, labelBounds: true, nearColours: true,
-      info: SIGNAL_INFO, bands: stageBands(geom) });
+    this.dp = new DatapathView(geom, { title: S.diagramTitle, description: geom.alt, valueAt: V.valueAt(geom), labelBounds: true, nearColours: true,
+      info: V.info, bands: stageBands(geom), ...(V.ids ? { ids: V.ids } : {}) });
     const check = (label, on) => el('label.toggle', {}, el('input', { type: 'checkbox', onchange: (e) => on(e.target.checked) }), ` ${label}`);
     this.selects = {}; // option -> its select element
     const select = (label, key, values, names, title = null) => el('label.toggle', { title }, `${label} `, this.selects[key] = el('select', {
       'aria-label': label,
       onchange: (e) => this.setOption(key, key === 'entries' ? Number(e.target.value) : e.target.value),
     }, values.map((v) => el('option', { value: v, text: names ? names[v] : String(v), selected: String(this.options[key]) === String(v) }))));
-    this.entriesSel = select(S.entries, 'entries', ENTRIES);
-    this.hazardSel = select(S.hazard, 'hazard', ['full', 'stall', 'memwb', 'mem', 'none'], S.hazards, S.hazardTitle);
-    this.extBanner = el('p.pp-ext', { text: S.extBanner, title: S.extBanner, role: 'note' });
+    if (V.options) {
+      this.entriesSel = select(S.entries, 'entries', ENTRIES);
+      this.hazardSel = select(S.hazard, 'hazard', ['full', 'stall', 'memwb', 'mem', 'none'], S.hazards, S.hazardTitle);
+      this.extBanner = el('p.pp-ext', { text: S.extBanner, title: S.extBanner, role: 'note' });
+    }
     this.syncControls();
     this.status = el('span.dp-status.mono', { role: 'status', 'aria-live': 'polite' });
-    // display settings and export, in the panel heading (main.js puts headerTools there)
+    // display settings and export, in the panel heading (main.js puts headerTools there); the signal flow and the marching paths only where
+    // the variant says which connections a cycle uses
     this.headerTools = menu(S.display,
-      this.flow.root,
-      this.dp.marchToggle,
+      V.paths ? this.flow.root : null,
+      V.paths ? this.dp.marchToggle : null,
       this.dp.colourToggle,
       check(STRINGS.single.showAll, (on) => this.dp.setShowAll(on)),
       check(STRINGS.single.decimal, (on) => { this.decimal = on; this.render(); }),
       el('button', { type: 'button', text: S.exportSvg, onclick: () => this.exportSvg() }),
-      el('button', { type: 'button', text: S.exportPng, onclick: () => this.exportPng() }));
+      el('button', { type: 'button', text: S.exportPng, onclick: () => this.exportPng() }),
+      this.rs ? el('button', { type: 'button', text: STRINGS.single.exportSv, onclick: () => this.rs.exportSv() }) : null);
     this.strip = el('div.pp-strip', { role: 'group', 'aria-label': S.stripLabel });
     const stopBox = (k) => el('label.toggle', {}, el('input', { type: 'checkbox', checked: this.stopOn.has(k), onchange: (e) => {
       if (e.target.checked) this.stopOn.add(k); else this.stopOn.delete(k);
-      store.set('pips.pipe.stop', [...this.stopOn].join(','));
+      store.set(`${V.key}.stop`, [...this.stopOn].join(','));
       this.showStopCount();
     } }), ` ${S.stopEvents[k]}`);
     this.stopMenu = menu(S.stopOn, el('p.note', { text: S.stopOnTitle }), ...STOP_EVENTS.map(stopBox));
@@ -131,26 +199,22 @@ export class PipeView {
     this.showStopCount();
     this.root = el('div.col', {},
       el('div.panel-tools.pp-tools', {},
-        this.hazardSel,
-        select(S.resolution, 'resolution', ['ex', 'id'], S.resolutions, S.resolutionTitle),
-        select(S.predictor, 'predictor', PREDICTORS, S.predictors),
-        this.entriesSel,
-        this.stopMenu),
-      this.extBanner,
+        ...(V.options ? [this.hazardSel,
+          select(S.resolution, 'resolution', ['ex', 'id'], S.resolutions, S.resolutionTitle),
+          select(S.predictor, 'predictor', PREDICTORS, S.predictors),
+          this.entriesSel] : []),
+        this.stopMenu,
+        this.rs?.field ?? null,
+        ...(V.options ? [] : [this.aboutButton()])),
+      this.rs?.note ?? null,
+      this.extBanner ?? null,
       this.strip,
       this.dp.root,
-      el('p.note.pp-note', { text: S.note, title: S.drawingNote }));
+      // WS-F-058, with a link to the Hazard3 module's three-stage view (DS-7; the author, 2026-11-26)
+      V.options ? el('p.note.pp-note', { title: S.drawingNote }, S.note, S.noteLink ? ' ' : null, S.noteLink ? el('a', { text: S.noteLink, href: hazard3Url() }) : null) : null);
 
     // What a click on an element of the drawing opens: a shared panel or an information tab.
-    const sig = { tab: S.tabSignals };
-    const regs = { tab: S.tabRegisters };
-    const hz = { tab: S.tabHazards };
-    const pred = { tab: S.tabPredictor };
-    this.targets = {
-      pc: { panel: 'regs' }, rf: { panel: 'regs' }, imem: { tab: STRINGS.listing }, dm: { tab: STRINGS.single.tabMemory },
-      r1: regs, r2: regs, r3: regs, r4: regs, fa: hz, fb: hz, bc: hz, immb: pred, padd: pred, pm: pred,
-      dec: sig, alu: sig, bm: sig, tm: sig, tadd: sig, xm: sig, rm: sig, imm: sig, add4: sig, pcm: sig,
-    };
+    this.targets = V.targets(S);
     this.diagramBox = el('div.scroll.pp-diagram');
     this.registersBox = el('div.scroll.pp-registers');
     this.hazardsBox = el('div.scroll.pp-hazards');
@@ -158,10 +222,15 @@ export class PipeView {
     this.cpiBox = el('div.scroll.pp-cpi');
     this.signalsBox = el('div.scroll.pp-signals');
     this.summaryBox = el('div.scroll.pp-summary');
+    if (this.rs) this.rs.start(); // a design chosen in an earlier visit is loaded now, off the default path
   }
+
+  /** The explanation of a variant without the teaching model's settings, behind its "?" button (null in the Chapter 8 view, whose note stays where it was). */
+  aboutButton() { return null; }
 
   /** The Stop on menu names how many conditions are ticked. */
   showStopCount() {
+    const S = this.S;
     this.stopMenu.querySelector('summary').textContent = this.stopOn.size ? `${S.stopOn} (${this.stopOn.size})` : S.stopOn;
   }
 
@@ -171,6 +240,7 @@ export class PipeView {
    * from a stop.
    */
   stopReason() {
+    const S = this.S;
     if (!this.stopOn.size || !this.loaded || this.model.halted || this.model.error) return null;
     const c = this.model.evaluate();
     const e = pipeEvents(c);
@@ -185,14 +255,28 @@ export class PipeView {
   makeModel(historyLimit = undefined, exportMemsys = null) {
     const o = this.options;
     const early = o.resolution === 'id';
+    const exporting = historyLimit === 0;
+    // the run source: the generated design (chosen, loaded and possible with these settings), else the teaching model
+    if (!exporting) this.rs?.refresh();
+    if (this.rs?.using && !(exporting && exportMemsys)) return this.rs.design.create(this.tables, historyLimit === undefined ? {} : { historyLimit });
     return new Pipeline(this.tables, { hazard: early ? 'full' : o.hazard, predictor: o.predictor, entries: o.entries, early, historyLimit,
-      memsys: historyLimit === 0 ? exportMemsys : this.memsys ?? null }); // the exports (historyLimit 0) run on ideal memory, or with the platform devices on a fresh memory system
+      memsys: exporting ? exportMemsys : this.memsys ?? null }); // the exports (historyLimit 0) run on ideal memory, or with the platform devices on a fresh memory system
   }
+
+  /** The generated design runs (the view's `useDesign`, `designEntry` and the revision of the waveform records read this). */
+  get usingDesign() { return Boolean(this.rs?.using); }
+
+  /** The design workspace's edited design, when the generated design runs it (else null). */
+  get working() { return this.rs?.working ?? null; }
+
+  /** Counts the changes of the working design (the waveform records are made again, views.js revision). */
+  get designRev() { return this.rs?.rev ?? 0; }
 
   /** Take another memory system (null: ideal memory, as the book's processor); the program restarts. */
   setMemsys(memsys) {
     this.memsys = memsys;
     this.model = this.makeModel();
+    this.syncControls();
     this.load(this.program);
   }
 
@@ -201,6 +285,10 @@ export class PipeView {
     const m = this.makeModel(0, memsys);
     m.load(this.program ?? { segments: [] });
     const o = this.options;
+    if (this.rs?.using && !memsys) {
+      return { model: m, signals: [...PIPE_SIGNALS, ...PIPE_EXT_SIGNALS.filter((s) => !s.extension)], module: this.rs.design.name, retired: (x) => x.stats.retired,
+        label: `ch08, ${this.working ? 'edited design' : this.rs.pref === 'design-m' ? 'generated design with M' : 'generated design'}` };
+    }
     const label = `ch08, ${this.early ? 'early resolution (extension)' : `hazard ${o.hazard}`}, predictor ${o.predictor}${o.predictor === 'none' ? '' : `/${o.entries}`}`;
     return { model: m, signals: [...PIPE_SIGNALS, ...PIPE_EXT_SIGNALS.filter((s) => this.early || !s.extension)],
       module: 'rv32i_pipe', label, retired: (x) => x.stats.retired };
@@ -212,18 +300,22 @@ export class PipeView {
   get hazard() { return this.model.hazard; }
 
   syncControls() {
-    this.entriesSel.hidden = this.options.predictor === 'none';
-    const hs = this.hazardSel.querySelector('select');
-    hs.disabled = this.early;
-    hs.title = this.early ? S.hazardFixed : '';
-    if (this.early) hs.value = 'full'; else hs.value = this.options.hazard;
-    this.extBanner.hidden = !this.early;
-    this.dp.setVariant('predictor', this.options.predictor !== 'none');
+    if (this.V.options) {
+      const S = this.S;
+      this.entriesSel.hidden = this.options.predictor === 'none';
+      const hs = this.hazardSel.querySelector('select');
+      hs.disabled = this.early;
+      hs.title = this.early ? S.hazardFixed : '';
+      if (this.early) hs.value = 'full'; else hs.value = this.options.hazard;
+      this.extBanner.hidden = !this.early;
+      this.dp.setVariant('predictor', this.options.predictor !== 'none');
+    }
+    this.rs?.sync();
   }
 
   setOption(key, value) {
     this.options[key] = value;
-    store.set(`pips.pipe.${key}`, String(value));
+    store.set(`${this.V.key}.${key}`, String(value));
     this.model = this.makeModel();
     this.syncControls();
     this.load(this.program);
@@ -235,7 +327,7 @@ export class PipeView {
     for (const k of ['hazard', 'predictor', 'entries', 'resolution']) {
       if (o[k] === null || o[k] === undefined) continue;
       this.options[k] = o[k];
-      store.set(`pips.pipe.${k}`, String(o[k]));
+      store.set(`${this.V.key}.${k}`, String(o[k]));
       if (this.selects[k]) this.selects[k].value = String(o[k]);
     }
     this.model = this.makeModel();
@@ -251,6 +343,7 @@ export class PipeView {
     this.diagStart = null;
     this.flowCycle = -1;
     this.summary = null;
+    this.rs?.sync();
     this.render();
   }
 
@@ -272,17 +365,23 @@ export class PipeView {
 
   // --- formatting ------------------------------------------------------------------------
   fmt(name, v) {
-    const s = SIGNAL_INFO[name];
+    const s = this.V.info[name];
     if (s.width === 32) return this.decimal ? `${hex8(v)} (${signed(v)})` : hex8(v);
     if (s.kind === 'control' || /^(op|funct3)_/.test(name)) return binary(v, s.width);
     return String(v);
   }
 
+  /** What a control value selects (the signal information's `values`; a variant may add the words of codes). */
+  meaning(name, v) { return meaning(name, v, this.V.info); }
+
+  /** What a signal's hover shows; a variant with display texts adds what the signal is (`signalText`). */
   tip(name, v) {
-    const s = SIGNAL_INFO[name];
-    const m = meaning(name, v);
-    if (s.width === 32) return `${name} = ${hex8(v)} = ${signed(v)}`;
-    return `${name} = ${binary(v, s.width)}${s.width > 1 ? ` (${v})` : ''}${m ? ` → ${m}` : ''}`;
+    const s = this.V.info[name];
+    const m = this.meaning(name, v);
+    const text = this.signalText(name);
+    const what = text ? ` · ${text}` : '';
+    if (s.width === 32) return `${name} = ${hex8(v)} = ${signed(v)}${what}`;
+    return `${name} = ${binary(v, s.width)}${s.width > 1 ? ` (${v})` : ''}${m ? ` → ${m}` : ''}${what}`;
   }
 
   /** Assembly text of an instruction word (x-numbers, as Chapter 8). */
@@ -293,6 +392,7 @@ export class PipeView {
 
   /** What a seq stands for: {label, pc, bubble, wrong}. */
   describe(seq) {
+    const S = this.S;
     const i = seq ? this.model.instance(seq) : null;
     if (!i) return { label: S.bubble, pc: null, bubble: true, wrong: false };
     if (i.kind === 'bubble') return { label: S.bubble, pc: null, bubble: true, wrong: false, loadUse: true };
@@ -302,37 +402,42 @@ export class PipeView {
 
   name(seq) {
     const d = this.describe(seq);
-    return d.bubble ? S.bubble : `${d.label} (${hex8(d.pc)})`;
+    return d.bubble ? this.S.bubble : `${d.label} (${hex8(d.pc)})`;
   }
 
   // --- rendering -------------------------------------------------------------------------
   render() {
+    const S = this.S;
     const m = this.model;
     const c = m.evaluate();
     const s = c.signals;
     const sigs = new Map();
     const ctls = new Map();
-    for (const d of [...PIPE_SIGNALS, ...PIPE_EXT_SIGNALS]) {
+    for (const d of this.V.signals) {
       const v = s[d.name];
       const tag = d.width === 32 ? (this.decimal ? signed(v) : (v >>> 0).toString(16).padStart(8, '0')) : null;
       const rec = { text: this.fmt(d.name, v), tag, tip: this.tip(d.name, v) };
       sigs.set(d.name, rec); // control bundles are connections too
-      if (d.kind === 'control') ctls.set(d.name, rec);
+      if (this.V.control(d)) ctls.set(d.name, rec);
     }
     this.dp.setValues(sigs, ctls);
-    const paths = pipePaths(s, { predictor: this.options.predictor !== 'none', early: this.early });
+    const paths = this.V.paths ? this.V.paths(s, this) : null; // a variant without paths highlights none and has no signal flow
     this.dp.setPath(this.loaded ? paths : null);
-    this.animate(paths);
+    if (paths) this.animate(paths);
     const marks = [];
     if (this.loaded) {
       if (s.stall_if) marks.push({ id: 'pc', kind: 'hold', text: S.stallMark });
       if (s.flush_id) marks.push({ id: 'r1', kind: 'clear', text: S.flushMark });
       else if (s.stall_id) marks.push({ id: 'r1', kind: 'hold', text: S.stallMark });
       if (s.flush_ex) marks.push({ id: 'r2', kind: 'clear', text: S.flushMark });
+      if (s.div_stall) { // the RV32IM processor's wait for its divider (a signal only its drawing has): the PC, IF/ID and ID/EX hold, EX/MEM takes a bubble
+        for (const id of ['pc', 'r1', 'r2']) if (!marks.some((k) => k.id === id)) marks.push({ id, kind: 'hold', text: S.stallMark });
+        if (s.clear_mem) marks.push({ id: 'r3', kind: 'clear', text: S.flushMark });
+      }
     }
     this.dp.setMarks(marks);
 
-    this.status.textContent = S.status(m.cycle, hex8(m.pc), m.halted, m.error);
+    this.status.textContent = S.status(m.cycle, hex8(m.pc), m.halted, m.error) + (this.rs?.statusSuffix() ?? '');
     this.renderStrip(c);
     const summary = STAGES.map((st) => `${st}: ${this.name(c.seq[st])}`).join('; ');
     this.dp.setDescription(`${this.geom.alt} ${STRINGS.single.thisCycle} (${m.cycle}): ${summary}.`);
@@ -370,8 +475,9 @@ export class PipeView {
   }
 
   renderStrip(c) {
+    const S = this.S;
     const s = c.signals;
-    const held = { IF: s.stall_if, ID: s.stall_id && !s.flush_id };
+    const held = { IF: s.stall_if || s.div_stall, ID: (s.stall_id && !s.flush_id) || s.div_stall, EX: s.div_stall }; // div_stall: the RV32IM processor's wait for its divider
     const gone = { IF: s.flush_id, ID: s.flush_ex && !s.stall_id };
     put(this.strip, ...STAGES.map((st) => {
       const d = this.loaded ? this.describe(c.seq[st]) : { label: S.empty, pc: null, bubble: true };
@@ -389,6 +495,7 @@ export class PipeView {
    * with folding (WS-F-141), a gap of cycles that only folded iterations occupy.
    */
   renderDiagram() {
+    const S = this.S;
     const m = this.model;
     if (!this.loaded) { put(this.diagramBox, el('p.note', { text: S.noProgram })); return; }
     const last = Math.max(m.cycle, m.trace.length - 1);
@@ -433,7 +540,7 @@ export class PipeView {
       : el('th.mono.pd-gap', { text: S.gapHead(c.gap[0], c.gap[1]), title: S.gapTitle(c.gap[0], c.gap[1]) }))));
     const foldBox = el('label.toggle', { title: S.foldTitle }, el('input', { type: 'checkbox', checked: this.fold, onchange: (e) => {
       this.fold = e.target.checked;
-      store.set('pips.pipe.fold', this.fold ? '1' : '0');
+      store.set(`${this.V.key}.fold`, this.fold ? '1' : '0');
       this.diagStart = null;
       this.renderDiagram();
     } }), ` ${S.fold}`);
@@ -445,31 +552,33 @@ export class PipeView {
     put(this.diagramBox, nav,
       folded ? el('p.note', { text: S.foldNone }) : null,
       el('table.listing.pd-table', {}, el('caption', { text: S.diagramCaption }), el('thead', {}, head), el('tbody', {}, rows)),
-      el('p.note', { text: S.legend }));
+      this.note(S.legend, 'legendLabel'));
     const cur = this.diagramBox.querySelector('thead th.pd-cur');
     if (cur && this.diagStart === null) this.diagramBox.scrollLeft = Math.max(0, cur.offsetLeft - this.diagramBox.clientWidth / 2);
   }
 
   renderRegisters(c) {
+    const S = this.S;
     const s = c.signals;
     const status = { 'IF/ID': s.flush_id ? 'clear' : s.stall_id ? 'hold' : 'none', 'ID/EX': s.flush_ex ? 'clear' : 'none' };
     const row = (name) => {
       const v = s[name];
-      const d = SIGNAL_INFO[name];
-      const m = meaning(name, v);
+      const d = this.V.info[name];
+      const m = this.meaning(name, v);
       const extra = name.startsWith('instr_') ? `  ${v ? this.text(v, s[`pc_${name.slice(6)}`] ?? 0) : S.bubble}` : m ? `  → ${m}` : '';
       return el('tr', {}, el('td.mono', { text: name }), el('td.mono', { text: `${d.width === 32 ? hex8(v) : binary(v, d.width)}${extra}` }));
     };
     put(this.registersBox, 
       el('p.mono', { text: `PC: pc_if = ${hex8(s.pc_if)}${s.stall_if ? `  (${S.regStatus.hold.replace('stall', 'stall_if')})` : ''}` }),
-      ...REGISTERS.map(([name, fields]) => el('table.listing.sc-table.pp-reg', {},
+      ...this.V.registers.map(([name, fields]) => el('table.listing.sc-table.pp-reg', {},
         el('caption', { text: `${S.regCaption(name)}${status[name] && status[name] !== 'none' ? ` · ${S.regStatus[status[name]]}` : ''}` }),
         el('thead', {}, el('tr', {}, el('th', { text: S.colField }), el('th', { text: S.colValue }))),
         el('tbody', {}, fields.map(row)))),
-      el('p.note', { text: S.regNever }));
+      S.regNever ? el('p.note', { text: S.regNever }) : null);
   }
 
   renderHazards(c) {
+    const S = this.S;
     const s = c.signals;
     const m = this.model;
     const x = (r) => `x${r}`;
@@ -498,8 +607,8 @@ export class PipeView {
       for (const st of c.stale) lines.push(S.stale(this.name(c.seq.EX), x(st.reg), hex8(st.got), hex8(st.want)));
     }
     const out = ['fwd_sel_a', 'fwd_sel_b', 'stall_if', 'stall_id', 'flush_id', 'flush_ex'].map((n) => {
-      const mm = meaning(n, s[n]);
-      return el('tr', {}, el('td.mono', { text: n }), el('td.mono', { text: binary(s[n], SIGNAL_INFO[n].width) }), el('td.mono', { text: mm ?? '' }));
+      const mm = this.meaning(n, s[n]);
+      return el('tr', {}, el('td.mono', { text: n }), el('td.mono', { text: binary(s[n], this.V.info[n].width) }), el('td.mono', { text: mm ?? '' }));
     });
     const st = m.stats;
     put(this.hazardsBox, 
@@ -515,6 +624,7 @@ export class PipeView {
   }
 
   renderPredictor(c) {
+    const S = this.S;
     const s = c.signals;
     const bp = this.model.bp;
     if (bp.kind === 'none') { put(this.predictorBox, el('p', { text: S.predNone }), el('p.note', { text: S.predHardwareNote })); return; }
@@ -544,6 +654,7 @@ export class PipeView {
   }
 
   renderCpi() {
+    const S = this.S;
     const m = this.model;
     const st = m.stats;
     const n = st.retired;
@@ -573,6 +684,7 @@ export class PipeView {
 
   /** Branches predicted correctly out of all branches, for the chosen predictor (WS-F-142). */
   predText() {
+    const S = this.S;
     const ps = predictionStats(this.model.stats);
     const o = this.options;
     const kind = `${S.predictors[o.predictor]}${o.predictor === 'none' ? '' : `, ${o.entries} entries`}`;
@@ -585,6 +697,7 @@ export class PipeView {
    * tell them apart (WS-U-032); the table under it says the same.
    */
   cpiBar(cp) {
+    const S = this.S;
     const parts = cp.parts.filter((x) => x.key === 'base' || x.value > 0);
     const label = parts.map((x) => `${S.cpiParts[x.key]} ${fix(x.value)}`).join(', ');
     const bar = el('div.cpi-bar', { role: 'img', 'aria-label': S.cpiBarLabel(`${label}; total ${fix(cp.model)}`) },
@@ -600,6 +713,7 @@ export class PipeView {
 
   /** Lost cycles by cause, with the instructions and the cycles of each (WS-F-140); kept while the cycle stays. */
   renderSummary() {
+    const S = this.S;
     const m = this.model;
     if (!this.loaded) { put(this.summaryBox, el('p.note', { text: S.noProgram })); return; }
     if (this.summary?.model === m && this.summary.cycle === m.cycle) return;
@@ -617,41 +731,61 @@ export class PipeView {
     };
     const head = (...t) => el('thead', {}, el('tr', {}, t.map((x) => el('th', { text: x }))));
     const causes = Object.keys(totals).filter((k) => k !== 'branchWait' || this.early);
-    put(this.summaryBox, 
-      el('p.note', { text: S.modeNote(S.hazardLong[this.hazard]) }),
+    const prediction = this.predText();
+    put(this.summaryBox,
+      this.modeLine(),
       el('table.listing.sc-table', {}, el('caption', { text: S.summaryTotals }), head(S.colCause, S.colEvents, S.colLost),
         el('tbody', {}, causes.map((k) => el('tr', {}, el('td', { text: S.causes[k] }), el('td.mono', { text: String(totals[k].events) }),
           el('td.mono', { text: String(totals[k].lost) }))))),
-      el('p', { text: this.predText() }),
+      prediction ? el('p', { text: prediction }) : null,
       rows.length ? el('table.listing.sc-table.pp-sumtable', {}, el('caption', { text: S.summaryCaption(m.cycle) }),
         head(S.colCause, S.colInstrs, S.colEvents, S.colLost, S.colCycles),
         el('tbody', {}, rows.map((r) => el('tr', {}, el('td', { text: S.causes[r.cause] }), el('td.mono', { text: what(r) }),
           el('td.mono', { text: String(r.count) }), el('td.mono', { text: String(r.lost) }), el('td', {}, links(r.cycles))))))
         : el('p', { text: S.summaryNone }),
-      el('p.note', { text: S.summaryNote }),
+      this.note(S.summaryNote, 'summaryNoteLabel'),
       this.early ? el('p.pp-ext', { text: S.extBanner }) : null);
   }
 
+  /** The line that names the hazard mode (above the run summary); a processor without modes has none. */
+  modeLine() {
+    const S = this.S;
+    return el('p.note', { text: S.modeNote(S.hazardLong[this.hazard]) });
+  }
+
+  /** An explanation under a table or a diagram: a paragraph (a variant may put it behind a "?" button, named by the string that `label` names). */
+  note(text) { return el('p.note', { text }); }
+
   renderSignals(c) {
+    const S = this.S;
     const s = c.signals;
     const groups = [...STAGES, 'hazard'];
+    const described = this.describesSignals;
     const rows = [];
     for (const g of groups) {
-      rows.push(el('tr.pp-group', {}, el('th', { colspan: 4, scope: 'rowgroup', text: g === 'hazard' ? S.hazardStage : g })));
-      const ext = PIPE_EXT_SIGNALS.filter((x) => x.stage === g && (this.early || !x.extension));
-      for (const d of [...PIPE_SIGNALS.filter((x) => x.stage === g), ...ext]) {
+      rows.push(el('tr.pp-group', {}, el('th', { colspan: described ? 5 : 4, scope: 'rowgroup', text: g === 'hazard' ? S.hazardStage : g })));
+      for (const d of this.V.signals.filter((x) => x.stage === g && (this.early || !x.extension))) {
         const v = s[d.name];
         rows.push(el('tr', {}, el('td.mono', { text: d.name }), el('td.mono', { text: d.width === 32 ? hex8(v) : binary(v, d.width) }),
-          el('td.mono', { text: d.width === 32 ? signed(v) : String(v) }), el('td.mono', { text: meaning(d.name, v) ?? '' })));
+          el('td.mono', { text: d.width === 32 ? signed(v) : String(v) }), el('td.mono', { text: this.meaning(d.name, v) ?? '' }),
+          described ? el('td', { text: this.signalText(d.name) }) : null));
       }
     }
-    put(this.signalsBox, el('p.note', { text: S.drawingNote }), el('table.listing.sc-signals', {}, el('caption', { text: S.signalsCaption }),
-      el('thead', {}, el('tr', {}, [STRINGS.single.colSignal, STRINGS.single.colCode, STRINGS.single.colDecimal, STRINGS.single.colMeaning].map((t) => el('th', { text: t })))),
+    put(this.signalsBox, this.note(S.drawingNote, 'drawingNoteLabel'), el('table.listing.sc-signals', {}, el('caption', { text: S.signalsCaption }),
+      el('thead', {}, el('tr', {}, [STRINGS.single.colSignal, STRINGS.single.colCode, STRINGS.single.colDecimal, STRINGS.single.colMeaning,
+        ...(described ? [S.colDescription] : [])].map((t) => el('th', { text: t })))),
       el('tbody', {}, rows)));
   }
 
+  /** Whether the signals table has a column that says what each signal is (a variant with display texts). */
+  get describesSignals() { return false; }
+
+  /** What a signal is, in words ('' where the variant has no text). */
+  signalText() { return ''; }
+
   // --- export (WS-U-004) -----------------------------------------------------------------
   caption() {
+    const S = this.S;
     const o = this.options;
     const bp = o.predictor === 'none' ? '' : `, ${S.predictors[o.predictor]} ${o.entries}`;
     const early = this.early ? `, ${S.resolutions.id}` : '';
@@ -659,7 +793,7 @@ export class PipeView {
   }
 
   exportSvg() {
-    download(`ch08-cycle${this.model.cycle}.svg`, this.dp.exportSvg(this.caption()), 'image/svg+xml');
+    download(`${this.V.file}-cycle${this.model.cycle}.svg`, this.dp.exportSvg(this.caption()), 'image/svg+xml');
   }
 
   exportPng() {
@@ -672,7 +806,7 @@ export class PipeView {
       cv.height = img.height;
       cv.getContext('2d').drawImage(img, 0, 0);
       URL.revokeObjectURL(url);
-      cv.toBlob((b) => b && download(`ch08-cycle${this.model.cycle}.png`, b, 'image/png'));
+      cv.toBlob((b) => b && download(`${this.V.file}-cycle${this.model.cycle}.png`, b, 'image/png'));
     };
     img.src = url;
   }

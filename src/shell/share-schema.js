@@ -15,7 +15,7 @@ export function shareSchema(arch) {
   return {
     arch: arch.id,
     views: arch.views.map((v) => v.id),
-    profiles: arch.engine.profiles.map((p) => p.id),
+    profiles: arch.engine.profiles.filter((p) => p.menu !== false).map((p) => p.id), // v16 draft: a view's own profile (Profile.menu false) is not one a link names
     // contract v9: each profile's variant, the variant of this page and its first profile (the default of a link)
     variantOf: Object.fromEntries(arch.engine.profiles.map((p) => [p.id, p.variant ?? null])),
     activeVariant: arch.activeVariant ?? null,
@@ -37,6 +37,8 @@ export function shareSchema(arch) {
     // `companions: [{name, text}]` of a single program
     viewCompanions: (arch.language.companions ?? []).filter((c) => c.editor === 'view').map((c) => c.extension.toLowerCase()),
     extensions: projectExtensions(arch),
+    // v16 draft (Descriptor.designs; Design Studio DS-2): the ids of the designs a state may carry, as base + overlay (the field `design`)
+    designs: (arch.designs?.files ?? []).map((f) => f.id),
   };
 }
 

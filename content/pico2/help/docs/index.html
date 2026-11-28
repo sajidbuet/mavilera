@@ -108,7 +108,7 @@
         <li><a href="#exercises">Exercises</a></li>
         <li><a href="#files">Files and sharing</a></li>
         <li><a href="#editions">Lite and Full</a></li>
-        <li><a href="#hardware">A real Pico 2: the Hardware tab (beta)</a></li>
+        <li><a href="#hardware">A real Pico 2: the Hardware tab</a></li>
         <li><a href="#offline">Offline use and privacy</a></li>
         <li><a href="#checks">How the models were checked</a></li>
         <li><a href="#limits">Limits of the model</a></li>
@@ -332,7 +332,7 @@
       <h2 id="templates">Sample projects</h2>
       <p>Sample projects, in the toolbar, are grouped by topic. Each begins with what it shows and what to try. Pico Lite
         lists the samples in assembly and MAVILERA C; Pico Full lists those in assembly and in Pico SDK C, which also run on a
-        real Pico 2 (the Hardware tab). The laboratory's tests run every one of them and check what its comment says.</p>
+        real Pico 2 (the Hardware tab), and six in MicroPython, which run only on a real Pico 2 that already runs MicroPython (Run on board; none has been tried on a board yet). The laboratory's tests run every simulated one of them and check what its comment says.</p>
       <div class="wrap-table"><table>
         <thead><tr><th>Group</th><th>Sample project</th><th>Language</th></tr></thead>
         <tbody>
@@ -341,6 +341,8 @@
           <tr><td>Getting started</td><td>Blink GP25 with the SIO and TIMER0</td><td>Assembly</td></tr>
           <tr><td>Getting started</td><td>Hello with printf (Pico SDK)</td><td>Pico SDK C (Full)</td></tr>
           <tr><td>Getting started</td><td>Blink the LED (Pico SDK)</td><td>Pico SDK C (Full)</td></tr>
+          <tr><td>Getting started</td><td>Hello, MicroPython</td><td>MicroPython (Full, on a board)</td></tr>
+          <tr><td>Getting started</td><td>Heartbeat (never ends: stop it with Interrupt)</td><td>MicroPython (Full, on a board)</td></tr>
           <tr><td>A complete project</td><td>SOS in Morse code, with meters on the LCD and a button (Pico SDK)</td><td>Pico SDK C (Full)</td></tr>
           <tr><td>Digital input and output</td><td>A button on GP15 counts presses</td><td>MAVILERA C</td></tr>
           <tr><td>Digital input and output</td><td>An LED and its resistor</td><td>MAVILERA C + circuit</td></tr>
@@ -348,9 +350,12 @@
           <tr><td>Digital input and output</td><td>A transistor switches an LED</td><td>MAVILERA C + circuit</td></tr>
           <tr><td>Digital input and output</td><td>A bouncing button and a capacitor</td><td>MAVILERA C + circuit</td></tr>
           <tr><td>Digital input and output</td><td>A button by interrupt (Pico SDK)</td><td>Pico SDK C (Full)</td></tr>
+          <tr><td>Digital input and output</td><td>Blink the LED</td><td>MicroPython (Full, on a board)</td></tr>
+          <tr><td>Digital input and output</td><td>Read a button</td><td>MicroPython (Full, on a board)</td></tr>
           <tr><td>Timers and interrupts</td><td>Measuring time with time_us</td><td>MAVILERA C</td></tr>
           <tr><td>Timers and interrupts</td><td>A timer alarm interrupt (Xh3irq)</td><td>Assembly</td></tr>
           <tr><td>Timers and interrupts</td><td>A repeating timer (Pico SDK)</td><td>Pico SDK C (Full)</td></tr>
+          <tr><td>Timers and interrupts</td><td>Time a calculation</td><td>MicroPython (Full, on a board)</td></tr>
           <tr><td>Serial: UART</td><td>Hello over UART</td><td>Assembly</td></tr>
           <tr><td>Serial: UART</td><td>Echo over UART in capitals</td><td>Assembly</td></tr>
           <tr><td>Serial: UART</td><td>Echo in capitals (Pico SDK)</td><td>Pico SDK C (Full)</td></tr>
@@ -367,6 +372,7 @@
           <tr><td>PWM and sound</td><td>Twinkle, Twinkle, Little Star (in a loop)</td><td>MAVILERA C</td></tr>
           <tr><td>PWM and sound</td><td>Fade the LED with PWM (Pico SDK)</td><td>Pico SDK C (Full)</td></tr>
           <tr><td>PWM and sound</td><td>A tone from PWM (Pico SDK)</td><td>Pico SDK C (Full)</td></tr>
+          <tr><td>PWM and sound</td><td>Fade the LED with PWM</td><td>MicroPython (Full, on a board)</td></tr>
           <tr><td>I2C</td><td>An I2C temperature sensor (MCP9808)</td><td>MAVILERA C</td></tr>
           <tr><td>I2C</td><td>Text on an I2C LCD</td><td>MAVILERA C</td></tr>
           <tr><td>I2C</td><td>An I2C temperature sensor (Pico SDK)</td><td>Pico SDK C (Full)</td></tr>
@@ -426,9 +432,9 @@
       <p>The stable laboratory holds one program in assembly language or in MAVILERA C (<strong>Pico Lite</strong>). A second
         edition, <strong>Pico Full</strong>, has projects of several files, C written for the Raspberry Pi Pico SDK and built in
         the browser by the SDK's own compiler (a download of about 25 MB, asked for at the first build and then kept), the import
-        of SDK-built UF2 and ELF files, and loading onto a real Pico 2. Pico Full is offered in the <strong>beta release</strong>
-        (MAVILERA 1.7.0-beta.2, at <code>sajidlab.org/mavilera/beta/</code>) and is not yet part of the stable release. Where it is
-        offered, the switch beside the laboratory's name changes the edition; each edition keeps its own program.</p>
+        of SDK-built UF2 and ELF files, and loading onto a real Pico 2. From MAVILERA 1.7.0 Pico Full is part of the stable
+        release (not of the offline file, since its compiler is a download). The switch beside the laboratory's name changes the
+        edition; each edition keeps its own program.</p>
       <ul>
         <li><strong>Sample projects</strong> in Pico Full are the assembly ones and those marked <em>(Pico SDK)</em>; the tabs C
           and Assembly sort them. The last, <em>SOS in Morse code, with meters on the LCD and a button</em>, uses the GPIOs, a timer
@@ -441,10 +447,12 @@
           also prints over its USB cable.</li>
       </ul>
 
-      <h2 id="hardware">A real Pico 2: the Hardware tab (beta)</h2>
-      <p class="note"><strong>Status, MAVILERA 1.7.0-beta.2:</strong> loading onto a board has been tested with simulated USB
-        devices only, not yet with a real Pico 2. If a load fails, <em>Download .uf2</em> and copying the file to the RP2350 drive
-        always works. Please report what happened on GitHub.</p>
+      <h2 id="hardware">A real Pico 2: the Hardware tab</h2>
+      <p class="note"><strong>Status:</strong> loading onto a board was tried on a Pico 2 W in Chrome and Edge on 2026-11-22 to
+        2026-11-25 (imported .uf2 files and Pico SDK C projects built here: load, check, run, the UART monitor, loads interrupted at
+        10 to 90 %, and restarting a running board by itself). Programs written here in assembly or MAVILERA C have been checked
+        only in the simulator, not yet on a board; other boards have not been tried. If the board is unplugged or reset during a load, it starts in BOOTSEL mode by itself: load again. If a load fails, <em>Download .uf2</em> and copying the file to the RP2350 drive always works. Please report what
+        happened on GitHub.</p>
       <p>In Pico Full the <strong>Hardware</strong> tab at the top holds everything about a real board, apart from the simulator
         (which keeps running). It needs Chrome or Edge on a computer (WebUSB); the UART monitor also works in Firefox 151 or
         later (Web Serial). Each card has a <strong>?</strong> button with its explanation.</p>
@@ -470,9 +478,21 @@
         <li>Check the question (it names the board's serial number and the build) and press Enter.</li>
         <li>After the restart, connect the UART monitor to see the program's output.</li>
       </ol>
-      <p>A load that stops leaves the board in BOOTSEL mode: the part that marks the program as runnable is written last. The
-        laboratory never changes the board's one-time-programmable memory or a partition table. On Linux the browser needs a udev
-        rule for the USB IDs 2e8a:000f and 2e8a:0009.</p>
+      <p><strong>Programs written in assembly or MAVILERA C.</strong> They keep their addresses on the board: the laboratory adds a
+        short board start-up after the code, which turns interrupts off, runs clk_ref and clk_sys from the crystal undivided, puts
+        the PLLs and the peripherals into reset and sets sp, then jumps to <code>_start</code>, so that the program starts as in
+        the simulator. Without the tick <em>Keep after a reset (flash)</em> in the Program card, Load writes it into RAM, where it
+        is gone at the next reset or power-off; ticked, into the flash, which the Pico 2 copies into RAM at every start. Download
+        .uf2 follows the same choice. When the program ends (<code>ebreak</code>), the board stops there and the pins stay as they
+        were. A program that writes zero to <code>mtvec</code> ends differently on a board; the Program card says so. Checked in
+        the simulator and against a simulated board only, not yet on a real Pico 2.</p>
+      <p><strong>Restarting a running board.</strong> If the Pico 2 is running a program, Load to Pico, Check, Probe board, Run and Save flash restart it into BOOTSEL mode by themselves, so you need not hold BOOTSEL. For a program built with the official Pico SDK and USB output (here: Output = UART and USB), the page sends a restart request to the program's USB reset connection. Chrome and Edge on Windows refuse to send that request in the form the Pico SDK documents, so the page then sends it in a second form; the official Pico SDK firmware accepts it because it does not check which form arrives, but other firmware, or a program built with a different SDK version, may refuse it. If the restart fails, hold BOOTSEL while you plug the Pico 2 in, then try again. Tried on a Pico 2 W in Chrome and Edge on Windows 11, 2026-11-23 and 2026-11-24.</p>
+      <p>A Pico 2 running MicroPython is restarted through its USB serial port: the page types <code>machine.bootloader()</code> at its prompt (the browser asks once for the port, in its serial port list; if its USB list opens first and shows nothing, close it, and if the page then asks you to press the button again, the next press opens the serial port list straight away). Loading a program then replaces MicroPython, and the confirmation says so; to get MicroPython back, copy its UF2 file to the RP2350 drive. Tried on a Pico 2 W (MicroPython 1.29) in Chrome and Edge on Windows 11, 2026-11-24.</p>
+      <p>Probe board, Check and Save flash only read the board. When they had to restart a running Pico 2 to do so, the tick box <em>Run program after reading</em> (Board section) decides what follows: ticked, the board starts its program again; not ticked, it stays in BOOTSEL mode.</p>
+      <p>A load that stops leaves the board in BOOTSEL mode: the part that marks the program as runnable is erased first and
+        written last. The laboratory never changes the board's one-time-programmable memory or a partition table. On Linux the
+        browser needs a udev rule for the USB IDs 2e8a:000f and 2e8a:0009.</p>
+      <p><strong>The board no longer appears on the computer.</strong> If the Pico 2 no longer appears although it is plugged in (no RP2350 drive, no board in the browser's list), plug it into another USB port. If the first port then stops working for every device, a mouse too, the computer's USB port has stopped responding: shut the computer down fully and switch it on again. The likely reason (not proven): every load restarts the board, so it leaves and rejoins USB several times, and after many such quick reconnects the computer's USB controller can switch that port's data connection off while still powering it; a full power-off resets the controller. This was seen twice, on one Windows 11 computer on 2026-11-23, both times while the board restarted into BOOTSEL mode; the board and its program were not affected.</p>
 
       <h2 id="offline">Offline use and privacy</h2>
       <p>Every computation runs in your browser. MAVILERA has no account, sends no telemetry and uploads nothing. After a

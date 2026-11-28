@@ -84,9 +84,92 @@ export function highlightC(line, inComment) {
   return [out, inComment];
 }
 
+const PY_WORDS = new Set(['False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue', 'def', 'del', 'elif',
+  'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in', 'is', 'lambda', 'nonlocal', 'not', 'or', 'pass', 'raise',
+  'return', 'try', 'while', 'with', 'yield']);
+
+/**
+ * One line of Python (a script language, contract v15 draft: pico2 MicroPython), highlighted: keywords, numbers, strings (also with
+ * a prefix r, b, f, u and in triple quotes across lines), `#` comments and decorators. `open` is the triple-quote string open at the
+ * start of the line ('"""' or "'''"), or ''. Returns [html, open]. Original code: no grammar or lexer of another editor.
+ */
+export function highlightPython(line, open) {
+  let out = '', i = 0;
+  const span = (cls, s) => `<span class="${cls}">${escape(s)}</span>`;
+  while (i < line.length) {
+    if (open) {
+      const end = line.indexOf(open, i);
+      const stop = end < 0 ? line.length : end + 3;
+      out += span('tok-string', line.slice(i, stop));
+      i = stop;
+      if (end >= 0) open = '';
+      continue;
+    }
+    const rest = line.slice(i);
+    let m;
+    if (rest[0] === '#') { out += span('tok-comment', rest); break; }
+    if ((m = /^[rRbBfFuU]{0,2}("""|''')/.exec(rest))) { // a triple-quoted string: to its end on this line, or to the end of the line
+      const end = rest.indexOf(m[1], m[0].length);
+      const stop = end < 0 ? rest.length : end + 3;
+      open = end < 0 ? m[1] : '';
+      out += span('tok-string', rest.slice(0, stop)); i += stop;
+      continue;
+    }
+    if ((m = /^[rRbBfFuU]{0,2}("(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?)/.exec(rest))) out += span('tok-string', m[0]);
+    else if ((m = /^(0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*\.?\d*(?:[eE][+-]?\d+)?)/.exec(rest))) out += span('tok-immediate', m[0]);
+    else if ((m = /^@[A-Za-z_][\w.]*/.exec(rest))) out += span('tok-directive', m[0]);
+    else if ((m = /^[A-Za-z_]\w*/.exec(rest))) out += PY_WORDS.has(m[0]) ? span('tok-mnemonic', m[0]) : escape(m[0]);
+    else { m = [line[i]]; out += escape(line[i]); }
+    i += m[0].length;
+  }
+  return [out, open];
+}
+
+// Verilog and SystemVerilog keywords that the highlighter marks (IEEE 1800 keywords; the synthesisable part and what the
+// generated modules use, not the whole list)
+const SV_WORDS = new Set(['module', 'endmodule', 'input', 'output', 'inout', 'logic', 'wire', 'reg', 'bit', 'signed', 'unsigned',
+  'parameter', 'localparam', 'assign', 'always', 'always_comb', 'always_ff', 'always_latch', 'initial', 'begin', 'end', 'if', 'else',
+  'case', 'casez', 'casex', 'unique', 'priority', 'endcase', 'default', 'for', 'generate', 'endgenerate', 'genvar', 'function',
+  'endfunction', 'return', 'posedge', 'negedge', 'or', 'and', 'not', 'integer', 'typedef', 'enum', 'struct', 'packed']);
+
+/**
+ * One line of Verilog or SystemVerilog (DS-5 step 1, the RTL tab of the design workspace), highlighted: keywords, numbers (sized
+ * and based, such as 4'b10x1, 32'h0, 'b1, and plain decimals), strings, `//` and block comments, compiler directives (`define,
+ * `timescale) and system tasks ($readmemh). `inComment` says whether a block comment is open at the start of the line. Returns
+ * [html, inComment]. Original code.
+ */
+export function highlightVerilog(line, inComment) {
+  let out = '';
+  let i = 0;
+  const span = (cls, s) => `<span class="${cls}">${escape(s)}</span>`;
+  while (i < line.length) {
+    if (inComment) {
+      const end = line.indexOf('*/', i);
+      const stop = end < 0 ? line.length : end + 2;
+      out += span('tok-comment', line.slice(i, stop));
+      i = stop;
+      inComment = end < 0;
+      continue;
+    }
+    const rest = line.slice(i);
+    let m;
+    if (rest.startsWith('//')) { out += span('tok-comment', rest); break; }
+    if (rest.startsWith('/*')) { inComment = true; out += span('tok-comment', '/*'); i += 2; continue; }
+    if ((m = /^"(?:\\.|[^"\\])*"?/.exec(rest))) out += span('tok-string', m[0]);
+    else if ((m = /^(?:\d[\d_]*)?'[sS]?[bBoOdDhH][0-9a-fA-FxXzZ?_]+|^'[01xXzZ]|^\d[\d_]*(?:\.\d+)?/.exec(rest))) out += span('tok-immediate', m[0]);
+    else if ((m = /^`[A-Za-z_]\w*/.exec(rest))) out += span('tok-directive', m[0]);
+    else if ((m = /^\$[A-Za-z_]\w*/.exec(rest))) out += span('tok-directive', m[0]);
+    else if ((m = /^[A-Za-z_]\w*/.exec(rest))) out += SV_WORDS.has(m[0]) ? span('tok-mnemonic', m[0]) : escape(m[0]);
+    else { m = [line[i]]; out += escape(line[i]); }
+    i += m[0].length;
+  }
+  return [out, inComment];
+}
+
 export class Editor {
   // listId: the completion list's element id (several editors on one page, pico2 P1-F1 projects, need their own)
-  constructor({ language, onChange, onCursorLine, onHoverLine = null, onGutterClick = null, listId = 'ed-complete' }) {
+  // label (DS-5 step 1): the text area's accessible name, where it is not the program editor
+  constructor({ language, onChange, onCursorLine, onHoverLine = null, onGutterClick = null, listId = 'ed-complete', label = STRINGS.editor }) {
     this.words = language.editor; // contract: mnemonics, registers, help, detail
     this.comment = language.comment;
     this.syn = { mnemonics: new Set(language.editor.mnemonics), registers: new Set(language.editor.registers), comment: language.comment };
@@ -109,7 +192,7 @@ export class Editor {
       // the string: el() leaves out an attribute whose value is false, and a text area without it is spell-checked
       // (red underlines under mnemonics; GUI walkthrough, 2026-11-11)
       spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', wrap: 'off',
-      'aria-label': STRINGS.editor, 'aria-autocomplete': 'list', 'aria-controls': listId,
+      'aria-label': label, 'aria-autocomplete': 'list', 'aria-controls': listId,
       oninput: (e) => { this.showTip(null); this.render(); this.onChange?.(this.area.value); if (e.isTrusted) this.complete(); else this.closeList(); },
       onscroll: () => { this.syncScroll(); this.closeList(); this.showTip(null); },
       onkeydown: (e) => this.key(e),
@@ -231,11 +314,11 @@ export class Editor {
     if (e.key === 'Escape') { this.tabLeaves = true; return; }
     if (e.key === 'Tab' && this.tabLeaves) { this.tabLeaves = false; return; }
     this.tabLeaves = false;
-    if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+    if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.shiftKey && !this.area.readOnly) { // read-only: Tab moves the focus on
       e.preventDefault();
       const s = this.area.selectionStart;
       const col = s - this.area.value.lastIndexOf('\n', s - 1) - 1;
-      const stop = this.lang === 'c' ? 4 : 8;
+      const stop = this.lang === 'c' || this.lang === 'micropython' ? 4 : 8;
       const pad = ' '.repeat(stop - (col % stop));
       this.area.setRangeText(pad, s, this.area.selectionEnd, 'end');
       this.area.dispatchEvent(new Event('input'));
@@ -295,9 +378,30 @@ export class Editor {
     this.render();
   }
 
-  /** The language of the text: 'asm' or 'c' (highlighting and tab stops). */
+  /** The language of the text: 'asm', 'c', 'micropython' or 'verilog' (highlighting and tab stops; another id is shown as assembly). */
   setLanguage(lang) {
     this.lang = lang;
+    this.render();
+  }
+
+  /**
+   * DS-5 step 1: a text that can be read, selected, searched and copied but not changed (the generated RTL). The text area stays
+   * focusable (WCAG 2.1.1) and says it is read-only; Tab moves the focus on.
+   */
+  setReadOnly(on) {
+    this.area.readOnly = on;
+    // no completion list in a text that cannot change
+    for (const [k, v] of [['aria-autocomplete', 'list'], ['aria-controls', this.list.id]]) {
+      if (on) this.area.removeAttribute(k); else this.area.setAttribute(k, v);
+    }
+    this.root.classList.toggle('ed-readonly', on);
+  }
+
+  /** Replace the whole text (no input event: nothing listening is told of a change the student did not make). */
+  setText(text) {
+    this.area.value = text;
+    this.area.scrollTop = 0;
+    this.area.setSelectionRange(0, 0);
     this.render();
   }
 
@@ -356,11 +460,13 @@ export class Editor {
 
   render() {
     const lines = this.area.value.split('\n');
-    let inComment = false;
+    let inComment = false, pyOpen = '';
     this.code.innerHTML = lines.map((l, i) => {
       const cls = `${this.current === i + 1 ? ' ed-cur' : ''}${this.linked.has(i + 1) ? ' ed-link' : ''}`;
       let html;
       if (this.lang === 'c') [html, inComment] = highlightC(l, inComment);
+      else if (this.lang === 'verilog') [html, inComment] = highlightVerilog(l, inComment); // DS-5 step 1
+      else if (this.lang === 'micropython') [html, pyOpen] = highlightPython(l, pyOpen); // a script language (contract v15 draft)
       else html = highlightLine(l, this.syn);
       return `<span class="ed-line${cls}">${html || ' '}</span>`;
     }).join('\n') + '\n';

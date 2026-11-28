@@ -1,0 +1,79 @@
+{
+ "_copyright": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: content (Apache-2.0). A design exercise written for MAVILERA (spec WS-F-156), not taken from any textbook; produced by tools/make-sap1-exercise.mjs.",
+ "format": "risc-vista-exercise",
+ "version": 1,
+ "arch": "sap-1",
+ "title": "Build SAP-1 from components",
+ "task": "This is SAP-1 with only its W bus, its memory and its control left: the control matrix table, the ring counter of the timing states and the logic that stops the clock. The program counter, the memory address register, the instruction register, the accumulator A, the register B, the output register and the adder-subtracter are not there. Build them in the datapath editor from the palette and connect them, so that the computer runs programs again. The bus and the control already name the nets they read and drive (A, the ALU result, the control signals such as Lm, La or Ep), and the view reads the registers by their nets A, B, OUT, PC, IR and MAR: the checks list says what is still missing. Press Check design once the checks show no error: it runs two short programs on your design and on the bus model, instruction by instruction, and reports the first instruction where they differ.\n\nThings to find out: which unit drives the bus when each enable is on, and which nets the bus reads for them; how wide each register is (the addresses are 4 bits, the data 8); how the program counter counts on (an adder and a constant); which bits of IR are the opcode the control reads and which are the address that goes back to the bus; and which control signal loads each register.",
+ "lang": "asm",
+ "design": {
+  "base": "sap1",
+  "incomplete": true,
+  "ops": [
+   {
+    "type": "remove-component",
+    "id": "pc"
+   },
+   {
+    "type": "remove-component",
+    "id": "one4"
+   },
+   {
+    "type": "remove-component",
+    "id": "pc_inc"
+   },
+   {
+    "type": "remove-component",
+    "id": "pc_w"
+   },
+   {
+    "type": "remove-component",
+    "id": "mar"
+   },
+   {
+    "type": "remove-component",
+    "id": "ir"
+   },
+   {
+    "type": "remove-component",
+    "id": "ir_op"
+   },
+   {
+    "type": "remove-component",
+    "id": "ir_addr"
+   },
+   {
+    "type": "remove-component",
+    "id": "ir_w"
+   },
+   {
+    "type": "remove-component",
+    "id": "a"
+   },
+   {
+    "type": "remove-component",
+    "id": "b"
+   },
+   {
+    "type": "remove-component",
+    "id": "out"
+   },
+   {
+    "type": "remove-component",
+    "id": "alu"
+   }
+  ]
+ },
+ "checks": [
+  {
+   "name": "LDA, ADD and OUT: 20 + 22",
+   "source": "; load, add and show the sum\n        LDA x\n        ADD y\n        OUT\n        HLT\n        ORG 0EH\nx:      DB 20\ny:      DB 22\n",
+   "limit": 50
+  },
+  {
+   "name": "SUB twice, past zero",
+   "source": "; subtract 7 from 5 twice: eight-bit numbers wrap around\n        LDA x\n        SUB y\n        OUT\n        SUB y\n        OUT\n        HLT\n        ORG 0EH\nx:      DB 5\ny:      DB 7\n",
+   "limit": 50
+  }
+ ]
+}

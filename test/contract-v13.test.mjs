@@ -34,6 +34,6 @@ test('v13: projectOptions belong to an image language, with a default among two 
 
 test('v13 (approved 2026-11-15, research D60), now 14 (D62): capability hardware is listed', async () => {
   const { CONTRACT_VERSION, CAPABILITIES } = await import('../src/arch/contract.js');
-  assert.equal(CONTRACT_VERSION, 14); // v14: View.capability, ExtraLanguage.headersText (research D62)
+  assert.equal(CONTRACT_VERSION, 16); // v14: View.capability, ExtraLanguage.headersText (research D62); v15 draft: script languages (contract-v15.test.mjs); v16 draft: Descriptor.designs (contract-v16.test.mjs)
   assert.ok(CAPABILITIES.includes('hardware'));
 });

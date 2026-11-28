@@ -127,7 +127,8 @@ test('check 7-9: block loop, IMAGE_DEF, entry, partition table refused, TBYB / L
   assert.equal(codes(validateFirmware(uf2(pagesOf(block([IMAGE_TYPE_RV, 0x0000010a], 2))))), 'partitionTable');
   const minimal = validateFirmware(uf2(pagesOf(block([IMAGE_TYPE_RV], 1))));
   assert.deepEqual(minimal.artifact.entry, { pc: 0x10000000, sp: null }, 'no ENTRY_POINT: the lowest address');
-  const notes = validateFirmware(uf2(pagesOf(block([IMAGE_TYPE_RV | 0x80000000, 0x00000206, 0, 0x00000203, 0x20000000], 5))));
+  // (a LOAD_MAP item is now read and checked, ADR-0013 §7: this one is absolute, copies the 4 bytes at 0x10000100 to 0x20000000)
+  const notes = validateFirmware(uf2(pagesOf(block([IMAGE_TYPE_RV | 0x80000000, 0x81000406, 0x10000100, 0x20000000, 0x20000004, 0x00000203, 0x20000000], 7))));
   assert.equal(codes(notes), 'ok');
   assert.deepEqual(notes.notes.map((n) => n.code).sort(), ['filled', 'loadMap', 'tbyb', 'vectorTable']);
   // a broken LAST size and an open link

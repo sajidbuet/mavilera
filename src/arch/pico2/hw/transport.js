@@ -131,6 +131,12 @@ export class PicobootTransport {
   }
   /** READ: `n` bytes at `addr` (flash, SRAM or ROM). */
   read(addr, n) { return this.#do('read', (c) => c.flashRead(addr >>> 0, n)); }
+  /**
+   * EXIT_XIP: the flash leaves execute-in-place mode, so that erase and write reach it (picotool sends it before writing).
+   * Needed after a running program restarted the board into BOOTSEL (P1-H2): without it the rig's erases and writes were
+   * acknowledged but changed nothing (2026-11-23, T22).
+   */
+  exitXip() { return this.#do('exit xip', (c) => c.exitXip()); }
   /** FLASH_ERASE: `size` bytes from `addr`, both multiples of 4 KiB. */
   erase(addr, size) { return this.#do('erase', (c) => c.flashErase(addr >>> 0, size)); }
   /** WRITE: `bytes` at `addr` (flash: 256-byte aligned and erased first; SRAM: any). */

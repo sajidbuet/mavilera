@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { ROOT, shippedFiles, releaseFiles, registry, archFiles, archOverrides, archPage, SHARED } from '../tools/site-files.mjs';
+import { ROOT, shippedFiles, releaseFiles, registry, archFiles, archOverrides, archPage, SHARED, RELEASE_EXCLUDE } from '../tools/site-files.mjs';
 import { collect, transform, buildOffline } from '../tools/offline.mjs';
 
 test('W-D20: a release publishes the application without the JALR answer and without the site documentation', () => {
@@ -35,8 +35,9 @@ test('W-D20: the multicycle files, the JALR file included, are what tools/export
 });
 
 test('WS-N-002: every module of the offline build exports what Node.js reads from it', async () => {
-  // three entries: the page, its Worker and (contract v10 capability audio, pico2 P1-M5) the AudioWorklet module
-  const ENTRIES = ['src/main.js', 'src/worker/run.js', 'src/worker/audio-processor.js'];
+  // four entries: the page, its Worker, (contract v10 capability audio, pico2 P1-M5) the AudioWorklet module and (DS-5 step 3) the
+  // Yosys pack's Worker, which src/hdl/pack/yosys.js starts by address
+  const ENTRIES = ['src/main.js', 'src/worker/run.js', 'src/worker/audio-processor.js', 'src/hdl/pack/yosys-worker.js'];
   const mods = new Map(ENTRIES.flatMap((e) => [...collect(ROOT, e)]));
   const js = shippedFiles().filter((p) => p.endsWith('.js'));
   // every module of the application is reached from the two entries; src/mem/ (the memory
@@ -56,12 +57,12 @@ test('WS-N-002: every module of the offline build exports what Node.js reads fro
 test('W-D29 phase 6: each architecture builds from its own modules and content folders', () => {
   const all = releaseFiles();
   const own = { riscv: ['src/arch/riscv/', 'src/isa/', 'src/asm/', 'src/core/', 'src/uarch/', 'src/cc/'], 'sap-1': ['src/arch/sap-1/'], 'sap-2': ['src/arch/sap-2/'],
-    armv7: ['src/arch/armv7/'], i8086: ['src/arch/i8086/'], pico2: ['src/arch/pico2/'], gpu: ['src/arch/gpu/'] };
+    armv7: ['src/arch/armv7/'], i8086: ['src/arch/i8086/'], pico2: ['src/arch/pico2/'], hazard3: ['src/arch/hazard3/'], gpu: ['src/arch/gpu/'] };
   // the declared sharing (G18, GPU-4, G30): tools/site-files.mjs SHARED
   const shared = SHARED;
   const GPU_IN_RISCV = SHARED.riscv;
   const built = registry().filter((a) => a.content);
-  assert.deepEqual(built.map((a) => a.id), ['riscv', 'sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'gpu']); // pico2 from 1.5.0 (P1-M9, research D45)
+  assert.deepEqual(built.map((a) => a.id), ['riscv', 'sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'hazard3', 'gpu']); // pico2 from 1.5.0 (P1-M9, research D45); hazard3 from DS-7
   for (const a of built) {
     for (const c of a.content) assert.ok(existsSync(join(ROOT, c)), `${a.id}: ${c}`);
     const { files, overrides } = archFiles(a.id);
@@ -85,7 +86,7 @@ test('W-D29 phase 6: each architecture builds from its own modules and content f
   const brand = 'content/branding/mavilera/';
   const unused = ['social-preview.png', 'mavilera-dark.svg', 'mavilera-light.svg', 'mavilera-mono.svg', 'mavilera-lockup.svg'];
   assert.deepEqual(all.filter((p) => !rv.has(p) && !p.startsWith(brand)),
-    all.filter((p) => (/^(src\/arch|content)\/(sap-[12]|armv7|i8086|pico2|gpu)\//.test(p) || p === 'src/worker/audio-processor.js') && !GPU_IN_RISCV.includes(p)));
+    all.filter((p) => (/^(src\/arch|content)\/(sap-[12]|armv7|i8086|pico2|hazard3|gpu)\//.test(p) || p === 'src/worker/audio-processor.js') && !GPU_IN_RISCV.includes(p)));
   // (from 1.5.0 the Pico 2's files too, and the AudioWorklet that only its build loads: P1-M9, research D45)
   for (const f of unused) assert.ok(!rv.has(brand + f), f);
   for (const f of ['favicon.ico', 'mavilera-icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'mavilera-logo.svg', 'mavilera-full.svg']) assert.ok(rv.has(brand + f), f);
@@ -135,6 +136,101 @@ test('WS-N-002: the offline rewriting refuses what it does not understand', () =
   assert.match(t.code, /"https:\/\/risc-vista\.invalid\/src\/a\/x\.js"/);
 });
 
+test('WS-N-002: the offline rewriting reads `export { a, b as c };` (src/hdl/library.js) and refuses a re-export', () => {
+  const t = transform('src/a/x.js', "const a = 1;\nfunction b() { return a; }\nexport const k = 2;\nexport { a, b as c };\n");
+  assert.deepEqual([...t.exports].sort(), ['a', 'c', 'k']);
+  assert.match(t.code, /c: \{ get: \(\) => b, enumerable: true \}/);
+  assert.match(t.code, /a: \{ get: \(\) => a, enumerable: true \}/);
+  assert.ok(!/^export/m.test(t.code));
+  assert.throws(() => transform('src/a/x.js', "export { a } from './y.js';\n"), /unsupported/);
+});
+
+test('DS-1 step 4: the generated design is loaded on demand: nothing but the view\'s own lazy import reaches src/hdl/, and the RISC-V build (since DS-4 also the SAP-1 build) carries it', () => {
+  const { files } = archFiles('riscv');
+  const hdl = shippedFiles().filter((p) => p.startsWith('src/hdl/') && !RELEASE_EXCLUDE(p));
+  assert.ok(hdl.length >= 7);
+  for (const p of [...hdl, 'content/designs/riscv-single.json', 'src/arch/riscv/design-single.js', 'src/arch/riscv/design-source.js', 'src/arch/riscv/design-check.js', 'content/designs/exercises/index.json']) assert.ok(files.includes(p), p);
+  // the only way in is a dynamic import (WS-N-011): no module loaded with the page imports src/hdl/ or design-single.js statically
+  const staticImport = (re) => files.filter((p) => p.endsWith('.js') && !p.startsWith('src/hdl/') && re.test(readFileSync(join(ROOT, p), 'utf8')));
+  // DS-4 step 5: SAP-1 runs a design too; its build carries src/hdl/ and its design, and only its own lazy imports reach them
+  const sapFiles = archFiles('sap-1').files;
+  for (const p of [...hdl.filter((x) => !['src/hdl/design-paths.js'].includes(x)), 'content/sap-1/designs/sap1.json', 'src/arch/sap-1/design-sap1.js', 'src/arch/sap-1/design-kit.js', 'src/arch/sap-1/design-check.js']) assert.ok(sapFiles.includes(p), `sap-1: ${p}`);
+  const sapStatic = (re) => sapFiles.filter((p) => p.endsWith('.js') && !p.startsWith('src/hdl/') && re.test(readFileSync(join(ROOT, p), 'utf8')));
+  assert.deepEqual(sapStatic(/^import\b[^;]*from\s*'[^']*\/hdl\//m), ['src/arch/sap-1/design-kit.js', 'src/arch/sap-1/design-sap1.js']);
+  assert.deepEqual(sapStatic(/^import\b[^;]*from\s*'[^']*design-(?:kit|check|sap1)\.js'/m), ['src/arch/sap-1/design-check.js', 'src/arch/sap-1/design-kit.js']);
+  for (const [mod, imp] of [['src/arch/sap-1/index.js', "import('./design-kit.js')"], ['src/arch/sap-1/index.js', "import('./design-check.js')"], ['src/arch/sap-1/ui/bus-view.js', "import('../design-sap1.js')"]]) assert.ok(readFileSync(join(ROOT, mod), 'utf8').includes(imp), `${mod}: ${imp}`);
+  // DS-2 step 3: and the design kit (the design workspace's side of the module, loaded when the workspace is opened)
+  // DS-3 step 3: and the adapters of the multicycle and pipelined designs (design-multi.js, design-pipe.js), which only the run source's dynamic import reaches
+  // DS-3b step 5: and the RV32IM processor's runner (design-rv32im.js), which the design check reaches
+  // DS-5 step 3: and the design check (loaded when Check design is pressed), which asks src/hdl/sources.js whether the RTL is compiled
+  assert.deepEqual(staticImport(/^import\b[^;]*from\s*'[^']*\/hdl\//m), ['src/arch/riscv/design-check.js', 'src/arch/riscv/design-fields.js', 'src/arch/riscv/design-kit.js', 'src/arch/riscv/design-multi.js', 'src/arch/riscv/design-pipe.js', 'src/arch/riscv/design-rv32im.js', 'src/arch/riscv/design-single.js']);
+  // DS-2 step 5: and the design check (the exercise's "Check design", loaded when it is pressed)
+  assert.deepEqual(staticImport(/^import\b[^;]*from\s*'[^']*design-single\.js'/m), ['src/arch/riscv/design-check.js', 'src/arch/riscv/design-kit.js', 'src/arch/riscv/design-multi.js', 'src/arch/riscv/design-pipe.js', 'src/arch/riscv/design-rv32im.js']);
+  // DS-3 step 4: the design check (itself reached only by a dynamic import) runs the multicycle and pipelined processors, so it imports the adapters
+  assert.deepEqual(staticImport(/^import\b[^;]*from\s*'[^']*design-(?:multi|pipe)\.js'/m), ['src/arch/riscv/design-check.js']);
+  assert.deepEqual(staticImport(/^import\b[^;]*from\s*'[^']*design-kit\.js'/m), []);
+  assert.deepEqual(staticImport(/^import\b[^;]*from\s*'[^']*design-check\.js'/m), []);
+  assert.deepEqual(staticImport(/^import\b[^;]*from\s*'[^']*(?:shell|ui)\/design-workspace\.js'/m), []);
+  assert.ok(readFileSync(join(ROOT, 'src/arch/riscv/ui/single-view.js'), 'utf8').includes("import('../design-single.js')"));
+  assert.ok(readFileSync(join(ROOT, 'src/arch/riscv/index.js'), 'utf8').includes("import('./design-kit.js')"));
+  assert.ok(readFileSync(join(ROOT, 'src/arch/riscv/index.js'), 'utf8').includes("import('./design-check.js')"));
+  const main = readFileSync(join(ROOT, 'src/main.js'), 'utf8');
+  assert.ok(main.includes("import('./shell/design-workspace.js')") && main.includes("import('./ui/design-workspace.js')"));
+  assert.ok(files.includes('src/shell/design-workspace.js') && files.includes('src/ui/design-workspace.js') && files.includes('src/arch/riscv/design-kit.js'));
+  for (const id of ['sap-2', 'armv7', 'i8086', 'pico2', 'gpu']) assert.ok(!archFiles(id).files.some((p) => p.startsWith('src/hdl/') || p.startsWith('content/designs/') || p === 'src/arch/riscv/design-check.js'), `${id} has no design files`);
+  assert.ok(!sapFiles.some((p) => p.startsWith('content/designs/') || p.startsWith('src/arch/riscv/')), 'sap-1 has no RISC-V design file');
+  const { html } = buildOffline(ROOT, { files: releaseFiles(), version: '0.0.0-test' });
+  assert.ok(html.includes('"content/designs/riscv-single.json"'), 'the offline page holds the design file');
+  assert.ok(html.includes('__defs["src/hdl/evaluator.js"]'), 'and the modules');
+  assert.ok(html.includes('__defs["src/arch/riscv/design-check.js"]') && html.includes('"content/designs/exercises/index.json"'), 'the offline page holds the design check and the design exercises');
+});
+
+test('DS-3 step 3: the multicycle and pipelined designs and their adapters are in the RISC-V build and loaded on demand only (the release ships the multicycle design with its JALR state, W-D43, and still not the JALR answer file)', () => {
+  const { files } = archFiles('riscv');
+  const rel = releaseFiles();
+  // the designs with M ship as overlays of their base designs (DS-3b step 0), derived at load by src/hdl/design-overlay.js
+  for (const p of ['content/designs/riscv-multi.json', 'content/designs/riscv-multi-m.overlay.json', 'content/designs/riscv-pipe.json', 'content/designs/riscv-pipe-m.overlay.json',
+    'src/hdl/design-overlay.js', 'src/arch/riscv/design-multi.js', 'src/arch/riscv/design-pipe.js', 'src/arch/riscv/ui/run-source.js']) {
+    assert.ok(files.includes(p), `${p} in the RISC-V build`);
+    assert.ok(rel.includes(p), `${p} in the release`);
+  }
+  for (const p of ['content/designs/riscv-multi-m.json', 'content/designs/riscv-pipe-m.json']) assert.ok(!files.includes(p) && !rel.includes(p), `${p}, the full design with M, is not shipped`);
+  assert.ok(!rel.includes('content/data/ch07-jalr.json'), 'the JALR answer file stays out of the release (W-D20)');
+  const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+  // the only ways in are dynamic imports: the run source's (the views) and the design kit's (the design workspace)
+  assert.ok(read('src/arch/riscv/ui/run-source.js').includes("import('../design-multi.js')") && read('src/arch/riscv/ui/run-source.js').includes("import('../design-pipe.js')"));
+  assert.ok(read('src/arch/riscv/design-kit.js').includes("import('./design-multi.js')") && read('src/arch/riscv/design-kit.js').includes("import('./design-pipe.js')"));
+  // the views take the run source (a module of the view, loaded with its tab), and nothing of src/hdl/ is imported by them
+  for (const v of ['multi-view', 'pipe-view']) assert.ok(read(`src/arch/riscv/ui/${v}.js`).includes("from './run-source.js'") && !/\/hdl\//.test(read(`src/arch/riscv/ui/${v}.js`)), v);
+  for (const id of ['sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'gpu']) assert.ok(!archFiles(id).files.some((p) => /design-(multi|pipe)|run-source/.test(p)), `${id} has none of it`);
+  const { html } = buildOffline(ROOT, { files: releaseFiles(), version: '0.0.0-test' });
+  for (const p of ['content/designs/riscv-multi.json', 'content/designs/riscv-multi-m.overlay.json', 'content/designs/riscv-pipe.json', 'content/designs/riscv-pipe-m.overlay.json']) assert.ok(html.includes(`"${p}"`), `the offline page holds ${p}`);
+  for (const p of ['content/designs/riscv-multi-m.json', 'content/designs/riscv-pipe-m.json']) assert.ok(!html.includes(`"${p}"`), `the offline page does not hold ${p}`);
+  assert.ok(html.includes('__defs["src/arch/riscv/design-multi.js"]') && html.includes('__defs["src/arch/riscv/design-pipe.js"]') && html.includes('__defs["src/hdl/design-overlay.js"]'), 'and the adapters and the overlay applier');
+});
+
+test('DS-3b step 5b: the RV32IM view, its drawing and its design are in the RISC-V build and the release, loaded on demand only; no other module has them', () => {
+  const { files } = archFiles('riscv');
+  const rel = releaseFiles();
+  for (const p of ['src/arch/riscv/ui/rv32im-view.js', 'src/arch/riscv/design-rv32im.js', 'content/designs/riscv-rv32im.json', 'content/geometry/rv32i.json']) {
+    assert.ok(files.includes(p), `${p} in the RISC-V build`);
+    assert.ok(rel.includes(p), `${p} in the release`);
+  }
+  const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+  // the view imports nothing of src/hdl/ nor the design's modules statically: its content loader and the run source import them when the tab opens
+  const view = read('src/arch/riscv/ui/rv32im-view.js');
+  assert.ok(!/^import\b[^;]*\/hdl\//m.test(view) && !/^import\b[^;]*design-(?:single|multi|pipe|rv32im)\.js/m.test(view));
+  assert.ok(view.includes("import('../design-rv32im.js')"));
+  assert.ok(read('src/arch/riscv/ui/run-source.js').includes("import('../design-rv32im.js')"));
+  assert.ok(read('src/arch/riscv/design-kit.js').includes("import('./design-rv32im.js')"));
+  // the descriptor loads the view with its own import, not at page load
+  assert.ok(read('src/arch/riscv/index.js').includes("import('./ui/rv32im-view.js')"));
+  assert.ok(!/^import\b[^;]*rv32im-view\.js/m.test(read('src/arch/riscv/index.js')) && !/^import\b[^;]*rv32im-view\.js/m.test(read('src/arch/riscv/views.js')));
+  for (const id of ['sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'gpu']) assert.ok(!archFiles(id).files.some((p) => /rv32im|geometry\/rv32i/.test(p)), `${id} has none of it`);
+  const { html } = buildOffline(ROOT, { files: releaseFiles(), version: '0.0.0-test' });
+  for (const p of ['content/designs/riscv-rv32im.json', 'content/geometry/rv32i.json']) assert.ok(html.includes(`"${p}"`), `the offline page holds ${p}`);
+  assert.ok(html.includes('__defs["src/arch/riscv/ui/rv32im-view.js"]') && html.includes('__defs["src/arch/riscv/design-rv32im.js"]'), 'and the view and the runner');
+});
 test('WS-N-002: the offline page holds the release content, marked as the release edition', () => {
   const { html } = buildOffline(ROOT, { files: releaseFiles(), version: '0.0.0-test' });
   assert.match(html, /<meta name="risc-vista-edition" content="release">/);
@@ -162,4 +258,25 @@ test('W-D20: the in-app help has sections of known block kinds, and the document
   }
   const docs = readFileSync(join(ROOT, 'content/help/docs/index.html'), 'utf8');
   assert.ok(!/chapter|figure \d|PRB-\d|exercise \d/i.test(docs.replace(/<!--[\s\S]*?-->/g, '')), 'no book references (W-D16)');
+});
+
+test('P1-R4 (2026-11-25): Pico Full is a stable edition; pico2\'s MicroPython (language, view) stays on the development page and out of the release build', async () => {
+  const { descriptor } = await import('../src/arch/pico2/index.js');
+  const full = descriptor.editions.find((e) => e.id === 'full');
+  assert.equal(full.development, undefined, 'Full is offered on release pages');
+  assert.equal(full.compiler, 'sdk-c', 'its compiler is a download: the offline file leaves it out (main.js)');
+  assert.equal(descriptor.language.extraLanguages.find((x) => x.id === 'micropython').development, true);
+  assert.equal(descriptor.views.find((v) => v.id === 'mpy').development, true);
+  const { DEVELOPMENT_MODULES } = await import('../tools/site-files.mjs');
+  const { files, overrides } = archFiles('pico2');
+  for (const p of DEVELOPMENT_MODULES.pico2) {
+    assert.ok(existsSync(join(ROOT, p)), `${p} exists`);
+    assert.equal(overrides[p], null, `${p}: left out of the pico2 build`);
+    assert.ok(!files.includes(p), `${p}: not shipped`);
+  }
+  assert.ok(!files.some((p) => /pico2py/.test(p)), 'the Pico 2 Py tool\'s logos are not shipped');
+  assert.ok(files.includes('src/arch/pico2/hw/reset.js'), 'P1-H2\'s restart (MicroPython by machine.bootloader()) is shipped');
+  const main = readFileSync(join(ROOT, 'src/main.js'), 'utf8');
+  assert.match(main, /OFFLINE_PAGE && e\.compiler/, 'the offline file leaves out an edition whose compiler is a download');
+  assert.match(main, /filter\(\(v\) => !v\.development\)/, 'a release page leaves out development views');
 });

@@ -188,7 +188,8 @@ export class EditorStack {
   // --- the Editor interface main.js uses, forwarded to the active file -------------------------------
   get value() { return this.ed()?.value ?? ''; }
   set value(v) { const ed = this.ed(); if (ed) ed.value = v; }
-  get area() { return this.ed().area; }
+  /** The active file's text area, or null while no file is open (e.g. while a project is still being restored). */
+  get area() { return this.ed()?.area ?? null; }
   get current() { return this.ed()?.current ?? null; }
   cursorLine() { return this.ed().cursorLine(); }
   setErrors(errors) { this.ed()?.setErrors(errors); }

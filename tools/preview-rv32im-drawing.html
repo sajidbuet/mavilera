@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: code. -->
+<!-- preview-rv32im-drawing.html -- the drawing of the RV32IM pipelined processor (content/geometry/rv32i.json, DS-3b step 4), shown with the
+     datapath renderer, without values or paths, for the author's review before the view is built (step 5). Served by `npm run dev`:
+     open /tools/preview-rv32im-drawing.html. Development only. -->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RV32IM pipelined drawing preview</title>
+<link rel="stylesheet" href="../src/ui/theme.css">
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 12px 16px; background: Canvas; color: CanvasText; font: 14px system-ui, sans-serif; }
+  .dp-wrap { width: 100%; }
+  .dp-wrap svg { width: 100%; height: auto; }
+  h1 { font-size: 15px; margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<h1>RV32IM five-stage pipelined processor: the drawing (preview, no run)</h1>
+<div id="host"></div>
+<script type="module">
+import { DatapathView } from '../src/ui/datapath.js';
+
+const geom = await (await fetch('../content/geometry/rv32i.json')).json();
+const design = await (await fetch('../content/designs/riscv-rv32im.json')).json();
+const info = Object.fromEntries(design.hardware.nets.map((n) => [n.name, { width: n.width }]));
+const x = (id) => geom.elements.find((e) => e.id === id).at[0];
+const bands = [['r1', 'r2'], ['r3', 'r4']].map(([a, b]) => ({ left: x(a), right: x(b) }));
+const dp = new DatapathView(geom, { title: 'RV32IM pipelined processor', description: geom.alt, info, labelBounds: true, bands });
+document.getElementById('host').append(dp.root);
+document.body.dataset.ready = '1';
+document.body.dataset.unplaced = JSON.stringify(dp.unplaced ?? []);
+</script>
+</body>
+</html>

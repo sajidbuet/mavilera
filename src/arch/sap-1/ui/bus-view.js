@@ -10,11 +10,12 @@
 // Rights class: code.
 
 import { STOP } from '../../contract.js';
-import { el } from '../../../ui/dom.js';
+import { el, store } from '../../../ui/dom.js';
 import { BusModel, SIGNALS, CLOCK_LINES, controlSignals, controlWord, haltLine } from '../bus-model.js';
 import { MNEMONIC_OF, OPCODES } from '../language.js';
 import { REGISTER_IDS } from '../engine.js';
 import { SAP1_STRINGS as S } from '../strings.js';
+const D = S.design;
 import { VIEW, BUS, UNITS, PORTS, CELLS, CTRL_PINS, WIRES, DOTS, STUBS, LINKS, symbolBox } from './layout.js';
 
 const B = S.bus;
@@ -166,6 +167,11 @@ export class BusView {
     this.controlBox = el('div.sb-tab.scroll');
     this.sequenceBox = el('div.sb-tab.scroll');
     this.root = el('div.sb-view', {}, el('style', { text: STYLE }), this.svg);
+    this.source = store.get('pips.sap1.runFrom') === 'design' ? 'design' : 'model'; // DS-4 step 5
+    this.runSelect = el('select', { 'aria-label': D.runFrom, title: D.runFromTitle, onchange: (e) => this.setSource(e.target.value) },
+      el('option', { value: 'model', text: D.sources.model }), el('option', { value: 'design', text: D.sources.design }));
+    this.runSelect.value = this.source;
+    this.runText = el('span.sb-src.sb-run-note', {});
     this.build();
   }
 
@@ -173,10 +179,79 @@ export class BusView {
 
   load(program) {
     this.program = program;
-    this.model = program ? new BusModel(program) : null;
+    // "Generated design" remembered from an earlier visit: the runner loads once, then the program is loaded again on it
+    if (this.source === 'design' && !this.runner && !this.runnerLoading) {
+      this.runnerLoading = this.loadRunner().then(() => { this.runnerLoading = null; if (this.runner) { this.load(this.program); this.onSource?.(); } });
+    }
+    this.model = program ? this.makeModel(program) : null;
     this.lastCycle = null;
     this.render();
   }
+
+  // --- the run source (DS-4 step 5): the bus model, or SAP-1 generated from its design (src/arch/sap-1/design-sap1.js) ------------------
+  /** A model of the program from the source chosen: the design's runner when it is loaded and usable, else the bus model. */
+  makeModel(program) {
+    if (this.source === 'design' && this.runner) {
+      try { return this.runner.create(program); } catch (e) { this.runNote = D.designFailed(e?.message ?? String(e)); }
+    }
+    return new BusModel(program);
+  }
+
+  /** The design that runs: the workspace's working design when given (useDesign), else the shipped one; loaded on demand. */
+  async loadRunner() {
+    const run = (this.runRev = (this.runRev ?? 0) + 1);
+    const mod = await import('../design-sap1.js');
+    const kit = await import('../design-kit.js');
+    let runner = null; let note = D.designNote;
+    try {
+      if (this.working?.design) {
+        const errors = kit.sap1Problems(this.working.design).filter((p) => p.severity === 'error');
+        if (errors.length) note = D.designErrors;
+        else { runner = mod.designFrom(this.working.design); note = this.working.edited ? D.editedNote : D.designNote; }
+      } else runner = await mod.loadDesign();
+    } catch (e) { note = D.designFailed(e?.message ?? String(e)); runner = null; }
+    if (run !== this.runRev) return; // a later choice superseded this one
+    this.runner = runner;
+    this.runNote = note;
+  }
+
+  /** Choose the run source; the program is loaded again on it. */
+  async setSource(source) {
+    this.source = source === 'design' ? 'design' : 'model';
+    store.set('pips.sap1.runFrom', this.source);
+    if (this.runSelect) this.runSelect.value = this.source;
+    if (this.source === 'design') await this.loadRunner();
+    this.load(this.program);
+    this.onSource?.();
+  }
+
+  /** The working design of the workspace (contract v16 draft ViewInstance.useDesign): null when it is closed. */
+  async useDesign(working, opts = {}) {
+    this.working = working;
+    if (opts.run) this.source = 'design';
+    if (this.source === 'design') { await this.loadRunner(); this.load(this.program); }
+    if (this.runSelect) this.runSelect.value = this.source;
+    this.onSource?.();
+  }
+
+  /** The words after the status: which source runs. */
+  sourceSuffix() { return this.usingDesign ? D.statusSuffix(Boolean(this.working?.edited)) : ''; }
+
+  /** Whether the generated (or edited) design runs now: chosen, loaded, and the program's model made from it. */
+  get usingDesign() { return this.source === 'design' && Boolean(this.runner) && Boolean(this.model) && !(this.model instanceof BusModel); }
+
+  /** The exports' model (contract View.exportModel): a fresh model of the source that runs, its signals, module and label. */
+  exportModel() {
+    const design = this.usingDesign;
+    const runner = this.runner;
+    return {
+      model: exportModel(this.program, design ? (p) => runner.create(p) : undefined), signals: WAVE_SIGNALS,
+      module: design ? runner.name : 'sap1', label: design ? `${B.title}${D.statusSuffix(Boolean(this.working?.edited))}` : B.title,
+    };
+  }
+
+  /** Changes when the source of the run changes (contract View.revision): the waveform records are made again. */
+  revision() { return this.usingDesign ? `design#${this.runRev ?? 0}` : ''; }
 
   select(name) {
     this.selected = this.selected === name ? null : name;
@@ -478,7 +553,8 @@ export class BusView {
     this.renderCaption(st);
     const what = e ? (e.driver ? B.drives(B.units[e.driver], hx(e.bus)) : B.idle) : '';
     this.svg.setAttribute('aria-label', B.figureLabel(t, what));
-    this.status.textContent = m ? B.status(t, B.phase(t), t >= 4 ? mn : B.fetching, `0x${m.instrPc.toString(16).toUpperCase()}`) : '';
+    this.status.textContent = m ? B.status(t, B.phase(t), t >= 4 ? mn : B.fetching, `0x${m.instrPc.toString(16).toUpperCase()}`) + this.sourceSuffix() : '';
+    if (this.runText) this.runText.textContent = this.source === 'design' ? (this.runNote ?? '') : '';
     this.renderControl(st);
     this.renderSequence();
   }
@@ -589,9 +665,11 @@ export const WAVE_SIGNALS = Object.freeze([{ name: 'T', width: 3, kind: 'state' 
 /**
  * A fresh bus model with the shell's export protocol: evaluate().signals before each clock, step(); run(limit) to the
  * halt for the golden dump ('halt', 'error' or 'budget'), with `outs`, every value loaded into OUT, and `error`.
+ * `create` makes the model: the bus model by default, or the generated design's runner (design-sap1.js DesignSap1, the same
+ * interface) while the design runs, so that the waveforms and the VCD record the source that runs (DS-4 follow-up).
  */
-export function exportModel(program) {
-  const m = new BusModel(program);
+export function exportModel(program, create = (p) => new BusModel(p)) {
+  const m = create(program);
   const outs = [];
   const step = () => {
     const r = m.step();
@@ -620,7 +698,9 @@ export function exportModel(program) {
 /** The view as a ViewInstance for the shell. */
 export function busInstance(v, ctx) {
   // a whole instruction at a time: the rest of it up to the next T1, or back to its T1 (the shell's unit commands)
+  v.onSource = () => ctx.refresh?.();
   const headerTools = el('span.sb-tools', {},
+    el('label.sb-run', {}, `${D.runFrom} `, v.runSelect), v.runText,
     el('button', { type: 'button', text: B.backInstr, title: B.backInstrTitle, onclick: () => ctx.command?.('backUnit') }),
     el('button', { type: 'button', text: B.stepInstr, title: B.stepInstrTitle, onclick: () => ctx.command?.('stepUnit') }));
   return {
@@ -632,6 +712,7 @@ export function busInstance(v, ctx) {
     step: () => v.step(),
     back: () => v.model?.back() ?? false,
     render: () => v.render(),
+    useDesign: (working, opts) => v.useDesign(working, opts), // v16 draft (DS-4 step 5)
     state: () => {
       const m = v.model;
       if (!m) return null;
@@ -649,7 +730,8 @@ export function busInstance(v, ctx) {
       const op = m.regs.IR >> 4;
       return op <= 2 ? { address: m.regs.MAR, size: 1 } : null; // LDA, ADD, SUB read their operand in T5
     },
-    exportModel: () => ({ model: exportModel(v.program), signals: WAVE_SIGNALS, module: 'sap1', label: B.title }),
+    exportModel: () => v.exportModel(),
+    revision: () => v.revision(),
     waveform: { defaults: ['T', 'bus', 'Ep', 'Lm', 'CE', 'Li', 'Ei', 'La', 'A', 'OUT'], format: (name, val) => (name === 'T' ? `T${val}` : null) },
     memoryPort: () => (v.model ? { read: (address, size) => { let x = 0; for (let i = size - 1; i >= 0; i--) x = x * 256 + v.model.mem[(address + i) & 0xf]; return x; } } : null),
   };

@@ -49,7 +49,7 @@ test('the CPU + GPU tool: a hosted tool of the RISC-V module, within the GPU ent
   assert.ok(!PLATFORM_ARCHS.some((a) => a.id === 'cpu-gpu'));
   const dev = { protocol: 'http:', href: 'http://127.0.0.1:8000/', release: false };
   assert.ok(!switchTargets('riscv', dev).some((x) => x.id === 'cpu-gpu'));
-  assert.deepEqual(toolViews(descriptor, currentTool('riscv', '')).map((v) => v.id), ['isa', 'single', 'multi', 'pipe', 'compare']);
+  assert.deepEqual(toolViews(descriptor, currentTool('riscv', '')).map((v) => v.id), ['isa', 'single', 'multi', 'pipe', 'rv32i', 'compare']);
 });
 
 test('the template is the generator\'s; the template index shows it on the tool\'s page only', () => {

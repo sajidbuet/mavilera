@@ -210,8 +210,11 @@ export const renameProject = (p, name, now) => touch(p, { name: projectName(name
  * What Build assembles or compiles (Q3, D31): a `.c` entry is compiled alone (the C subset is one unit, D27); otherwise
  * every assembly file (`asmExtensions`), the entry first, then the others in project order, assembled together.
  * Returns {lang: 'c', file} or {lang: 'asm', files: [{name, text}]}; files of other kinds (headers) are not built.
+ * v15 draft (pico2 MicroPython): an entry of a script language's extension (`scriptExtension`) is not built at all, it runs on a
+ * device: {lang: 'script', file}.
  */
-export function buildPlan(p, { asmExtensions = ['.s'], cExtension = '.c' } = {}) { // extensions compared in lower case: .S is .s
+export function buildPlan(p, { asmExtensions = ['.s'], cExtension = '.c', scriptExtension = '\0' } = {}) { // extensions compared in lower case: .S is .s
+  if (extOf(p.entry) === scriptExtension) return { lang: 'script', file: p.files.find((f) => f.name === p.entry) };
   if (extOf(p.entry) === cExtension) return { lang: 'c', file: p.files.find((f) => f.name === p.entry) };
   const asm = p.files.filter((f) => asmExtensions.includes(extOf(f.name)));
   const ordered = [...asm.filter((f) => f.name === p.entry), ...asm.filter((f) => f.name !== p.entry)];

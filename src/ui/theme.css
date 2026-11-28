@@ -44,6 +44,8 @@
   --shadow-pop: 0 8px 24px rgba(11, 42, 85, 0.14);
   /* instruction fields (inspector): a light tint per role; names and spacing carry the meaning */
   --f-opcode: #fde8e4; --f-rd: #fdf3d6; --f-rs1: #e2f3e8; --f-rs2: #e3eefb; --f-funct3: #f0e7fa; --f-funct7: #e9e6f7; --f-imm: #e0f1f6;
+  /* the borders of those fields in the design workspace's strip and tags (3:1 against the surfaces; the tint carries no meaning alone) */
+  --f-opcode-line: #b3392a; --f-rd-line: #86600a; --f-rs1-line: #1f7a3e; --f-rs2-line: #1f5fae; --f-funct3-line: #7a3fb5; --f-funct7-line: #a2468f; --f-imm-line: #1c7a8c;
   /* syntax colours */
   --tok-mnemonic: #145e56;
   --tok-register: #1f4e79;
@@ -69,6 +71,7 @@
     --code-bg: #0d1626; --changed-bg: #4a3f12; --changed-flash: #6d5b16; --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.5);
     --f-opcode: rgba(239, 106, 90, 0.2); --f-rd: rgba(231, 180, 60, 0.2); --f-rs1: rgba(90, 190, 120, 0.2); --f-rs2: rgba(90, 150, 230, 0.2);
     --f-funct3: rgba(170, 120, 230, 0.2); --f-funct7: rgba(140, 125, 220, 0.2); --f-imm: rgba(80, 180, 210, 0.2);
+    --f-opcode-line: #f08a7c; --f-rd-line: #e7b43c; --f-rs1-line: #5cc681; --f-rs2-line: #6aa6ec; --f-funct3-line: #b78af0; --f-funct7-line: #e58fcf; --f-imm-line: #55c1d6;
     --tok-mnemonic: #6cc4b8; --tok-register: #8fb4dc; --tok-immediate: #e0b46a; --tok-label: #d7a6e6; --tok-comment: #7f9097; --tok-string: #e0b46a;
     color-scheme: dark;
   }
@@ -85,6 +88,7 @@
   --code-bg: #0d1626; --changed-bg: #4a3f12; --changed-flash: #6d5b16; --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.5);
   --f-opcode: rgba(239, 106, 90, 0.2); --f-rd: rgba(231, 180, 60, 0.2); --f-rs1: rgba(90, 190, 120, 0.2); --f-rs2: rgba(90, 150, 230, 0.2);
   --f-funct3: rgba(170, 120, 230, 0.2); --f-funct7: rgba(140, 125, 220, 0.2); --f-imm: rgba(80, 180, 210, 0.2);
+  --f-opcode-line: #f08a7c; --f-rd-line: #e7b43c; --f-rs1-line: #5cc681; --f-rs2-line: #6aa6ec; --f-funct3-line: #b78af0; --f-funct7-line: #e58fcf; --f-imm-line: #55c1d6;
   --tok-mnemonic: #6cc4b8; --tok-register: #8fb4dc; --tok-immediate: #e0b46a; --tok-label: #d7a6e6; --tok-comment: #7f9097; --tok-string: #e0b46a;
   color-scheme: dark;
 }
@@ -791,6 +795,312 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; user-sel
 .panel-tools > * { flex: none; }
 .panel-tools > .note, .tools-note { flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .scroll { overflow: auto; flex: 1 1 auto; min-height: 0; }
+/* the design workspace (DS-2 step 3): above the drawing in a view that names a design file; the drawing keeps the rest of the height.
+   Since 2026-11-22 it has a fixed share of the pane and fills it: head, toolbar and exercise bar stay, the tabs below scroll inside.
+   It gives way first when the pane is short (shrink 100), so that the drawing's own minimum stays inside the pane. */
+.p-datapath > .dws-holder { flex: 0 100 42%; display: flex; flex-direction: column; min-height: 2.5rem; max-height: none; overflow: auto; box-sizing: border-box; padding: 0.3rem 0.6rem 0.4rem; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.dws-holder[hidden] { display: none !important; }
+/* while the workspace shares the pane, the drawing's own minimum is smaller (the pipelined view's 12 rem would push its tool rows out of the pane) */
+.p-datapath:has(> .dws-holder:not([hidden])):not(.dws-max-dp) > .col > .dp-wrap { min-height: 6rem; }
+.design-ws { font-size: 0.82rem; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.design-ws > * { flex: none; }
+/* the tabs (src/ui/design-tabs.js): of the panel (Datapath, Tables, Checks) and of the datapath editor's inspector */
+.dtabs { display: flex; gap: 0.1rem; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; box-shadow: inset 0 -1px 0 var(--border); }
+.dtab { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 28px; padding: 0.1rem 0.7rem; border-radius: var(--radius-sm) var(--radius-sm) 0 0; color: var(--ui-text-2); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.dtab:hover { color: var(--ui-text); background: var(--surface-3); }
+.dtab[aria-selected="true"] { color: var(--ui-text); background: var(--surface); box-shadow: inset 0 -2px 0 var(--primary); }
+.dtab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.dtab[hidden], .dtab-badge[hidden] { display: none; }
+.dtab .icon { flex: none; }
+.dtab-badge { min-width: 1.1rem; padding: 0 0.35rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-3); color: var(--ui-text); font-size: 0.72rem; text-align: center; font-variant-numeric: tabular-nums; }
+.dws-tabs { margin-top: 0.15rem; }
+.dws-panels { flex: 1 1 0; min-height: 9rem; display: flex; flex-direction: column; }
+.dws-panel { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0.4rem 0.1rem 0.2rem; }
+.dws-panel-dp { display: flex; overflow: hidden; padding: 0.4rem 0 0; }
+.dws-panel[hidden] { display: none !important; }
+.dws-problems-head { margin: 0.2rem 0; font-size: 0.85rem; }
+.dws-none[hidden] { display: none; }
+.dws-none { margin: 0.2rem 0; color: var(--ui-text-2); }
+.dws-tool { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0 0.5rem; }
+.dws-tool .icon { flex: none; }
+/* a pane under 52 rem: the toolbar's buttons show their icons only (each keeps its name and title), so that Check design fits on the row */
+@container (max-width: 52rem) { .dws-tool { padding: 0 0.3rem; } .dws-tool > span { display: none; } .dws-layout-btn { padding: 0 0.3rem; } .dws-layout-label { display: none; } }
+/* the head row (2026-11-22): the name, the state and checks chips, the actions, Check design, then the layout buttons and the "?"; it wraps when narrow */
+.dws-head { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.3rem 0.35rem; }
+.dws-head > .dws-toolbar { margin: 0; flex-wrap: nowrap; gap: 0.3rem; }
+.dws-check { display: inline-flex; align-items: center; gap: 0.3rem; }
+.dws-check[hidden] { display: none; }
+.dws-check .primary { min-height: 26px; background: var(--primary); color: var(--primary-on); border-color: var(--primary); }
+.dws-line { flex: 0 1 auto; min-width: 4rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* the full name is its title */
+.dws-head > :not(.dws-line) { flex: none; }
+.dws-holder { container-type: inline-size; }
+/* a narrow pane: the head wraps, the name in full */
+@container (max-width: 34rem) { .dws-head { flex-wrap: wrap; } .dws-line { flex: 1 1 100%; white-space: normal; overflow-wrap: anywhere; } }
+.dws-head .info-wrap { margin-left: auto; }
+/* the layout buttons: either the workspace or the drawing takes the whole datapath pane (main.js setDwsLayout) */
+.dws-layout { display: inline-flex; gap: 0.25rem; margin-left: auto; }
+.dws-layout + .info-wrap { margin-left: 0; }
+.dws-layout-btn { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 24px; padding: 0 0.45rem; font-size: 0.76rem; }
+.dws-layout-btn .icon { width: 16px; height: 16px; }
+.dws-layout-btn[aria-pressed="true"] { background: var(--surface-3); border-color: var(--primary); font-weight: 600; }
+/* workspace enlarged: it fills the pane (and scrolls inside); the drawing and its tool rows step aside */
+.p-datapath.dws-max-ws > .dws-holder { flex: 1 1 0; max-height: none; min-height: 0; border-bottom: 0; }
+.p-datapath.dws-max-ws > :not(h2):not(.dws-holder) { display: none !important; }
+/* datapath enlarged: the workspace keeps its head (name, state, checks, buttons, "?") and the drawing takes the rest */
+.p-datapath.dws-max-dp > .dws-holder { flex: none; min-height: 0; max-height: none; overflow: visible; }
+.p-datapath.dws-max-dp .design-ws > :not(.dws-head), .p-datapath.dws-max-dp .dws-head > :is(.dws-toolbar, .dws-check) { display: none !important; }
+/* a chip: a short state with a dot (the words say it; the dot only echoes it); the edited state and the checks take the tokens of warning, error and success */
+.dws-chip { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; box-sizing: border-box; min-height: 24px; padding: 0 0.6rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-3); color: var(--ui-text); font-size: 0.78rem; line-height: 1.2; white-space: nowrap; }
+.dws-chip::before { content: ''; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ui-text-2); }
+.dws-state.dws-edited { border-color: var(--ui-warning); font-weight: 600; }
+.dws-state.dws-edited::before, .dws-checks.dws-warn::before { background: var(--ui-warning); }
+.dws-checks.dws-ok::before { background: var(--ui-success); }
+.dws-checks.dws-warn { border-color: var(--ui-warning); }
+.dws-checks.dws-bad { border-color: var(--ui-error); font-weight: 600; }
+.dws-checks.dws-bad::before { background: var(--ui-error); }
+/* the actions in three groups: file, history, reset */
+.dws-toolbar { display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; align-items: center; margin: 0.35rem 0; }
+.dws-group { display: inline-flex; gap: 0.25rem; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.dws-group button { min-height: 26px; }
+.dws-confirm { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin: 0.35rem 0; padding: 0.3rem 0.5rem; border: 1px solid var(--ui-warning); border-radius: var(--radius-sm); background: var(--surface); }
+.dws-problems { margin: 0.3rem 0; padding-left: 1.1rem; }
+.dws-problem { margin: 0.1rem 0; }
+.dws-sev { font-weight: 600; }
+.dws-error .dws-sev { color: var(--ui-error); }
+.dws-warning .dws-sev { color: var(--ui-warning, var(--ui-text)); }
+.dws-goto { all: unset; cursor: pointer; display: inline; text-align: left; text-decoration: underline; text-underline-offset: 2px; color: var(--ui-text); }
+.dws-goto:hover { background: var(--surface-3); }
+.dws-goto:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+/* the datapath editor (DS-4 step 5; laid out again 2026-11-22): the drawing (pan and zoom, src/ui/pan-zoom.js) fills the tab beside an
+   inspector of 19 rem whose tabs scroll on their own; a narrow pane stacks them and the tab scrolls; existing tokens only */
+.dge { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; }
+.dge[hidden] { display: none; }
+.dge-body { flex: 1 1 auto; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 0.5rem; }
+.dge-stage, .dge-inspector { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.dge-bar { flex: none; display: flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0.3rem 0.15rem 0.6rem; border-bottom: 1px solid var(--border); }
+.dge-title { margin: 0; font-size: 0.85rem; white-space: nowrap; }
+.dge-note { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text-2); font-size: 0.75rem; }
+.dge-canvas { flex: 1 1 0; min-height: 10rem; display: flex; flex-direction: column; background: var(--bg); }
+.dge-canvas > .dp-wrap { flex: 1 1 0; min-height: 0; }
+.dge-canvas svg.dge-dp { font-family: var(--font-ui); }
+.dge-canvas .dp-el { cursor: pointer; }
+.dge-canvas .pz-view:not(.pz-panning) { cursor: default; }
+.dge-canvas .dge-selected .dp-shape { stroke: var(--primary); stroke-width: 2.5; stroke-dasharray: 4 2; }
+.dge-canvas .dge-dragging { opacity: 0.7; cursor: grabbing; }
+.dge-icon { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; min-height: 26px; padding: 0; }
+.dge-hist { flex: none; display: inline-flex; gap: 2px; }
+/* a wire is a target: a click shows its net (marked), a double-click opens what gives it */
+.dge-canvas .dp-hit { cursor: pointer; }
+.dge-canvas .dge-net :is(.dp-line, .dp-ctrl) { stroke: var(--primary); stroke-width: 3; }
+.dge-canvas .dge-net .dp-ctrltext { fill: var(--primary); font-weight: 700; }
+.dge-netcard { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.35rem 0.5rem 0.45rem; border: 1px solid var(--primary); border-radius: var(--radius-sm); background: var(--surface-2, var(--surface)); }
+.dge-nethead { display: flex; align-items: center; gap: 0.3rem; font-size: 0.82rem; }
+.dge-nethead strong { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-family: var(--font-code); }
+.dge-ends { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.5rem; margin: 0; font-size: 0.75rem; }
+.dge-ends dt { color: var(--ui-text-2); }
+.dge-ends dd { display: flex; flex-wrap: wrap; gap: 0.2rem; margin: 0; color: var(--ui-text-2); }
+.dge-end { min-height: 24px; padding: 0 0.35rem; font-family: var(--font-code); font-size: 0.75rem; }
+.dge-netcard .dge-actions button { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 26px; }
+.dge-table tr.dge-on th, .dge-table tr.dge-on td { background: var(--surface-3); }
+.dge-table tr.dge-on th { box-shadow: inset 3px 0 0 var(--primary); }
+.dge-pick { flex: none; display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.5rem 0.3rem; color: var(--ui-text-2); font-size: 0.75rem; font-weight: 600; }
+.dge-list { flex: 1 1 0; min-width: 0; min-height: 28px; color: var(--ui-text); font-family: var(--font-code); font-size: 0.8rem; }
+.dge-tabs { flex: none; padding: 0 0.3rem; }
+.dge-wires { flex: none; display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap; font-size: 0.78rem; }
+/* the Wires switch off: the blocks and their names alone */
+.dge-canvas.dge-nowires :is(.dp-wires, .dp-junctions, .dp-stub) { display: none; }
+.dge-tabs .dtab { flex: 1 1 auto; justify-content: center; gap: 0.25rem; padding: 0.1rem 0.3rem; font-size: 0.78rem; }
+.dge-tabs .dtab-badge { min-width: 0; padding: 0 0.25rem; font-size: 0.68rem; }
+.dge-panel { flex: 1 1 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.45rem; padding: 0.5rem; }
+.dge-panel[hidden] { display: none; }
+.dge-panel h4 { margin: 0; font-size: 0.85rem; overflow-wrap: anywhere; }
+.dge-panel fieldset { min-width: 0; margin: 0; padding: 0.3rem 0.5rem 0.5rem; display: flex; flex-direction: column; gap: 0.4rem; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.dge-panel legend { padding: 0 0.25rem; font-size: 0.78rem; font-weight: 600; }
+.dge-grid, .dge-params { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 0.4rem; }
+.dge-grid label, .dge-param, .dge-xy label, .dge-field { display: flex; flex-direction: column; gap: 0.1rem; color: var(--ui-text-2); font-size: 0.75rem; }
+.dge-grid :is(input, select), .dge-param :is(input, select), .dge-xy input { box-sizing: border-box; width: 100%; min-height: 26px; color: var(--ui-text); font-size: 0.82rem; }
+.dge-param.dge-flag { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 0.4rem; }
+.dge-param.dge-flag input { width: 24px; height: 24px; min-height: 0; margin: 0; } /* WCAG 2.2 target size (2.5.8) */
+.dge-inline { display: flex; gap: 0.3rem; }
+.dge-inline input { flex: 1 1 0; min-width: 0; min-height: 26px; color: var(--ui-text); font-family: var(--font-code); }
+.dge-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; }
+.dge-actions button, .dge-inline button { min-height: 26px; }
+.dge-primary { padding: 0 0.9rem; background: var(--primary); color: var(--primary-on); border-color: var(--primary); font-weight: 600; }
+.dge-hint, .dge-empty { margin: 0; color: var(--ui-text-2); font-size: 0.75rem; }
+.dge-empty strong { color: var(--ui-text); }
+.dge-place.dge-place { flex-direction: row; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; }
+.dge-xy { flex: 1 1 9rem; display: flex; align-items: flex-end; gap: 0.3rem; }
+.dge-xy label { flex: 1 1 0; min-width: 3.5rem; }
+.dge-xy button { min-height: 26px; }
+.dge-pad { display: grid; grid-template: 'a up b' 26px 'left down right' 26px / 26px 26px 26px; gap: 2px; }
+.dge-arrow { min-width: 26px; min-height: 26px; padding: 0; }
+.dge-up { grid-area: up; } .dge-left { grid-area: left; } .dge-right { grid-area: right; } .dge-down { grid-area: down; }
+.dge-remove { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--ui-error); border-color: var(--ui-error); }
+.dge-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.dge-table th, .dge-table td { padding: 0.15rem 0.25rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+.dge-table thead th { color: var(--ui-text-2); font-size: 0.72rem; }
+.dge-table td input { box-sizing: border-box; width: 100%; min-width: 4rem; min-height: 26px; color: var(--ui-text); font-family: var(--font-code); }
+.dge-table tr.dge-open th { box-shadow: inset 3px 0 0 var(--ui-warning); }
+.dge-port { font-family: var(--font-code); }
+.dge-dir { color: var(--ui-text-2); font-size: 0.7rem; font-weight: 400; }
+.dge-num { color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
+.dge-ops { white-space: nowrap; }
+.dge-controls { display: flex; flex-direction: column; gap: 0.2rem; margin: 0; padding: 0; list-style: none; }
+.dge-controls li { display: flex; align-items: center; gap: 0.3rem; }
+.dge-controls li .dge-icon { margin-left: auto; }
+/* a narrow pane: the drawing above the inspector, the tab scrolls */
+@container (max-width: 44rem) {
+  .dws-panel-dp { display: block; overflow: auto; }
+  .dge, .dge-body { display: block; }
+  .dge-stage { height: 18rem; margin-bottom: 0.5rem; }
+  .dge-inspector, .dge-panel { overflow: visible; }
+}
+/* the RTL tab (DS-5 step 1, src/ui/design-rtl.js): the modules beside the generated text in the read-only editor */
+.dws-panel-rtl { display: flex; overflow: hidden; }
+.drtl { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.drtl-bar { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+.drtl-bar .dws-tool > span { display: inline; } /* the head's toolbar hides its words below 52rem; these keep them */
+.drtl-error[hidden], .drtl-body[hidden] { display: none; }
+.drtl-body { flex: 1 1 auto; min-height: 0; display: flex; gap: 0.4rem; }
+.drtl-nav { flex: 0 0 13rem; min-height: 0; overflow: auto; }
+.drtl-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.1rem; }
+.drtl-module { all: unset; box-sizing: border-box; display: flex; flex-direction: column; width: 100%; min-height: 28px; padding: 0.2rem 0.4rem; border-radius: var(--radius-sm); cursor: pointer; }
+.drtl-module:hover { background: var(--surface-3); }
+.drtl-module:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.drtl-module[aria-current="true"] { background: var(--surface); box-shadow: inset 3px 0 0 var(--primary); font-weight: 600; }
+.drtl-name { font-family: var(--font-code); color: var(--ui-text); overflow-wrap: anywhere; }
+.drtl-users, .drtl-top { color: var(--ui-text-2); font-size: 0.72rem; font-weight: 400; overflow-wrap: anywhere; }
+.drtl-text { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; }
+.ed-readonly .ed-input { cursor: text; }
+/* DS-5 step 4: the RTL tab's two parts (this design, imported RTL) and the imported RTL (design-imported.js) */
+.drtl-parts[hidden], .drtl-part[hidden] { display: none !important; }
+.drtl-parts { flex: none; } /* not squeezed by the column below it: the tabs keep their 28 px (WCAG 2.5.8) */
+.drtl-part { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.drtl-part-imp { overflow: auto; }
+.dimp { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.dimp-note { margin: 0; color: var(--ui-text-2); }
+.dimp-files, .dimp-hier, .dimp-diags, .dimp-problems { margin: 0; padding: 0; list-style: none; }
+.dimp-files li { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+.dimp-hier { max-height: 9rem; overflow: auto; font-family: var(--font-code); }
+.dimp-row { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.dimp-row select, .dimp-row input, .dimp-binds input, .dimp-binds select { min-height: 28px; max-width: 100%; }
+.dimp-net { max-width: 18rem; }
+.dimp-cycles { width: 6rem; }
+.dimp-scroll { overflow-x: auto; }
+.dimp-binds { border-collapse: collapse; }
+.dimp-binds th, .dimp-binds td { padding: 0.1rem 0.3rem; border-bottom: 1px solid var(--border); text-align: left; }
+.dimp-binds input[type="text"] { width: 9rem; }
+.dimp-src { color: var(--ui-text-2); font-weight: 600; }
+.dimp-after h4 { margin: 0.3rem 0 0.1rem; font-size: 0.85rem; }
+.dimp-after[hidden], .dimp-diags[hidden], .dimp-problems[hidden] { display: none; }
+/* DS-5 step 3: a table only components running their own RTL read (design-table-editor.js) */
+.dte-locked { margin: 0.2rem 0; padding: 0.2rem 0.4rem; border-left: 3px solid var(--primary); color: var(--ui-text-2); }
+/* DS-5 step 3: a component's own RTL (status, download notice and progress, Yosys's messages) */
+.drtl-which { min-height: 28px; max-width: 12rem; }
+.drtl-compile { min-height: 28px; }
+.drtl-src { margin-right: 0.3rem; padding: 0 0.3rem; border: 1px solid var(--primary); border-radius: var(--radius-sm); color: var(--ui-text); font-weight: 600; }
+.drtl-status { margin: 0; color: var(--ui-text-2); }
+.drtl-status.bad { color: var(--ui-error); }
+.drtl-status[hidden], .drtl-progress[hidden], .drtl-diags[hidden], .drtl-confirm[hidden] { display: none; }
+.drtl-progress { width: 100%; height: 6px; }
+.drtl-diags { max-height: 7rem; overflow: auto; }
+.drtl-diags h4 { margin: 0.1rem 0; font-size: 0.8rem; }
+.drtl-diags ul { margin: 0; padding: 0; list-style: none; }
+/* a narrow pane: the modules above the text */
+@container (max-width: 36rem) {
+  .drtl-body { flex-direction: column; }
+  .drtl-nav { flex: 0 0 auto; max-height: 8rem; }
+  .drtl-text { min-height: 14rem; }
+}
+/* a design exercise's task, Check design and result (DS-2 step 5); the result reuses the exercise dialog's .exd-* rules */
+.dws-exercise { min-width: 0; margin: 0.3rem 0 0; padding: 0.25rem 0.6rem 0.4rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+/* the standard check before its first result: nothing to show (Check design is in the head row; its heading is the button's tooltip) */
+.dws-exercise.dws-ex-quiet { display: none; }
+/* the result of Check design: at the top of the Checks tab (2026-11-23), which scrolls as a whole */
+.dws-result-slot:has(.dws-check-result:not(:empty)) { margin: 0 0 0.5rem; padding: 0.25rem 0.6rem 0.4rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.dws-exercise[hidden] { display: none; }
+.dws-exercise h3 { font-size: 0.85rem; margin: 0; color: var(--ui-text); min-width: 0; overflow-wrap: anywhere; }
+.dws-ex-head, .dws-result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; }
+.dws-ex-head { justify-content: flex-end; flex-wrap: nowrap; }
+.dws-ex-head > h3 { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* the full title is its title */
+.dws-ex-head > :not(h3) { flex: none; }
+.dws-result-head > p { margin: 0; }
+/* the ✕ that closes a check result (2026-11-23), at the end of the result's head row */
+.dws-result-close { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; min-height: 0; padding: 0; }
+@media (pointer: coarse) { .dws-result-close { width: 44px; height: 44px; } }
+.design-ws .info-q, .sc-run-note .info-q { font-style: normal; font-weight: 700; font-family: inherit; }
+.sc-run-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.dws-exercise > details > summary { cursor: pointer; font-size: 0.85rem; }
+.dws-ex-head .primary { background: var(--primary); color: var(--primary-on); border-color: var(--primary); }
+.dws-check-result { margin-top: 0.2rem; }
+.dws-stale { font-weight: 600; }
+/* the table editor of the design workspace (DS-2 step 4): the tables as grids; a problem is marked by a character and a dashed border, not by colour alone */
+.dte { margin-top: 0.4rem; }
+.dte-status { margin: 0.15rem 0; min-height: 1.1em; color: var(--ui-text-2); }
+.dte-sec { margin: 0.25rem 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.dte-sec > summary { cursor: pointer; padding: 0.2rem 0.5rem; font-weight: 600; }
+.dte-sec > :not(summary) { margin-left: 0.5rem; margin-right: 0.5rem; }
+.dte-tools { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.2rem; margin-bottom: 0.3rem; }
+.dte-scroll { overflow: auto; max-width: 100%; padding-bottom: 0.2rem; }
+.dte-table { border-collapse: collapse; font-size: 0.78rem; }
+.dte-table th, .dte-table td { border: 1px solid var(--border); padding: 0.1rem 0.35rem; text-align: left; white-space: nowrap; vertical-align: middle; min-width: 24px; height: 24px; box-sizing: border-box; } /* WCAG 2.2 target size (2.5.8) */
+.dte-table thead th, .dte-field { background: var(--surface-3); font-weight: 600; }
+.dte-item { background: var(--surface-2); font-weight: 600; }
+.dte-idx { color: var(--ui-text-2); margin-right: 0.15rem; }
+.dte-k-bits .dte-val, .dte-k-number .dte-val { font-family: var(--font-code); }
+.dte-val:empty::before { content: '\00a0\00a0\00a0'; }
+.dte-cell:focus-visible, .dte-item:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; background: var(--primary-soft); }
+.dte-input { font: inherit; font-family: var(--font-code); padding: 0 0.15rem; box-sizing: border-box; border: 1px solid var(--primary); background: var(--surface); color: var(--ui-text); }
+.dte-input[aria-invalid="true"] { border-color: var(--ui-error); border-style: dashed; }
+.dte-bad { border-style: dashed !important; border-width: 2px !important; }
+.dte-err { border-color: var(--ui-error) !important; }
+.dte-warn { border-color: var(--ui-warning) !important; }
+.dte-flag { display: inline-block; min-width: 1em; margin-right: 0.2rem; font-weight: 700; text-align: center; }
+.dte-err .dte-flag { color: var(--ui-error); }
+.dte-warn .dte-flag { color: var(--ui-warning); }
+.dte-tools .info-wrap { margin-left: auto; }
+.dte-isa-list { display: flex; flex-wrap: wrap; gap: 0.15rem 0.7rem; margin-bottom: 0.3rem; }
+.dte-isa-item { display: inline-flex; align-items: center; gap: 0.15rem; }
+.dte-isa-item input { width: 24px; height: 24px; margin: 0; } /* WCAG 2.2 target size (2.5.8) */
+/* the strip of instruction fields (DS-3 step 4b) and the tags of the column headers: each field has a colour AND a name with its bit range; an outlined field has a thick outline and bold name */
+.dte-field:focus-visible, .dfs-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.dte-ftags { display: flex; flex-wrap: wrap; width: max-content; gap: 2px 3px; max-width: 18rem; margin-top: 2px; font: 400 0.68rem/1.3 var(--font-ui); } /* chips wrap between chips, never inside one */
+.dte-ftag { white-space: nowrap; padding: 0 0.3rem; border: 2px dashed var(--f-line, var(--ui-text-2)); border-radius: 3px; background: var(--f-tint, none); color: var(--ui-text); } /* a signal that is not an instruction bit: dashed, no colour */
+.dte-ftag[data-role]:not([data-role="derived"]) { border-style: solid; }
+.dws-fields { margin: 0.4rem 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.dws-fields > details > summary { cursor: pointer; padding: 0.2rem 0.5rem; font-weight: 600; }
+.dws-fields > details > :not(summary) { margin-left: 0.5rem; margin-right: 0.5rem; }
+.dws-fields .info-wrap { float: right; margin: 0.2rem 0.5rem 0 0; }
+.dfs-fmt { margin-left: 0.4rem; padding: 0 0.4rem; border: 1px solid var(--border-strong); border-radius: 3px; font-weight: 400; font-size: 0.78rem; }
+.dfs-now { margin: 0.2rem 0.5rem; min-height: 1.2em; font-size: 0.78rem; color: var(--ui-text-2); }
+.dfs-bits { display: flex; gap: 3px; margin: 0.3rem 0.5rem 0.5rem; padding: 0; list-style: none; }
+.dfs-f { flex: var(--n) 1 0; min-width: 3.4rem; display: flex; }
+.dfs-btn { all: unset; box-sizing: border-box; flex: 1; display: flex; flex-direction: column; font-size: 0.72rem; line-height: 1.25; overflow-wrap: anywhere; text-align: center; cursor: pointer; color: var(--ui-text); }
+/* a field activated: the titles and header chips of the tables that read it flash in its colour (3 px outline; 1.2 s; no animation where reduced motion is asked for, the outline is then static until it is cleared) */
+.dfs-flash { outline: 3px solid var(--flash, var(--ui-text)); outline-offset: 2px; animation: dfs-flash 1.2s ease-out; }
+@keyframes dfs-flash { from { outline-offset: 8px; } to { outline-offset: 2px; } }
+@media (prefers-reduced-motion: reduce) { .dfs-flash { animation: none; } }
+/* the column a double-click on a control signal in the datapath editor opened */
+.dte-hit { outline: 3px solid var(--primary); outline-offset: -3px; animation: dfs-flash 1.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .dte-hit { animation: none; } }
+.dfs-box { box-sizing: border-box; min-height: 1.9rem; display: flex; align-items: center; justify-content: center; border: 2px solid var(--f-line); border-radius: 3px; background: var(--f-tint); color: var(--ui-text); font: 0.8rem var(--font-code); order: -1; }
+.dfs-name { font-weight: 600; }
+.dfs-rng { color: var(--ui-text-2); }
+.dfs-f[data-hit] .dfs-box { outline: 3px solid var(--ui-text); outline-offset: 1px; }
+.dfs-f[data-hit] .dfs-name { font-weight: 800; text-decoration: underline; }
+:is(.dfs-f, .dte-ftag)[data-role="opcode"] { --f-line: var(--f-opcode-line); --f-tint: var(--f-opcode); }
+:is(.dfs-f, .dte-ftag)[data-role="rd"] { --f-line: var(--f-rd-line); --f-tint: var(--f-rd); }
+:is(.dfs-f, .dte-ftag)[data-role="rs1"] { --f-line: var(--f-rs1-line); --f-tint: var(--f-rs1); }
+:is(.dfs-f, .dte-ftag)[data-role="rs2"] { --f-line: var(--f-rs2-line); --f-tint: var(--f-rs2); }
+:is(.dfs-f, .dte-ftag)[data-role="funct3"] { --f-line: var(--f-funct3-line); --f-tint: var(--f-funct3); }
+:is(.dfs-f, .dte-ftag)[data-role="funct7"] { --f-line: var(--f-funct7-line); --f-tint: var(--f-funct7); }
+:is(.dfs-f, .dte-ftag)[data-role="imm"] { --f-line: var(--f-imm-line); --f-tint: var(--f-imm); }/* narrow: one field a row, the box first and its name and range beside it (the page of 360 px has no room to write 32 bits side by side) */
+@container (max-width: 40rem) {
+  .dfs-bits { flex-direction: column; }
+  .dfs-f { min-width: 0; }
+  .dfs-btn { flex-direction: row; align-items: center; gap: 0.5rem; text-align: left; }
+  .dfs-box { flex: none; min-width: calc(var(--n) * 1ch + 1.2rem); }
+}
 .tabbed, .tab-body, .listing-wrap, .regs, .memory, .col, .console { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
 .fields, .counters { overflow: auto; display: block !important; }
 .toggle { font-size: 0.78rem; display: inline-flex; align-items: center; gap: 0.25rem; color: var(--ui-text-2); }
@@ -1650,6 +1960,14 @@ html.ws-mobile.kb-open .ws-strip { display: none; }
 .boot-done { opacity: 0; pointer-events: none; }
 .boot-logo { width: min(80vw, 460px); height: auto; }
 .boot-text { margin: 0; color: var(--ui-text-2); font-size: 0.85rem; letter-spacing: 0.06em; }
+/* the download progress (2026-11-23, index.html): a thin bar and "x kB of y kB" in small figures */
+.boot-progress { margin: -0.5rem 0 0; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+.boot-progress[hidden] { display: none; }
+.boot-bar { width: min(60vw, 240px); height: 4px; appearance: none; border: 0; border-radius: 2px; overflow: hidden; background: var(--surface-2); accent-color: var(--primary); }
+.boot-bar::-webkit-progress-bar { background: var(--surface-2); }
+.boot-bar::-webkit-progress-value { background: var(--primary); }
+.boot-bar::-moz-progress-bar { background: var(--primary); }
+.boot-bytes { color: var(--ui-text-2); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .boot-slow { margin: 0; max-width: 28rem; padding: 0 1rem; text-align: center; color: var(--ui-text-2); font-size: 0.82rem; opacity: 0; animation: boot-show 0.4s ease 10s forwards; }
 @keyframes boot-show { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .boot { transition: none; } }
@@ -1991,6 +2309,11 @@ table.listing.an-table td, table.listing.an-table th { padding-right: 1.2rem; }
    icons, one main action each, long texts behind "?" buttons, a progress bar with the load's steps, a dark terminal). Two
    columns, stacked where the pane is narrow */
 .hw-view { container-type: inline-size; display: flex; flex-direction: column; gap: 0.75rem; height: 100%; min-height: 0; overflow: auto; padding: 0.75rem; font-size: 0.86rem; background: var(--surface-2); }
+/* a script file in the editor (v15 draft, pico2 MicroPython): Run on board and Interrupt replace Build, Run, the steps and Load */
+.toolbar.script-on :is(.tool-build, .tool-run:not(.tool-script-run), .tool-load, .tb-step) { display: none; }
+.toolbar .tool-script-run[aria-disabled="true"] { opacity: 0.6; }
+.script-note { margin: 0; padding: 0.4rem 0.75rem; font-size: 0.9rem; background: var(--surface-2); color: var(--text); border-bottom: 1px solid var(--border); }
+.script-note[hidden] { display: none; }
 .hw-cols { display: grid; grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); gap: 0.75rem; flex: 1 0 auto; align-items: start; }
 @container (max-width: 560px) { .hw-cols { grid-template-columns: minmax(0, 1fr); } }
 .hw-left, .hw-right, .hw-panel { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
@@ -2007,6 +2330,8 @@ table.listing.an-table td, table.listing.an-table th { padding-right: 1.2rem; }
 .hw-dot[data-mode="wait"] { background: var(--ui-warning); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-warning) 22%, transparent); }
 .hw-hint { color: var(--ui-text-2); font-size: 0.82rem; }
 .hw-summary { color: var(--ui-text-2); }
+/* P1-H3 step 6: a board image's warning (a write of zero to mtvec), the error box's shape in the warning colour */
+.hw-boot-note { margin: 0; padding: 0.4rem 0.7rem; border-radius: 9px; background: color-mix(in srgb, var(--ui-warning) 12%, var(--surface)); border-left: 3px solid var(--ui-warning); font-size: 0.85rem; }
 .hw-acts { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
 .hw-acts-gap { flex: 1 1 auto; }
 .hw-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.1rem; padding: 0.3rem 0.8rem; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ui-text); font: inherit; font-weight: 600; cursor: pointer; }

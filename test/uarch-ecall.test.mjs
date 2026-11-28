@@ -72,3 +72,18 @@ for (const profile of Object.keys(MAKE)) {
     assert.equal(m.step() === 'step' || m.step() === 'halt', true);
   });
 }
+
+// The words of the Chapter 6, 7 and 8 messages are pinned: the function that makes them (src/isa/encoding.js unsupportedEcall) also makes the text of the RV32IM
+// processor, which names what it serves, and must not change theirs. The design-run processors' texts are pinned in test/hdl-adapter-rv32im.test.mjs.
+const CHAPTER_ECALL_TEXT = {
+  ch06: 'ecall with a7 = 64 is not implemented by the single-cycle processor (it has no trap hardware): only a7 = 93 (exit) and ebreak stop the run',
+  ch07: 'ecall with a7 = 64 is not implemented by the multicycle processor (it has no trap hardware): only a7 = 93 (exit) and ebreak stop the run',
+  ch08: 'ecall with a7 = 64 is not implemented by the pipelined processor (it has no trap hardware): only a7 = 93 (exit) and ebreak stop the run',
+};
+for (const profile of Object.keys(MAKE)) {
+  test(`${profile}: the unsupported-ecall message is byte for byte the pinned text`, () => {
+    const { m, stop } = run(profile, prog('li a7, 64\n        ecall'));
+    assert.equal(stop, 'error');
+    assert.equal(m.error, CHAPTER_ECALL_TEXT[profile]);
+  });
+}

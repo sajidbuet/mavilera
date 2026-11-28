@@ -36,7 +36,17 @@ export function shippedFiles(root = ROOT) {
 
 /** Shipped files that a release leaves out: the optional JALR state, which is the answer of an
  *  exercise (spec W-D20), and the site documentation, published beside the application. */
-export const RELEASE_EXCLUDE = (p) => p === 'content/data/ch07-jalr.json' || /^content\/(?:[\w-]+\/)?help\/docs\//.test(p);
+export const RELEASE_EXCLUDE = (p) => p === 'content/data/ch07-jalr.json' || /^content\/(?:[\w-]+\/)?help\/docs\//.test(p)
+  // P1-R4 (the author, 2026-11-25): pico2's MicroPython is offered on the development page only (its language and view are
+  // `development`, the Pico 2 Py tool a preview): a release leaves out the tool's logos, and its modules (DEVELOPMENT_MODULES)
+  || /^content\/branding\/mavilera\/mavilera-(?:logo|name)-pico2py\.svg$/.test(p);
+
+/** Modules an architecture's release build leaves out (null overrides) because only a `development` view or language of its
+ *  descriptor imports them, dynamically (P1-R4: pico2's MicroPython until P1-P1 is done; main.js strips those on a release page). */
+export const DEVELOPMENT_MODULES = Object.freeze({
+  pico2: Object.freeze(['src/arch/pico2/hw/mpy-link.js', 'src/arch/pico2/hw/mpy-repl.js', 'src/arch/pico2/hw/mpy-session.js', 'src/arch/pico2/ui/mpy-view.js']),
+});
+// (src/hdl/pack/, the Yosys pack's loader, host and Worker, was left out until DS-5 step 3 reached it from the design kits)
 // (the pico2 module and the AudioWorklet of capability audio were left out until pico2 was released in 1.5.0: P1-M9, research D45)
 
 /**
@@ -52,6 +62,10 @@ export const SHARED = Object.freeze({
   // the Pico 2 Laboratory compiles MAVILERA C with the app's C compiler and its pico2 target (P1-C2, research D18)
   pico2: Object.freeze(['src/cc/check.js', 'src/cc/codegen.js', 'src/cc/compiler.js', 'src/cc/lexer.js', 'src/cc/parser.js', 'src/cc/preprocess.js',
     'src/cc/runtime.js', 'src/cc/types.js', 'src/core/profiles.js', 'src/isa/encoding.js']),
+  // the Hazard3 module (HDL Design Studio DS-7): the shared RV32IM assembler (decision F2) and the instruction-level simulator as its engine,
+  // set up as its own system without changing it (decision G1, 2026-11-26)
+  hazard3: Object.freeze(['src/asm/assembler.js', 'src/asm/disassembler.js', 'src/core/callstack.js', 'src/core/history.js', 'src/core/iss.js',
+    'src/core/memory.js', 'src/core/priv.js', 'src/core/profiles.js', 'src/core/session.js', 'src/isa/encoding.js']),
   riscv: Object.freeze(['src/arch/gpu/rvsimt/core-model.js', 'src/arch/gpu/rvsimt/engine.js', 'src/arch/gpu/rvsimt/isa.js', 'src/arch/gpu/rvsimt/language.js',
     'src/arch/gpu/rvsimt/strings.js', 'src/arch/gpu/rvsimt/ui/core-view.js', 'src/arch/gpu/ui/mask-grid.js']),
 });
@@ -70,7 +84,8 @@ export const releaseFiles = (root = ROOT) => shippedFiles(root).filter((p) => !R
 /** The architecture registry of the landing page (site/architectures.json). */
 export const registry = (root = ROOT) => JSON.parse(readFileSync(join(root, 'site/architectures.json'), 'utf8')).architectures;
 
-/** The modules one architecture's build replaces (spec W-D29, phase 6): a registry of that architecture alone (its line
+/** The modules one architecture's build replaces (spec W-D29, phase 6), or leaves out (null: the design workspace's, for an
+ *  architecture without `designs`): a registry of that architecture alone (its line
  *  of src/arch/registry.js) and the architecture id fixed, so that the page needs no `?arch=` and reaches no other
  *  architecture's modules. */
 export function archOverrides(id, root = ROOT) {
@@ -82,7 +97,24 @@ export function archOverrides(id, root = ROOT) {
   return {
     'src/arch/registry.js': `${head('registry.js')}export const ARCHITECTURES = Object.freeze({\n${line}\n});\n`,
     'src/shell/arch-id.js': `${head('arch-id.js')}export const ARCH_ID = ${JSON.stringify(id)};\n`,
+    // the design workspace's modules (DS-2): only an architecture whose descriptor declares `designs` ships them (null: left out of
+    // the build; main.js imports them dynamically, only where the descriptor has `designs`)
+    ...(declaresDesigns(line, root) ? {} : Object.fromEntries(DESIGN_WORKSPACE_MODULES.map((p) => [p, null]))),
+    ...Object.fromEntries((DEVELOPMENT_MODULES[id] ?? []).map((p) => [p, null])),
   };
+}
+
+/** The modules of the design workspace: its model, its panel and its table editor (contract v16 DRAFT, Descriptor.designs). */
+export const DESIGN_WORKSPACE_MODULES = Object.freeze(['src/shell/design-workspace.js', 'src/ui/design-workspace.js', 'src/ui/design-table-editor.js', 'src/ui/design-fields.js', 'src/ui/design-graph-editor.js', 'src/ui/design-tabs.js', 'src/ui/design-rtl.js', 'src/ui/design-imported.js']);
+
+/** Whether the architecture whose registry line is `line` declares `designs` in its descriptor (read from the module's text:
+ *  the build is synchronous; test/design-table-editor.test.mjs checks it against the loaded descriptors). */
+export function declaresDesigns(line, root = ROOT) {
+  const m = /import\('\.\/([^']+)'\)/.exec(line);
+  if (!m) throw new Error(`src/arch/registry.js: cannot read the module of ${line.trim()}`);
+  // two spaces of indentation in the sources, one in the release copy (tools/minify.mjs keeps one space of an indented line;
+  // only the descriptor of riscv and sap-1 has a `designs:` line at all)
+  return /^ {1,2}designs: \{/m.test(readFileSync(join(root, 'src/arch', m[1]), 'utf8'));
 }
 
 /** The application files of one architecture (phase 6): the page, its manifest and style sheet, the modules reached
@@ -116,6 +148,35 @@ export function archFiles(id, root = ROOT) {
   const missing = [...mods].filter((p) => !files.includes(p));
   if (missing.length) throw new Error(`${id}: modules outside the release files: ${missing.join(', ')}`);
   return { files, overrides };
+}
+
+/** The modules a module imports statically (`import … from`, `import '…'`, `export … from`), resolved; not `import()`. */
+export function staticImports(path, text) {
+  const specs = [...text.matchAll(/^[ \t]*(?:import|export)\b[^;'"`]*?\bfrom\s*['"]([^'"]+)['"]/gm), ...text.matchAll(/^[ \t]*import\s*['"]([^'"]+)['"]/gm)].map((m) => m[1]);
+  return specs.filter((s) => s.startsWith('.')).map((s) => posix.join(posix.dirname(path), s));
+}
+
+/**
+ * The files the page of one architecture's build loads before it is ready (the loading screen's total, 2026-11-23): its style sheet,
+ * the static import closure of src/main.js and of the architecture's own module (which main.js imports at start through the
+ * registry). Modules imported later by `import()` (the design workspace, src/hdl/, …) and data fetched at start are not counted.
+ * `read(path)` gives a module's text (the source or its override).
+ */
+export function bootFiles(id, read, root = ROOT) {
+  const line = readFileSync(join(root, 'src/arch/registry.js'), 'utf8').split('\n').find((l) => l.trimStart().startsWith(`${/^\w+$/.test(id) ? id : `'${id}'`}: () => import(`));
+  const m = line?.match(/import\('\.\/([\w./-]+\.js)'\)/);
+  if (!m) throw new Error(`src/arch/registry.js: no architecture ${id}`);
+  const out = new Set(['src/ui/theme.css']);
+  const visit = (p) => {
+    if (out.has(p)) return;
+    const text = read(p);
+    if (text === null) return; // a module this build leaves out
+    out.add(p);
+    staticImports(p, text).forEach(visit);
+  };
+  visit('src/main.js');
+  visit(`src/arch/${m[1]}`);
+  return [...out];
 }
 
 /** The page and manifest of one architecture's build: the development index.html and manifest named after the

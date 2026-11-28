@@ -549,7 +549,7 @@
     5.4,
     2.95
    ],
-   "text": "op, funct3, funct7b5",
+   "text": "op, funct3, instr30",
    "anchor": "east"
   },
   {
@@ -797,7 +797,7 @@
      3.25
     ]
    ],
-   "signal": "op,funct3,funct7b5",
+   "signal": "op,funct3,instr30",
    "labels": []
   },
   {
@@ -1597,7 +1597,7 @@
    "sa_alu",
    "sb_alu"
   ],
-  "ALUWB": [
+  "EXECWB": [
    "aq_rm",
    "res_rf",
    "rm_res"
@@ -1730,7 +1730,7 @@
     "LOADWB",
     "MEMWR",
     "EXEC_R",
-    "ALUWB",
+    "EXECWB",
     "BRANCH",
     "JAL"
    ],
@@ -1768,7 +1768,7 @@
      "anchor": "center"
     },
     {
-     "text": "LOADWB, ALUWB",
+     "text": "LOADWB, EXECWB",
      "at": [
       4.4,
       -2.6
@@ -1871,7 +1871,7 @@
     ]
    },
    {
-    "id": "ALUWB",
+    "id": "EXECWB",
     "at": [
      4.4,
      -4.4
@@ -2122,7 +2122,7 @@
    },
    {
     "from": "EXEC_R",
-    "to": "ALUWB",
+    "to": "EXECWB",
     "points": [
      [
       2.782,
@@ -2136,7 +2136,7 @@
    },
    {
     "from": "EXEC_I",
-    "to": "ALUWB",
+    "to": "EXECWB",
     "points": [
      [
       4.4,
@@ -2150,7 +2150,7 @@
    },
    {
     "from": "JAL",
-    "to": "ALUWB",
+    "to": "EXECWB",
     "points": [
      [
       8.694,
@@ -2217,7 +2217,7 @@
     "return": true
    },
    {
-    "from": "ALUWB",
+    "from": "EXECWB",
     "to": "FETCH",
     "points": [
      [
@@ -2346,7 +2346,7 @@
    },
    {
     "from": "LUI",
-    "to": "ALUWB",
+    "to": "EXECWB",
     "selfstudy": true,
     "points": [
      [
@@ -2365,7 +2365,7 @@
    },
    {
     "from": "AUIPC",
-    "to": "ALUWB",
+    "to": "EXECWB",
     "selfstudy": true,
     "points": [
      [

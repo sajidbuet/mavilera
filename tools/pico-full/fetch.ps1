@@ -7,8 +7,11 @@ New-Item -ItemType Directory -Force (Join-Path $W 'src'), (Join-Path $W 'tools')
 
 function Clone($url, $tag, $commit, $dir, $sparse) {
   if (-not (Test-Path (Join-Path $dir '.git'))) {
-    git clone --filter=blob:none --no-checkout --depth 1 --branch $tag $url $dir
+    # LF as in the repository: with Git for Windows' default core.autocrlf=true the sources would be checked out with CRLF
+    # and the WASI patch would not apply (office PC, 2026-11-23)
+    git -c core.autocrlf=false clone --filter=blob:none --no-checkout --depth 1 --branch $tag $url $dir
     if ($LASTEXITCODE) { throw "clone failed: $url" }
+    git -C $dir config core.autocrlf false
     if ($sparse) { git -C $dir sparse-checkout set @sparse; if ($LASTEXITCODE) { throw 'sparse-checkout failed' } }
     git -C $dir checkout $tag
     if ($LASTEXITCODE) { throw "checkout failed: $tag" }

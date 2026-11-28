@@ -534,7 +534,8 @@ function localLabels(lines) {
 export function assemble(sources, options = {}) {
   const files = typeof sources === 'string' ? [{ name: '<input>', text: sources }] : sources;
   const custom = options.custom ?? null;
-  const profile = custom?.machine ?? PROFILES[options.profile ?? 'iss'];
+  // `options.profile`: an id of PROFILES, or a profile object (profileWithIsa: a design's own instruction set, DS-2)
+  const profile = custom?.machine ?? (typeof options.profile === 'object' && options.profile ? options.profile : PROFILES[options.profile ?? 'iss']);
   const isa = (options.subset && profile.subsets?.[options.subset]) || profile.isa;
   const textBase = options.textBase ?? profile.textBase;
   const dataBase = options.dataBase ?? profile.dataBase;

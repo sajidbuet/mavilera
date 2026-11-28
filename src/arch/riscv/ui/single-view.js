@@ -10,7 +10,7 @@
 // Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0.
 // Rights class: code.
 
-import { el, hex8, download, menu } from '../../../ui/dom.js';
+import { el, hex8, download, menu, store } from '../../../ui/dom.js';
 import { STRINGS } from '../../../ui/strings.js';
 import { DatapathView, flowControl, flowOrder } from '../../../ui/datapath.js';
 import { SingleCycle } from '../../../uarch/single.js';
@@ -18,6 +18,8 @@ import { SINGLE_SIGNALS, SINGLE_EXT_SIGNALS, SIGNAL_INFO, binary, meaning } from
 import { activePath } from '../../../uarch/single-paths.js';
 import { criticalPath, classTable, delayMap, PATH_CLASS } from '../../../uarch/timing.js';
 import { disassemble } from '../../../asm/disassembler.js';
+import { infoButton } from '../../../ui/info-button.js';
+import { designUnavailable } from '../design-source.js'; // the generated design itself (../design-single.js) is loaded on demand
 
 const S = STRINGS.single;
 
@@ -62,8 +64,12 @@ export class SingleView {
    * @param {{extend?: {geom: Function, info: object, values: Function, path: Function}}} [o] a drawing that extends
    *   Chapter 6's (the NPU view: src/arch/riscv/npu-datapath.js): its geometry, the new signals' widths, their values
    *   in a cycle (signals -> {name: value}) and the active path on it (signals, path -> path)
+   * @param {{designSource?: boolean, onSource?: Function, message?: Function}} [o] designSource: offer the run source
+   *   "Generated design" and the generated SystemVerilog (HDL Design Studio DS-1; the plain single-cycle view only, not an
+   *   extended drawing); onSource: called after the source changed, so that the shell redraws its panels; message(text):
+   *   a failure of the export, to the console
    */
-  constructor({ geom: bookGeom, tables, delays, narrative }, { extend = null } = {}) {
+  constructor({ geom: bookGeom, tables, delays, narrative }, { extend = null, designSource = false, onSource = null, message = null } = {}) {
     const geom = extend ? extend.geom(bookGeom) : bookGeom;
     this.extend = extend;
     this.info = extend ? { ...SIGNAL_INFO, ...extend.info } : SIGNAL_INFO;
@@ -74,6 +80,15 @@ export class SingleView {
     this.ext = false;
     this.memsys = null;
     this.model = new SingleCycle(tables);
+    // the run source: 'model' (SingleCycle, the default) or 'design' (the netlist generated from the design, loaded on demand)
+    this.designOn = Boolean(designSource) && !extend;
+    this.onSource = onSource;
+    this.message = message;
+    this.pref = this.designOn && store.get('pips.single.source') === 'design' ? 'design' : 'model'; // as chosen
+    this.design = null; // the loaded design (design-single.js loadDesign), once chosen
+    this.usingDesign = false; // the model is the generated design's
+    this.working = null; // DS-2: the design workspace's edited design {design, edited, name}, when it is open and differs from the book's
+    this.designRev = 0; // counts the changes of the working design (the waveform records are made again, views.js revision)
     this.figure = '';
     this.critical = false;
     this.decimal = false;
@@ -93,11 +108,18 @@ export class SingleView {
       check(S.showAll, (on) => this.dp.setShowAll(on)),
       check(S.decimal, (on) => { this.decimal = on; this.render(); }),
       el('button', { type: 'button', text: STRINGS.pipe.exportSvg, onclick: () => this.exportSvg() }),
-      el('button', { type: 'button', text: STRINGS.pipe.exportPng, onclick: () => this.exportPng() }));
+      el('button', { type: 'button', text: STRINGS.pipe.exportPng, onclick: () => this.exportPng() }),
+      this.designOn ? el('button', { type: 'button', text: S.exportSv, onclick: () => this.exportSv() }) : null);
+    // "Run from": the teaching model or the generated design; the note says which runs, or why the design does not
+    this.runSel = this.designOn ? el('select', { 'aria-label': S.runFrom, 'aria-describedby': 'sc-run-note', onchange: (e) => this.setSource(e.target.value) },
+      el('option', { value: 'model', text: S.runModel }), el('option', { value: 'design', text: S.runDesign })) : null;
+    this.runNote = this.designOn ? el('p.note.sc-run-note', { id: 'sc-run-note', role: 'note', hidden: true }) : null;
     this.root = el('div.col', {},
       el('div.panel-tools', {},
         check(S.criticalMode, (on) => { this.critical = on; this.render(); }),
-        el('label.toggle', {}, `${S.figure} `, this.figSel)),
+        el('label.toggle', {}, `${S.figure} `, this.figSel),
+        this.designOn ? el('label.toggle', {}, `${S.runFrom} `, this.runSel) : null),
+      this.runNote,
       this.dp.root);
 
     // What a click on an element of the drawing opens: a shared panel or an information tab.
@@ -111,15 +133,25 @@ export class SingleView {
     this.cycleBox = el('div.scroll.sc-cycle');
     this.controlBox = el('div.scroll.sc-control');
     this.timingBox = el('div.scroll.sc-timing');
+
+    if (this.designOn) { // a design chosen in an earlier visit is loaded now, off the default path
+      this.syncSource();
+      if (this.pref === 'design') this.setSource('design');
+    }
   }
 
   /** Load an assembled program (null: nothing to run); `subset` ext enables lbu. */
   load(program, subset = null) {
     const ext = subset === 'ext';
-    if (ext !== this.ext) {
+    const design = this.designOn && this.canUseDesign(ext, this.memsys);
+    // a model is made again for another source, and (DS-2 step 5) for another design: one valid edited design replaced by another
+    // (a cell edited while the design still builds) must run, not the design the model was made from before
+    if (ext !== this.ext || design !== this.usingDesign || (design && this.modelDesign !== this.design)) {
       this.ext = ext;
-      this.model = new SingleCycle(this.tables, { ext, memsys: this.memsys });
+      this.usingDesign = design;
+      this.model = this.newModel({ ext, memsys: this.memsys });
     }
+    if (this.designOn) this.syncSource();
     this.model.load(program ?? { segments: [] });
     this.loaded = Boolean(program);
     this.flowCycle = -1;
@@ -134,16 +166,149 @@ export class SingleView {
   setMemsys(memsys) {
     const program = this.loaded ? this.model.program : null;
     this.memsys = memsys;
-    this.model = new SingleCycle(this.tables, { ext: this.ext, memsys });
+    this.usingDesign = this.designOn && this.canUseDesign(this.ext, memsys);
+    this.model = this.newModel({ ext: this.ext, memsys });
     this.load(program, this.ext ? 'ext' : null);
+  }
+
+  /** A model of the run source in use: the teaching model, or (chosen, loaded and possible here) the generated design. */
+  newModel({ ext, memsys, historyLimit }) {
+    const options = historyLimit === undefined ? {} : { historyLimit };
+    this.modelDesign = this.usingDesign ? this.design : null; // the design the model is made from (load makes another model for another one)
+    if (this.usingDesign) return this.design.create(this.tables, options);
+    return new SingleCycle(this.tables, { ext, memsys, ...options });
   }
 
   /** For the exports (core/exports.js): a fresh model with this view's options and program, its signals and RTL module. */
   exportModel(memsys = null) {
-    const m = new SingleCycle(this.tables, { ext: this.ext, historyLimit: 0, memsys }); // memsys: a fresh one with the platform devices (NPU-3), else ideal memory
+    const design = this.usingDesign && !memsys;
+    const m = design ? this.design.create(this.tables, { historyLimit: 0 })
+      : new SingleCycle(this.tables, { ext: this.ext, historyLimit: 0, memsys }); // memsys: a fresh one with the platform devices (NPU-3), else ideal memory
     m.load(this.model.program);
     return { model: m, signals: this.ext ? [...SINGLE_SIGNALS, ...SINGLE_EXT_SIGNALS] : SINGLE_SIGNALS,
-      module: 'rv32i_single', label: this.ext ? 'ch06 + xori/lbu' : 'ch06', retired: (x) => x.cycle };
+      module: design ? this.design.name : 'rv32i_single', label: design ? (this.working ? 'ch06, edited design' : 'ch06, generated design') : this.ext ? 'ch06 + xori/lbu' : 'ch06', retired: (x) => x.cycle };
+  }
+
+  // --- the run source (HDL Design Studio DS-1) -----------------------------------------------------
+  /** Whether the generated design is loaded and can run with these settings. */
+  canUseDesign(ext, memsys) {
+    return this.pref === 'design' && Boolean(this.design) && designUnavailable({ ext, memsys }) === null;
+  }
+
+  /** The select and the note as the settings are: the option disabled with its reason, the note naming the running source. */
+  syncSource() {
+    const why = designUnavailable({ ext: this.ext, memsys: this.memsys });
+    const reason = why ? S.designUnavailable[why] : null;
+    this.runSel.value = this.usingDesign || this.loading ? 'design' : 'model'; // the source that runs (or is being loaded)
+    const opt = this.runSel.querySelector('option[value="design"]');
+    opt.disabled = Boolean(why);
+    opt.title = reason ?? '';
+    this.runSel.title = reason ?? '';
+    let text = '';
+    let info = null; // the caveats of a running design, behind a "?" button beside the short status
+    if (this.loading) text = S.runLoading;
+    else if (this.failed) text = S.designFailed(this.failed);
+    else if (this.usingDesign) {
+      // DS-5 step 3 (WS-U-048): components that run their own compiled RTL are named
+      const rtl = this.working ? Object.keys(this.working.design?.hardware?.sources ?? {}).sort() : [];
+      const RS = STRINGS.designRun;
+      text = rtl.length ? RS.noteRtl(this.working.name, rtl) : this.working ? S.designNoteEdited(this.working.name) : S.designNote;
+      info = rtl.length ? RS.infoRtl(this.working.name, rtl) : this.working ? S.designInfoEdited(this.working.name) : S.designInfo;
+    } else if (this.pref === 'design' && reason) text = S.designFallback(reason);
+    else if (reason) text = reason; // described by the select, not shown
+    const hint = Boolean(this.working) && this.pref !== 'design' && !this.loading; // an edited design waits for "Generated design"
+    if (hint && !text) text = S.designEditedHint(this.working.name);
+    const key = JSON.stringify([text, info]);
+    if (key !== this.noteKey) { // not drawn again while it is the same: an open pop-up stays
+      this.noteKey = key;
+      this.runNote.replaceChildren(...[el('span.sc-run-text', { text }), info ? infoButton(info, S.designInfoLabel, { glyph: '?' }) : null].filter(Boolean));
+    }
+    this.runNote.hidden = !(this.loading || this.failed || this.usingDesign || (this.pref === 'design' && reason) || (hint && text === S.designEditedHint(this.working.name)));
+  }
+
+  /** The student's choice of "Run from": remembered, the design loaded on first use, the program restarts on the new source. */
+  async setSource(value) {
+    this.pref = value === 'design' ? 'design' : 'model';
+    store.set('pips.single.source', this.pref);
+    this.failed = null;
+    if (this.pref === 'design' && (await this.ensureDesign()) === false) return; // superseded by a newer useDesign: that call applies the source
+    this.applySource();
+  }
+
+  /**
+   * Fetch the design and the modules that run it, the first time (dynamic import: the default page load does not).
+   * @returns {Promise<boolean>} false when useDesign changed the working design meanwhile: the caller must not apply this one
+   */
+  async ensureDesign() {
+    if (this.design) return true;
+    const rev = this.designRev;
+    const working = this.working;
+    this.loading = true;
+    this.syncSource();
+    let design = null;
+    let failure = null;
+    try {
+      const m = await import('../design-single.js');
+      design = working ? m.designFrom(working.design) : await m.loadDesign(this.tables);
+    } catch (e) {
+      failure = e?.message ?? String(e);
+    }
+    if (rev !== this.designRev) return false; // a stale design is never applied (useDesign may be called per edit)
+    this.loading = false;
+    if (failure === null) { this.design = design; return true; }
+    this.failed = failure;
+    // The shipped design that cannot load is remembered as the student's choice of the teaching model (DS-1). The student's edited
+    // design that fails (an error in an edit) falls back for this run only: nothing is stored, and `pref` stays, so that the next
+    // working design (a fixed edit) is tried again. The design is null, so the model runs and the note says why.
+    if (!working) {
+      this.pref = 'model';
+      store.set('pips.single.source', 'model');
+    }
+    return true;
+  }
+
+  /**
+   * DS-2 (contract v16 ViewInstance.useDesign): the shell's design workspace is open with `working` ({design, edited, name}), or
+   * closed (null: the book's design). An edited design is what "Generated design" runs; the program restarts on it.
+   * `opts.run`: the design came from a file or a link, so "Run from" is set to "Generated design" as if the student had chosen it
+   * (setSource: remembered), unless the design is not available with the settings (the extension subset, a memory system).
+   */
+  async useDesign(working, { run = false } = {}) {
+    const rev = (this.designRev += 1);
+    this.working = working?.edited ? working : null;
+    this.design = null;
+    this.failed = null;
+    this.loading = false; // a load of the design before this call is superseded
+    if (!this.designOn) return;
+    if (run && designUnavailable({ ext: this.ext, memsys: this.memsys }) === null) {
+      this.pref = 'design';
+      store.set('pips.single.source', 'design');
+    }
+    if (this.pref === 'design') {
+      if ((await this.ensureDesign()) === false || rev !== this.designRev) return;
+      this.applySource();
+    } else this.syncSource();
+  }
+
+  /** Use the source chosen, restarting the program on it (as another memory system does). */
+  applySource() {
+    const program = this.loaded ? this.model.program : null;
+    this.load(program, this.ext ? 'ext' : null);
+    this.syncSource();
+    this.onSource?.();
+  }
+
+  /** The generated SystemVerilog as one text file (the emitter's files in order), downloaded; the design is loaded first. */
+  async exportSv() {
+    try {
+      const m = await import('../design-single.js');
+      this.design ??= this.working ? m.designFrom(this.working.design) : await m.loadDesign(this.tables);
+      const version = document.querySelector('meta[name="risc-vista-version"]')?.content ?? '';
+      const text = m.systemVerilogFile(this.design.emit(this.tables), S.svHeader(this.design.name, version, Boolean(this.working)));
+      download(`${this.design.name}.sv`, text, 'text/plain');
+    } catch (e) {
+      this.message?.(S.exportSvFailed(e?.message ?? String(e)));
+    }
   }
 
   /** One clock cycle; returns 'step', 'halt' or 'error'. */
@@ -210,7 +375,7 @@ export class SingleView {
 
     const text = c.halt ? 'jal x0, 0' : c.mnemonic ? disassemble(s.instr, s.pc, 'x') : hex8(s.instr); // x-numbers, as Chapter 6
     this.status.textContent = this.figure ? `${this.figure}: ${this.geom.figures[this.figure].concept}`
-      : S.status(m.cycle, hex8(s.pc), text, m.halted, m.error);
+      : S.status(m.cycle, hex8(s.pc), text, m.halted, m.error) + (this.usingDesign ? (this.working ? S.statusDesignEdited : S.statusDesign) : '');
     const lines = this.narrate(c);
     this.dp.setDescription(`${this.geom.alt} ${S.thisCycle}: ${text}. ${lines.map((l) => l.val ?? l.rtn).join(' ')}`);
     this.renderCycle(c, text, lines);
@@ -321,10 +486,10 @@ export class SingleView {
       el(`td.mono${i === act ? '.sc-active' : ''}`, { text: col.op.toString(16).toUpperCase().padStart(2, '0') })));
     const body = md.signals.map((sg) => el('tr', {}, el('td.mono', { text: sg }), md.columns.map((col, i) =>
       el(`td.mono${i === act ? '.sc-active' : ''}`, { text: col.values[sg] }))));
-    const aluHead = el('tr', {}, ['ALUOp', 'op5', 'funct3', 'funct7b5', 'ALUCtrl', S.usedBy].map((x) => el('th', { text: x })));
+    const aluHead = el('tr', {}, ['ALUOp', 'is_rtype', 'funct3', 'instr30', 'ALUCtrl', S.usedBy].map((x) => el('th', { text: x })));
     const aluRows = t.alu_decoder.map((r, i) => el(`tr${i === c.rows.alu ? '.sc-active' : ''}`, { 'aria-current': i === c.rows.alu ? 'true' : null },
-      el('td.mono', { text: `${mark(i === c.rows.alu)}${r.ALUOp}` }), el('td.mono', { text: r.op5 }), el('td.mono', { text: r.funct3 }),
-      el('td.mono', { text: r.funct7b5 }), el('td.mono', { text: r.ALUCtrl }), el('td', { text: r.used_by })));
+      el('td.mono', { text: `${mark(i === c.rows.alu)}${r.ALUOp}` }), el('td.mono', { text: r.is_rtype }), el('td.mono', { text: r.funct3 }),
+      el('td.mono', { text: r.instr30 }), el('td.mono', { text: r.ALUCtrl }), el('td', { text: r.used_by })));
     const brRows = t.branch_cond.map((r, i) => el(`tr${i === c.rows.branch ? '.sc-active' : ''}`, { 'aria-current': i === c.rows.branch ? 'true' : null },
       el('td.mono', { text: `${mark(i === c.rows.branch)}${r.funct3}` }), el('td.mono', { text: r.instr }), el('td.mono', { text: r.BranchTaken })));
     const s = c.signals;

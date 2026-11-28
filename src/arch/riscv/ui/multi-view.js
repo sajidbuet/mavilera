@@ -23,6 +23,9 @@ import { withJalr, fetchJalr } from '../../../uarch/ch07-jalr.js';
 import { MULTI_SIGNALS, MULTI_INFO, binary, meaning } from '../../../uarch/signals.js';
 import { HALT_WORD, decodeMnemonic } from '../../../isa/encoding.js';
 import { disassemble } from '../../../asm/disassembler.js';
+import { infoButton } from '../../../ui/info-button.js';
+import { designUnavailable } from '../design-source.js'; // the generated designs themselves (../design-multi.js) are loaded on demand
+import { RunSource } from './run-source.js';
 
 const S = STRINGS.multi;
 const STRIP_ROWS = 8; // instructions in the states-over-time table
@@ -68,12 +71,19 @@ const signed = (v) => String(v | 0).replace('-', '−');
 export class MultiView {
   /**
    * @param {{geom, t6, t7, n6, n7}} content
-   * @param {{onGoTo?: () => void, onStepInstr?: () => void, onBackInstr?: () => void}} opts callbacks of main.js
+   * @param {{onGoTo?: () => void, onStepInstr?: () => void, onBackInstr?: () => void, designSource?: boolean, onSource?: Function,
+   *   onEntry?: Function, message?: Function}} opts callbacks of main.js. designSource: offer the run source "Generated design" and
+   *   "Generated design with M" (HDL Design Studio DS-3; see run-source.js); onSource, onEntry: as RunSource's; message(text): a failure
+   *   of the export, to the console
    */
-  constructor({ geom, t6, t7, n6, n7, jalrAvailable = false }, { onGoTo = () => {}, onStepInstr = () => {}, onBackInstr = () => {} } = {}) {
-    Object.assign(this, { geom, t6, t7, n6, n7, onGoTo });
+  constructor({ geom, t6, t7, n6, n7, jalrAvailable = false }, { onGoTo = () => {}, onStepInstr = () => {}, onBackInstr = () => {},
+    designSource = false, onSource = null, onEntry = null, message = null } = {}) {
+    Object.assign(this, { geom, t6, t7, n6, n7, onGoTo, jalrAvailable });
     this.jalr = jalrAvailable && store.get('pips.multi.jalr') === '1';
     this.memsys = null;
+    // the run source: the teaching model (the default) or the netlist generated from the design, loaded on demand
+    this.rs = designSource ? new RunSource({ view: 'multi', unavailable: () => designUnavailable({ view: 'multi', memsys: this.memsys }),
+      apply: () => { this.rs.refresh(); this.model = this.newModel(); this.syncFsm(); this.load(this.program); }, onSource, onEntry, message }) : null;
     this.model = new Multicycle(t6, t7, { jalr: this.jalr });
     this.program = null;
     this.loaded = false;
@@ -97,8 +107,10 @@ export class MultiView {
       check(STRINGS.single.showAll, (on) => this.dp.setShowAll(on)),
       check(STRINGS.single.decimal, (on) => { this.decimal = on; this.render(); }),
       el('button', { type: 'button', text: STRINGS.pipe.exportSvg, onclick: () => this.exportSvg() }),
-      el('button', { type: 'button', text: STRINGS.pipe.exportPng, onclick: () => this.exportPng() }));
+      el('button', { type: 'button', text: STRINGS.pipe.exportPng, onclick: () => this.exportPng() }),
+      this.rs ? el('button', { type: 'button', text: STRINGS.single.exportSv, onclick: () => this.rs.exportSv() }) : null);
     this.jalrNote = el('p.note.mc-jalr', { text: S.jalrOn, hidden: !this.jalr });
+    this.jalrToggle = jalrAvailable ? check(S.jalr, (on) => this.setJalr(on), { checked: this.jalr, title: S.jalrTitle }) : null; // not in the release: its tables have no JALR state
     // The drawing area shows the datapath or the state diagram (WS-F-041); the state-output
     // table stays in the Controller tab, so that both can be seen at once.
     this.drawing = store.get('pips.multi.drawing') === 'fsm' ? 'fsm' : 'dp';
@@ -110,7 +122,9 @@ export class MultiView {
         el('button', { type: 'button', text: S.backInstr, title: S.backInstrTitle, onclick: onBackInstr }),
         el('button', { type: 'button', text: S.stepInstr, title: S.stepInstrTitle, 'aria-keyshortcuts': 'F11', onclick: onStepInstr }),
         el('label.toggle', {}, `${S.figure} `, this.figSel),
-        jalrAvailable ? check(S.jalr, (on) => this.setJalr(on), { checked: this.jalr, title: S.jalrTitle }) : null),
+        this.jalrToggle,
+        this.rs?.field ?? null),
+      this.rs?.note ?? null,
       this.jalrNote,
       this.dp.root,
       this.fsm.root,
@@ -130,7 +144,44 @@ export class MultiView {
     this.regsBox = el('div.scroll.mc-regs');
     this.stripBox = el('div.scroll.mc-strip');
     this.timingBox = el('div.scroll.sc-timing');
+    if (this.rs) { // a design chosen in an earlier visit is loaded now, off the default path
+      this.rs.sync();
+      this.rs.start();
+    }
   }
+
+  /** The generated design runs (the view's `useDesign`, `designEntry` and the revision of the waveform records read this). */
+  get usingDesign() { return Boolean(this.rs?.using); }
+
+  /** The design workspace's edited design, when the generated design runs it (else null). */
+  get working() { return this.rs?.working ?? null; }
+
+  /** Counts the changes of the working design (the waveform records are made again, views.js revision). */
+  get designRev() { return this.rs?.rev ?? 0; }
+
+  /** The model of the run source in use: the teaching model, or (chosen, loaded and possible here) the generated design. */
+  newModel({ historyLimit, memsys = this.memsys } = {}) {
+    const options = historyLimit === undefined ? {} : { historyLimit };
+    if (this.rs?.using && !memsys) return this.rs.design.create(null, options);
+    return new Multicycle(this.t6, this.t7, { jalr: this.jalr, memsys, ...options });
+  }
+
+  /** The state diagram shows the JALR state when the optional state is on, and always for the generated design (it has the state). */
+  syncFsm() {
+    // the generated design's diagram is drawn from its own tables (src/ui/fsm.js `setDesign`): it has the JALR state if its tables do
+    const spec = this.usingDesign ? this.model.fsm ?? null : null;
+    this.fsm.setDesign(spec);
+    if (!spec && this.jalrAvailable) this.fsm.setJalr(this.jalr);
+    this.jalrNote.hidden = !this.jalr || this.usingDesign;
+    // the option applies to the teaching model: while the generated design runs it is disabled, with the reason (as Run from does for an option it cannot serve)
+    if (this.jalrToggle) {
+      this.jalrToggle.querySelector('input').disabled = this.usingDesign;
+      this.jalrToggle.title = this.usingDesign ? S.jalrDesignTitle : S.jalrTitle;
+    }
+  }
+
+  /** Whether the JALR state is shown in the controller table and the diagram. */
+  get jalrShown() { return this.jalr || this.usingDesign; }
 
   /** Show the datapath ('dp') or the state diagram ('fsm') in the drawing area. */
   setDrawing(id) {
@@ -146,9 +197,9 @@ export class MultiView {
   setJalr(on) {
     this.jalr = on;
     store.set('pips.multi.jalr', on ? '1' : '0');
-    this.model = new Multicycle(this.t6, this.t7, { jalr: on, memsys: this.memsys });
-    this.fsm.setJalr(on);
-    this.jalrNote.hidden = !on;
+    this.rs?.refresh();
+    this.model = this.newModel();
+    this.syncFsm();
     this.load(this.program);
     this.onGoTo();
   }
@@ -156,6 +207,11 @@ export class MultiView {
   /** Load an assembled program (null: nothing to run). */
   load(program) {
     this.program = program;
+    if (this.rs?.refresh()) { // another run source, or another design: a new model (the teaching model stays as it is made)
+      this.model = this.newModel();
+      this.syncFsm();
+    }
+    this.rs?.sync();
     this.model.load(program ?? { segments: [] });
     this.loaded = Boolean(program);
     this.flowCycle = -1;
@@ -169,15 +225,19 @@ export class MultiView {
   /** Take another memory system (null: ideal memory, as the book's processor); the program restarts. */
   setMemsys(memsys) {
     this.memsys = memsys;
-    this.model = new Multicycle(this.t6, this.t7, { jalr: this.jalr, memsys });
+    this.rs?.refresh();
+    this.model = this.newModel();
+    this.syncFsm();
     this.load(this.program);
   }
 
   /** For the exports (core/exports.js): a fresh model with this view's options and program, its signals and RTL module. */
   exportModel(memsys = null) {
-    const m = new Multicycle(this.t6, this.t7, { jalr: this.jalr, historyLimit: 0, memsys }); // memsys: a fresh one with the platform devices (NPU-3), else ideal memory
+    const design = this.rs?.using && !memsys;
+    const m = this.newModel({ historyLimit: 0, memsys }); // memsys: a fresh one with the platform devices (NPU-3), else ideal memory
     m.load(this.program ?? { segments: [] });
-    return { model: m, signals: MULTI_SIGNALS, module: 'rv32i_multi', label: this.jalr ? 'ch07 + JALR' : 'ch07', retired: (x) => x.retired };
+    return { model: m, signals: MULTI_SIGNALS, module: design ? this.rs.design.name : 'rv32i_multi', retired: (x) => x.retired,
+      label: design ? `ch07, ${this.working ? 'edited design' : this.rs.pref === 'design-m' ? 'generated design with M' : 'generated design'}` : this.jalr ? 'ch07 + JALR' : 'ch07' };
   }
 
   /** One clock cycle; returns 'step', 'halt' or 'error'. */
@@ -274,9 +334,9 @@ export class MultiView {
     const word = c.state === 'FETCH' ? s.rdata : m.ir;
     const text = this.loaded ? this.text(word, addr) : '';
     this.status.textContent = this.figure ? `${this.figure}: ${this.geom.figures[this.figure].concept}`
-      : S.status(m.cycle, c.state, m.halted || m.error ? null : c.next, hex8(addr), text, m.halted, m.error);
+      : S.status(m.cycle, c.state, m.halted || m.error ? null : c.next, hex8(addr), text, m.halted, m.error) + (this.rs?.statusSuffix() ?? '');
     const prev = m.last?.state ?? null;
-    this.fsm.show(c.state, prev, m.halted || m.error ? null : c.next, S.fsmDesc(c.state, prev));
+    this.fsm.show(c.state, prev, m.halted || m.error ? null : c.next, (this.usingDesign && m.fsm ? S.fsmDescDesign : S.fsmDesc)(c.state, prev));
     const lines = this.narrate(c);
     this.dp.setDescription(`${this.geom.alt} ${STRINGS.single.thisCycle} (${m.cycle}, ${c.state}): ${text}. ${lines.map((l) => l.val ?? l.rtn).join(' ')}`);
     this.renderFsm(c);
@@ -327,8 +387,9 @@ export class MultiView {
   }
 
   renderFsm(c) {
-    const t = this.t7.state_outputs;
-    const cols = t.columns.filter((col) => this.jalr || !col.answer);
+    const design = this.usingDesign ? this.model.fsm ?? null : null; // the design's own controller (design-fsm.js), when the generated design runs
+    const t = design ? design.table : this.t7.state_outputs;
+    const cols = t.columns.filter((col) => this.jalrShown || !col.answer);
     const mark = (on) => (on ? '▶ ' : '');
     const cur = c.state;
     const head = el('tr', {}, el('th', { text: '' }), cols.map((col) => el(`th.mono${col.state === cur ? '.sc-active' : ''}`,
@@ -337,13 +398,16 @@ export class MultiView {
       el(`td.mono${col.state === cur ? '.sc-active' : ''}`, { text: col.values[sg] }))));
     const s = c.signals;
     const opHex = s.op.toString(16).toUpperCase().padStart(2, '0');
-    this.fsmBox.replaceChildren(
-      el('p.note', { text: S.outActive(cur) }),
-      el('table.listing.sc-table.mc-out', {}, el('caption', { text: S.outCaption }), el('thead', {}, head), el('tbody', {}, body)),
-      el('p.note', { text: `* Additional states for the remaining instructions. ${this.jalr ? S.jalrColumn : ''} ${S.outNote}` }),
+    this.fsmBox.replaceChildren(...[
+      // what the mark means is behind a "?" button (the author's rule: the panel shows the state, not the explanation)
+      el('p.mc-fsm-info', {}, infoButton([S.outActive(cur)], S.outInfoLabel, { glyph: '?' })),
+      el('table.listing.sc-table.mc-out', {}, el('caption', { text: design ? S.outCaptionDesign : S.outCaption }), el('thead', {}, head), el('tbody', {}, body)),
+      design ? null : el('p.note', { text: `* Additional states for the remaining instructions. ${this.jalrShown && this.jalrAvailable ? S.jalrColumn : ''} ${S.outNote}` }),
       el('p.mono.sc-pcsel', { text: S.decoders(binary(s.ALUOp, 2), binary(s.ALUCtrl, 4), `0x${opHex}`, binary(s.ImmSel, 3)) }),
       el('p.mono.sc-pcsel', { text: S.pcen(s.PCWrite, s.Branch, s.BranchTaken, s.PCEn) }),
-      el('p.note', { text: `${S.fsmWhere} ${S.fsmLegend} ${S.fsmDerived}` }));
+      // a design's diagram is drawn from its tables: how, and what it cannot draw cleanly, is behind a "?" button
+      design ? el('p.mc-fsm-info', {}, infoButton([S.fsmWhere, S.fsmLegendDesign, S.fsmLimitDesign, S.outNote], S.fsmInfoLabel, { glyph: '?' }))
+        : el('p.note', { text: `${S.fsmWhere} ${S.fsmLegend} ${S.fsmDerived}` })].filter(Boolean));
   }
 
   renderCycle(c, text, lines) {
@@ -459,7 +523,7 @@ export class MultiView {
 
   // --- export (WS-U-004) -----------------------------------------------------------------
   caption() {
-    return S.caption(this.jalr ? 'ch07 + JALR' : 'ch07', this.model.cycle);
+    return S.caption(this.usingDesign ? 'ch07, generated design' : this.jalr ? 'ch07 + JALR' : 'ch07', this.model.cycle);
   }
 
   exportSvg() {

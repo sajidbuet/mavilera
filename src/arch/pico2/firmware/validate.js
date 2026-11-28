@@ -11,6 +11,7 @@
 
 import { parseElf } from '../core/elf.js';
 import { PICO2_STRINGS as S } from '../strings.js';
+import { LOAD_MAP_ITEM, parseLoadMap, checkLoadMap, inRuntime } from './loadmap.js';
 
 export const FAMILY = Object.freeze({ RP2040: 0xe48bff56, ABSOLUTE: 0xe48bff57, DATA: 0xe48bff58, RP2350_ARM_S: 0xe48bff59, RP2350_RISCV: 0xe48bff5a, RP2350_ARM_NS: 0xe48bff5b });
 const FAMILY_NAME = Object.freeze({ [FAMILY.RP2040]: 'the RP2040 (Pico)', [FAMILY.DATA]: 'data, not a program', [FAMILY.RP2350_ARM_S]: "the RP2350's Arm cores (secure)", [FAMILY.RP2350_ARM_NS]: "the RP2350's Arm cores (non-secure)", 0xe48bff55: 'the CYW43 wireless chip' });
@@ -39,6 +40,7 @@ const inRam = (a, end) => RAM_RANGES.some(([lo, hi]) => a >= lo && end <= hi);
  * @property {{pc: number, sp: number | null}} entry
  * @property {{block: number, flags: number, items: number[]}} imageDef  the RISC-V IMAGE_DEF used (block address, image-type flags)
  * @property {number} blocks               blocks in the block loop
+ * @property {{storage: number, runtime: number, size: number}[] | null} loadMap  P1-H3: the IMAGE_DEF's LOAD_MAP entries in bytes (the bootrom copies each from storage to runtime), or null
  */
 
 class Refused extends Error { constructor(code, message) { super(message); this.code = code; } }
@@ -64,6 +66,21 @@ export function validateFirmware(bytes, { kind = null, flashSize = 4 << 20 } = {
   } catch (e) {
     if (!(e instanceof Refused)) throw e;
     return { ok: false, source, errors: [{ code: e.code, message: e.message }], notes, artifact: null };
+  }
+}
+
+/**
+ * The same checks 5-9 on pages built here (P1-H3: the image of a MAVILERA program, firmware/bootable.js): pages is a Map of
+ * address -> 256-byte page. source of the artifact is 'built'.
+ */
+export function validatePages(pages, { flashSize = 4 << 20 } = {}) {
+  const notes = [];
+  try {
+    const artifact = checkImage(new Map(pages), 'built', flashSize, (code, message) => notes.push({ code, message }));
+    return { ok: true, source: 'built', errors: [], notes, artifact };
+  } catch (e) {
+    if (!(e instanceof Refused)) throw e;
+    return { ok: false, source: 'built', errors: [{ code: e.code, message: e.message }], notes, artifact: null };
   }
 }
 
@@ -199,7 +216,17 @@ function checkImage(pages, source, flashSize, note) {
   if (def.blk.items.some((i) => i.type === BLOCK.VECTOR_TABLE)) note('vectorTable', S.firmware.vectorTable);
   const ep = def.blk.items.find((i) => i.type === BLOCK.ENTRY_POINT);
   const entry = ep ? { pc: word(ep.at + 4), sp: ep.words >= 3 ? word(ep.at + 8) : null } : { pc: lowest, sp: null };
-  if (entry.pc === null || !supplied.has(entry.pc - (entry.pc % PAGE))) refuse('entryOutside', S.firmware.entryOutside(entry.pc ?? 0));
+  // P1-H3 (ADR-0013 §7): the IMAGE_DEF's LOAD_MAP (a packaged binary) is read and checked; the entry may lie in a runtime range
+  let loadMap = null;
+  const lm = def.blk.items.find((i) => i.type === LOAD_MAP_ITEM);
+  if (lm) {
+    loadMap = parseLoadMap(word, lm.at);
+    if (!loadMap) refuse('loadMapBad', S.firmware.loadMapBad);
+    const stored = (lo, hi) => { for (let a = lo - (lo % PAGE); a < hi; a += PAGE) if (!supplied.has(a)) return false; return true; };
+    const bad = checkLoadMap(loadMap, stored);
+    if (bad) refuse(bad.code, S.firmware[bad.code](bad.address));
+  }
+  if (entry.pc === null || !(supplied.has(entry.pc - (entry.pc % PAGE)) || (loadMap && inRuntime(loadMap, entry.pc)))) refuse('entryOutside', S.firmware.entryOutside(entry.pc ?? 0));
   if (def.flags & 0x8000) note('tbyb', S.firmware.tbyb);
   const all = blocks.flatMap((b) => b.items.map((i) => i.type));
   if (all.includes(BLOCK.LOAD_MAP)) note('loadMap', S.firmware.loadMap);
@@ -213,7 +240,7 @@ function checkImage(pages, source, flashSize, note) {
     if (filled) note('filled', S.firmware.filled(filled));
   }
   const list = [...pages.keys()].sort((a, b) => a - b).map((address) => ({ address, bytes: pages.get(address) }));
-  return { kind, source, family: FAMILY.RP2350_RISCV, pages: list, filled, lowest, end, entry, imageDef: { block: def.blk.at, flags: def.flags, items: def.blk.items.map((i) => i.type) }, blocks: blocks.length };
+  return { kind, source, family: FAMILY.RP2350_RISCV, pages: list, filled, lowest, end, entry, imageDef: { block: def.blk.at, flags: def.flags, items: def.blk.items.map((i) => i.type) }, blocks: blocks.length, loadMap: loadMap ? loadMap.entries : null };
 }
 
 /** One block at `at`: its items up to LAST, the link and the end marker; null if it is not a well-formed block. */

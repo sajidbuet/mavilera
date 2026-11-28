@@ -10,7 +10,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MAVILERA RISC-V Laboratory documentation</title>
-  <meta name="description" content="Documentation of MAVILERA: the workspace, RISC-V assembly and the C subset, running and debugging, the single-cycle, multicycle and pipelined processor views, files, exports and offline use.">
+  <meta name="description" content="Documentation of MAVILERA: the workspace, RISC-V assembly and the C subset, running and debugging, the single-cycle, multicycle, pipelined and RV32IM processor views, files, exports and offline use.">
   <meta name="theme-color" content="#0b2a55">
   <!-- in a release, tools/release.mjs places the icons at the site root, two levels up -->
   <link rel="icon" sizes="16x16 32x32 48x48" href="../../favicon.ico">
@@ -101,6 +101,7 @@
         <li><a href="#single">Single-cycle processor</a></li>
         <li><a href="#multi">Multicycle processor</a></li>
         <li><a href="#pipe">Pipelined processor</a></li>
+        <li><a href="#rv32im">RV32IM processor</a></li>
         <li><a href="#compare">Comparison</a></li>
         <li><a href="#memory">Memory and caches</a></li>
         <li><a href="#devices">Devices and traps</a></li>
@@ -179,7 +180,7 @@ main:   la    t0, nums        # address of the array
       <h2 id="workspace">The workspace</h2>
       <p>The page is a workspace of panes, as in a code editor.</p>
       <ul>
-        <li><strong>Header</strong>: the views (ISA, Single-cycle, Multicycle, Pipelined, Compare); the
+        <li><strong>Header</strong>: the views (ISA, Single-cycle, Multicycle, Pipelined, RV32IM, Compare); the
           <em>View</em> menu (show or hide panes, reset the layout, the theme: as the system, light, dark, dim, black, sepia, green, BUET maroon, high contrast light or dark; the logo takes the theme's colours); projector mode;
           full screen; the keyboard summary; Help.</li>
         <li><strong>Toolbar</strong>: Assemble (Compile for C), Run/Pause, Step back, Step, Step over, Step out, Run to
@@ -329,8 +330,9 @@ main:   la    t0, nums        # address of the array
       </ul>
 
       <h2 id="processors">Processor views</h2>
-      <p>The three processor views share one layout: the datapath drawing, a row of details tabs below it, and the
-        editor and registers beside it. One step is one clock cycle.</p>
+      <p>The Single-cycle, Multicycle and Pipelined processor views share one layout: the datapath drawing, a row of
+        details tabs below it, and the editor and registers beside it. One step is one clock cycle. The RV32IM view has
+        the same layout but no path highlighting; its own section says what differs.</p>
       <ul>
         <li>The connections and elements that the current instruction (or state, or stage) uses are highlighted; the rest
           of the datapath stays visible, muted. Point at a connection or a control line for its value.</li>
@@ -409,6 +411,120 @@ main:   la    t0, nums        # address of the array
       </ul>
       <div class="note">This is a five-stage teaching pipeline. Production cores divide the work differently: the
         Hazard3 cores of the RP2350, for example, have three stages.</div>
+
+      <h2 id="rv32im">RV32IM processor</h2>
+      <p>The <em>RV32IM</em> view is the application's own five-stage pipelined processor for RV32I and the M extension: IF,
+        ID, EX, MEM and WB, with a pipeline register between each pair. It runs from its design only; there is no
+        teaching model of it.</p>
+      <h3>The processor</h3>
+      <ul>
+        <li><strong>Hazards</strong>: forwarding and the load-use stall come from two tables of its design,
+          <em>Forwarding</em> and <em>Hazard unit</em>. The view has no hazard-mode setting.</li>
+        <li><strong>Branches and jumps</strong>: resolved in EX. There is no branch predictor and no setting to resolve
+          earlier.</li>
+        <li><strong>Instructions</strong>: the 41 RV32I and the 8 M instructions, including the byte and halfword loads
+          and stores (<code>lb</code>, <code>lh</code>, <code>lbu</code>, <code>lhu</code>, <code>sb</code>,
+          <code>sh</code>). <code>fence</code> and <code>fence.i</code> do nothing (they are no-operations).
+          <code>ebreak</code> and <code>ecall</code> are served as described under <em>How a run ends</em>.</li>
+        <li><strong>Memories</strong>: the instruction memory and the data memory are separate (a Harvard organisation)
+          and hold 1,024 words each. They are always ready here, so the memory models of the toolbar do not apply.</li>
+      </ul>
+      <h3>Multiply and divide</h3>
+      <p>The multiply and divide unit works in EX.</p>
+      <ul>
+        <li><strong>Multiply</strong>: <code>mul</code>, <code>mulh</code>, <code>mulhsu</code> and <code>mulhu</code> are
+          done by a combinational multiplier, in the one cycle of any other instruction.</li>
+        <li><strong>Divide and remainder</strong>: <code>div</code>, <code>divu</code>, <code>rem</code> and
+          <code>remu</code> are done by a sequential divider that produces one quotient bit per clock cycle. Each of them
+          holds EX for 34 cycles, so it costs 33 cycles more than another instruction when nothing else holds EX. The count is
+          the same for every operand, division by zero and the signed overflow included.</li>
+        <li><strong>While EX waits</strong> (the signal <code>div_stall</code>): the PC, IF/ID and ID/EX hold, a bubble
+          enters EX/MEM, and the instructions in MEM and WB go on.</li>
+      </ul>
+      <h3>How a run ends</h3>
+      <ul>
+        <li>The halt instruction (<code>jal x0, 0</code>), <code>ebreak</code>, and <code>ecall</code> with
+          <code>a7</code> = 93 stop the run; for the last, <code>a0</code> is the exit code.</li>
+        <li><code>ecall</code> with <code>a7</code> = 64 does not stop the run. It writes <code>a2</code> bytes, starting at
+          the address in <code>a1</code>, to the console when <code>a0</code> is 1 or 2, and <code>a0</code> then holds the
+          number of bytes. Any other value of <code>a0</code> stops the run with an error.</li>
+        <li>Any other <code>ecall</code>, an illegal instruction, a misaligned instruction fetch, and a misaligned load or
+          store (a halfword at an odd address, a word at an address that is not a multiple of 4) stop the run with an
+          error message in the console.</li>
+        <li>A run stops when the instruction reaches WB, after every older instruction has completed. The instruction that
+          stops it does not complete, and it is not counted among the instructions completed.</li>
+      </ul>
+      <h3>Run from and the design workspace</h3>
+      <p><em>Run from</em> offers <em>Generated design</em> only: the processor has no teaching model, so the control is
+        disabled and gives its reason.</p>
+      <p>The <em>Design workspace</em> opens the design that this view runs, <code>riscv_rv32im</code>, as components, nets
+        and six tables: <em>Main decoder</em>, <em>ALU decoder</em>, <em>Branch condition</em>, <em>Legal encodings</em>,
+        <em>Forwarding</em> and <em>Hazard unit</em>. The table editor, <em>Undo</em>, <em>Revert</em> and <em>Save design
+        file</em> work as in the Pipelined view. While a changed design is in the workspace the view runs it, and the status
+        line says <em>edited design</em>.</p>
+      <p><em>Check design</em> runs thirteen standard programs on the working design and on the instruction-level simulator
+        and compares the two at every retired instruction. The programs cover ALU operations, shifts, results used at once,
+        loads and stores, branches, jumps and links, <code>lui</code> and <code>auipc</code>, multiply and divide, byte and
+        halfword loads and stores, <code>fence</code> and <code>fence.i</code>, <code>ecall</code> (console write and exit),
+        and <code>ebreak</code>. For each program it reports agreement, or the first retired instruction that differs. It
+        shows agreement on those programs only.</p>
+      <h3>What differs from the Pipelined view</h3>
+      <ul>
+        <li><strong>Settings</strong>: no hazard, resolution or predictor settings, and no <em>Predictor</em> tab. The
+          details tabs are <em>Pipeline diagram</em>, <em>Hazards</em>, <em>Run summary</em>, <em>Pipeline registers</em>,
+          <em>CPI</em> and <em>Signals</em>.</li>
+        <li><strong>Drawing</strong>: it does not highlight the connections a cycle uses, and it has no signal flow.
+          Every connection of the drawing is a signal; the <em>Signals</em> tab lists each with what it is.</li>
+        <li><strong>Hazards</strong>: from the design's own nets it says what forwarding, the load-use stall, a redirect and
+          a flush do in this cycle, and what the instruction in WB does to the run (a console write, or a stop). A divide
+          wait is named, with <code>div_stall</code> = 1. The table below lists <code>fwd_sel_a</code>,
+          <code>fwd_sel_b</code>, <code>stall_if</code>, <code>stall_id</code>, <code>flush_id</code>,
+          <code>flush_ex</code>, <code>div_stall</code> and <code>event_wb</code> with their values.</li>
+        <li><strong>CPI</strong>: the clock cycles, the instructions completed, the load-use stall cycles, the divide wait
+          cycles (the row <em>Divide wait cycles (EX held for the divider)</em>), the redirects, the flush cycles and the
+          measured CPI (cycles divided by instructions completed), without the formula of the pipeline model.</li>
+        <li><strong>Held marks</strong>: while a divide waits in EX, the drawing marks the PC, IF/ID and ID/EX as held
+          (<em>stall</em>) and EX/MEM as cleared (<em>flush</em>), and the stage strip marks IF, ID and EX as held (‖).</li>
+      </ul>
+      <h3>Where it differs from the instruction-level simulator</h3>
+      <ul>
+        <li><strong>Instruction word 0</strong>: a bubble. The processor neither executes it nor stops at it: it is shown
+          as a bubble in the pipeline diagram and the stage strip, it is not counted among the instructions completed, and the
+          run goes on to the next word. The simulator stops at it with &ldquo;unsupported instruction 0x00000000&rdquo;. The
+          empty words after a program are bubbles too, so a program with no halt loop does not stop: the fetch runs through
+          the rest of the 1,024 words and returns to address 0.</li>
+        <li><strong>Unsupported ecall</strong>: the message is the processor's own. It names the RV32IM pipelined processor
+          and the calls it serves (<code>ebreak</code>, <code>a7</code> = 93 and <code>a7</code> = 64). The simulator says
+          &ldquo;unsupported ecall&rdquo; and the value of <code>a7</code>.</li>
+        <li><strong>x12</strong>: an <code>ecall</code> always reads <code>x12</code> (<code>a2</code>), whatever its
+          <code>a7</code>. A load into <code>x12</code> just before an <code>ecall</code> therefore causes a load-use stall
+          that costs one cycle; a load into any other register does not.</li>
+        <li><strong>No freeze at a stop</strong>: the processor does not freeze itself. Its <code>stop_wb</code> output goes
+          to 1 when a stopping instruction is in WB, and the simulator then ends the run; if the clock were applied again,
+          the instructions behind the stopping one would carry on.</li>
+        <li><strong>The stopping instruction is not counted</strong>: at <code>ebreak</code> and at <code>ecall</code> with
+          <code>a7</code> = 93, the processor does not count the stopping instruction among those completed, whereas the
+          instruction-level simulator counts it, so the count here is one less. At the halt instruction
+          (<code>jal x0, 0</code>) both leave it out.</li>
+      </ul>
+
+      <h3 id="rtl">The RTL tab: generated, edited and imported RTL</h3>
+      <p>The design workspace's <em>RTL</em> tab shows the SystemVerilog generated from the working design: one module for each
+        kind of component and the top module that connects them. <em>Export module</em> and <em>Export all</em> save it.</p>
+      <p><em>Edit the RTL of …</em> makes a component run its own RTL: its module becomes a text you edit and
+        <em>Compile</em>. Compiling uses Yosys, an open-source tool, built for the browser and downloaded from this site the first
+        time (about 5 MB, after a notice that asks first) and kept in the browser. When the text compiles, the design runs it
+        and the view says so. The component's ports must stay those of its block in the drawing; its table and parameters no
+        longer change the run. <em>Back to generated</em> discards the text. A design file keeps the RTL; a link does not.</p>
+      <p><em>Imported RTL</em> runs Verilog or SystemVerilog files of your own: open them, choose the top module, compile,
+        choose the signals to show, the clock and the reset, and run; the waveform can be saved as a VCD file. It has no
+        drawing, and the files stay in the page.</p>
+      <p>The simulator runs combinational logic, flip-flops on the rising edge of one clock and memories with clocked writes,
+        with the values 0 and 1 only. It refuses latches, a second clock or a falling edge, reads that wait for the clock and
+        system tasks such as <code>$display</code>, and names each one. A run shows what the RTL does on the simulator, cycle by
+        cycle; it is not a check of timing or of hardware.</p>
+      <p>The exercise <em>Find the fault in the RTL of the load-use detection</em> (Pipelined view) starts with one gate
+        running RTL that has a fault, found only by reading it.</p>
 
       <h2 id="compare">Comparison</h2>
       <p>The <em>Compare</em> view runs the program of the editor to its halt on the three processors and tabulates the
@@ -588,6 +704,8 @@ main:   la    t0, nums        # address of the array
           disk and makes no network request.</li>
         <li>Browsers that support it can install the application as an app from their menu.</li>
         <li>No account, no tracking, no upload: programs, data files and exports never leave the browser.</li>
+        <li>Compiling RTL in the design workspace needs Yosys, downloaded from this site the first time (after a notice) and
+          then kept in the browser. The single-file version, which makes no network request, cannot compile RTL.</li>
       </ul>
 
       <h2 id="access">Accessibility</h2>
@@ -625,8 +743,9 @@ main:   la    t0, nums        # address of the array
         <li>The processors are teaching models of their datapaths and control. A simulation shows what the model does;
           it is not evidence of how any hardware implementation behaves.</li>
         <li>Delays, clock periods and execution times are computed from illustrative delay values.</li>
-        <li>The processor views have small memories and implement a subset of RV32I; the ISA view runs the full RV32I
-          and M instruction sets.</li>
+        <li>The Single-cycle, Multicycle and Pipelined views have small memories and implement a subset of RV32I; the ISA
+          view and the RV32IM view run the full RV32I and M instruction sets (the RV32IM view with separate instruction and
+          data memories of 1,024 words each).</li>
         <li>CSRs, traps and interrupts are simulated only in the profile <em>ISA with traps and devices</em>, on the laboratory's own platform.</li>
         <li>What each release was checked against is listed in its validation record, linked from the Documentation page.</li>
       </ul>
@@ -647,6 +766,7 @@ main:   la    t0, nums        # address of the array
         <dt>Load-use hazard</dt><dd>An instruction that needs the value of the load just before it; forwarding alone cannot supply it in time, so the pipeline stalls for one cycle.</dd>
         <dt>Pipeline register</dt><dd>The register between two pipeline stages that carries an instruction's values to the next stage.</dd>
         <dt>Pseudo-instruction</dt><dd>A convenient form that the assembler turns into one or more real instructions.</dd>
+        <dt>RV32IM</dt><dd>The application's own five-stage pipelined processor for RV32I and M, run from its design only: byte and halfword loads and stores, the multiply and divide instructions, fence, ebreak and ecall, and separate instruction and data memories of 1,024 words each. See <a href="#rv32im">RV32IM processor</a>.</dd>
         <dt>Stall</dt><dd>Holding an instruction in its stage for a cycle.</dd>
       </dl>
 

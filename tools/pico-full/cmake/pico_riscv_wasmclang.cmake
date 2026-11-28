@@ -20,7 +20,11 @@ set(CMAKE_RANLIB "${_w}/llvm-ranlib.exe" CACHE FILEPATH "")
 set(CMAKE_OBJCOPY "${_w}/llvm-objcopy.exe" CACHE FILEPATH "")
 # Disassembly listings (.dis) only, not part of the pack: wasi-sdk's llvm-objdump has no RISC-V target, so the RISC-V
 # GCC toolchain's objdump (research D10) is used when present.
-file(TO_CMAKE_PATH "$ENV{LOCALAPPDATA}/pico2sim-build/tools/riscv-toolchain-16/bin/riscv32-pico-elf-objdump.exe" _gcc_objdump)
+if(DEFINED ENV{RISCV_GCC_OBJDUMP})   # another location (office PC 2026-11-23: C:/pico/riscv-toolchain-16)
+  file(TO_CMAKE_PATH "$ENV{RISCV_GCC_OBJDUMP}" _gcc_objdump)
+else()
+  file(TO_CMAKE_PATH "$ENV{LOCALAPPDATA}/pico2sim-build/tools/riscv-toolchain-16/bin/riscv32-pico-elf-objdump.exe" _gcc_objdump)
+endif()
 if(EXISTS "${_gcc_objdump}")
   set(CMAKE_OBJDUMP "${_gcc_objdump}" CACHE FILEPATH "")
 else()

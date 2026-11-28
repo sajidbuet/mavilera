@@ -13,7 +13,7 @@
 
 import { el } from '../../../ui/dom.js';
 import { PICO2_STRINGS } from '../strings.js';
-import { hardwareSession, canLoad } from '../hw/session.js';
+import { hardwareSession, canLoad, artifactOf, hasForms, bootNotes } from '../hw/session.js';
 import { icon } from '../../../ui/icons.js';
 import { infoButton } from '../../../ui/info-button.js';
 
@@ -32,7 +32,8 @@ export class LoadDialog {
   }
   ask(summary) {
     if (!this.root.isConnected) document.body.append(this.root);
-    this.text.textContent = H.confirmText(summary.serial ?? '?', summary.n, (summary.bytes / 1024).toFixed(0), summary.kind);
+    this.text.textContent = H.confirmText(summary.serial ?? '?', summary.n, (summary.bytes / 1024).toFixed(0), summary.kind)
+      + (summary.fromMicroPython ? ` ${H.confirmMpy}` : ''); // P1-H2: the board ran MicroPython (H2-5)
     this.root.returnValue = '';
     return new Promise((resolve) => {
       this.root.addEventListener('close', () => resolve(this.root.returnValue === 'load'), { once: true });
@@ -43,6 +44,11 @@ export class LoadDialog {
 }
 
 let sharedDialog = null;
+
+// the tick box "Run program after reading" is kept in this browser (on by default)
+const RESUME_KEY = 'pips.pico2.resumeAfterRead';
+function readResume() { try { return globalThis.localStorage?.getItem(RESUME_KEY) !== '0'; } catch { return true; } }
+function keepResume(on) { try { globalThis.localStorage?.setItem(RESUME_KEY, on ? '1' : '0'); } catch { /* not kept */ } }
 /** The page's one confirmation dialog (the toolbar's load and the Hardware tab's share it: one element, unique ids). */
 export const loadDialog = () => (sharedDialog ??= new LoadDialog());
 
@@ -95,10 +101,20 @@ export class HardwareSections {
     this.hint = el('p.hw-hint', { text: V.noBoardHint });
     this.probeBtn = iconBtn('hw-probe', 'search', H.probe, H.probeTitle, () => this.probe());
     this.forgetBtn = iconOnly('hw-forget', 'trash', H.forget, () => this.forget());
+    // P1-H2 (author's decision 2026-11-24): after a read-only action restarted a running board, its program again or BOOTSEL
+    this.resume = el('input', { type: 'checkbox', checked: readResume() });
+    this.s.resumeAfterRead = this.resume.checked;
+    this.resume.addEventListener('change', () => { this.s.resumeAfterRead = this.resume.checked; keepResume(this.resume.checked); });
     this.facts = el('dl.hw-facts', { hidden: true });
     this.badgeEl = el('p.hw-badge', { text: H.badge.none });
     // Program: what Load would write, Load (the main action), Stop, and the less used ones as icons
     this.summary = el('p.hw-summary', { text: H.summary.none });
+    // P1-H3 step 6 (ADR-0013 §1): a MAVILERA build goes to the board as a RAM image (default) or, ticked, as a flash image
+    this.keep = el('input', { type: 'checkbox', checked: this.s.form === 'flash' });
+    this.keep.addEventListener('change', () => { this.s.setForm(this.keep.checked ? 'flash' : 'ram'); this.lastProgram = undefined; this.update(); });
+    this.keepRow = el('label.hw-toggle', { title: H.keepTitle, hidden: true }, this.keep, el('span', { text: V.keepShort }));
+    // a program that writes zero to mtvec ends differently on a board (ADR-0013 §6): the image's warning
+    this.bootNote = el('p.hw-boot-note', { hidden: true });
     this.loadBtn = iconBtn('hw-load', 'upload', H.load, H.loadTitle, () => this.load(), '.hw-primary');
     this.stopBtn = iconBtn('hw-stop', 'stop', H.stop, H.stopTitle, () => this.s.stop());
     this.checkBtn = iconOnly('hw-check', 'check', H.checkTitle, () => this.check());
@@ -124,8 +140,9 @@ export class HardwareSections {
 
     this.board = card('hw-board', 'chip', V.boardHead, V.boardHelp,
       el('div.hw-status', {}, this.boardDot, this.boardState), this.hint, this.facts, this.badgeEl,
-      el('div.hw-acts', { role: 'group', 'aria-label': V.boardHead }, this.probeBtn, this.forgetBtn));
-    this.program = card('hw-program', 'upload', V.programHead, V.programHelp, this.fallback, this.summary,
+      el('div.hw-acts', { role: 'group', 'aria-label': V.boardHead }, this.probeBtn, this.forgetBtn,
+        el('label.hw-toggle', { title: H.resumeTitle, hidden: !usb }, this.resume, el('span', { text: V.resumeShort }))));
+    this.program = card('hw-program', 'upload', V.programHead, V.programHelp, this.fallback, this.summary, this.keepRow, this.bootNote,
       el('div.hw-acts', { role: 'group', 'aria-label': V.programHead }, this.loadBtn, this.stopBtn,
         this.checkBtn, this.downloadBtn, this.driveBtn),
       this.progress, this.error);
@@ -175,10 +192,10 @@ export class HardwareSections {
     this.loadBtn.hidden = busy || this.loadBtn.dataset.off === '1';
     // a load shows its steps (from Build on: Choose alone may be a Probe or a Check); the others the bar only
     if (ph === 'idle' || ph === 'choosing') this.loadFlow = false;
-    if (['building', 'preflight', 'confirm', 'writing', 'rebooting'].includes(ph)) this.loadFlow = true;
+    if (['restarting', 'building', 'preflight', 'confirm', 'writing', 'rebooting'].includes(ph)) this.loadFlow = true;
     this.progress.hidden = ph === 'idle';
     this.steps.hidden = !this.loadFlow;
-    const at = ph === 'confirm' ? 'preflight' : ph === 'done' ? 'end' : ph;
+    const at = ph === 'confirm' ? 'preflight' : ph === 'restarting' ? 'choosing' : ph === 'done' ? 'end' : ph; // restarting: part of Choose (P1-H2)
     const reached = LOAD_STEPS.indexOf(at);
     for (const li of this.steps.children) {
       const i = LOAD_STEPS.indexOf(li.dataset.step);
@@ -214,12 +231,17 @@ export class HardwareSections {
 
   /** Report a session result: the console and the tab's log. */
   report(r, okText) {
-    if (r.ok) { if (okText) { this.ctx.message(okText, 'ok'); this.log(okText); } return r; }
+    if (r.ok) {
+      if (okText) { this.ctx.message(okText, 'ok'); this.log(okText); }
+      if (r.resumed) { this.ctx.message(H.resumed, 'ok'); this.log(H.resumed); } // P1-H2: a restarted board runs its program again
+      return r;
+    }
     if (r.fallback === 'download') { this.ctx.message(H.noWebUsb, 'warn'); this.log(H.noWebUsb); return r; }
     if (r.error) {
       const [what, next] = H.errors[r.error.code] ?? H.errors.failed;
       this.ctx.message(`${what} ${next}`, r.error.code === 'cancelled' ? 'warn' : 'error');
-      this.log(`${what} (${r.error.code}: ${r.error.message ?? ''})`);
+      const during = r.error.data?.during; // the PICOBOOT step that failed (transport.js), for reports of intermittent faults
+      this.log(`${what} (${r.error.code}${during ? `, ${during}` : ''}: ${r.error.message ?? ''})`);
     }
     return r;
   }
@@ -255,13 +277,16 @@ export class HardwareSections {
   /** The program as a UF2 file: {name, bytes} (an imported UF2 as it is; an ELF converted as picotool; a .bin from its pages). */
   async uf2() {
     const program = this.s.ctx?.program();
-    if (!canLoad(program).ok) { this.ctx.message(H.notBootable, 'warn'); return null; }
+    // nothing runnable: say so in the Program card too, not only in Console · Messages, which may be out of sight (the
+    // author's decision 2026-11-23, after Download .uf2 seemed to do nothing in a Firefox check); existing strings only
+    if (!canLoad(program, this.s.form).ok) { this.ctx.message(H.notBootable, 'warn'); this.showError({ code: 'not-bootable' }); return null; }
+    if (this.error?.dataset.code === 'not-bootable') this.error.hidden = true;
     const im = this.s.ctx.image?.() ?? null;
     const name = `${(this.s.ctx.project?.()?.name ?? 'program').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'program'}.uf2`;
     const U = await import('../firmware/uf2.js');
     if (im?.kind === 'uf2') return { name, bytes: im.bytes };
     if (im?.kind === 'elf') return { name, bytes: U.elfToUf2(im.bytes) };
-    return { name, bytes: U.artifactToUf2(program.debug.artifact) };
+    return { name, bytes: U.artifactToUf2(artifactOf(program, this.s.form)) };
   }
 
   async download() {
@@ -273,16 +298,21 @@ export class HardwareSections {
   async copyToDrive() {
     const f = await this.uf2();
     if (!f) return;
+    let written = false;
     try {
       const dir = await globalThis.showDirectoryPicker({ mode: 'readwrite', id: 'pico2-drive' });
       const fh = await dir.getFileHandle(f.name, { create: true });
       const w = await fh.createWritable();
       await w.write(f.bytes);
+      written = true;
       await w.close();
       this.ctx.message(H.copied(f.name), 'ok'); this.log(H.copied(f.name));
     } catch (e) {
-      if (e?.name === 'AbortError') return; // the picker was closed
-      this.ctx.message(H.copyFailed(e?.message ?? String(e)), 'error');
+      if (e?.name === 'AbortError' && !written) return; // the picker was closed
+      // the whole file was written but the drive went away before the browser finished it: the Pico 2 restarts as soon as it
+      // has taken a complete UF2 (rig T15, 2026-11-23: 1 copy in 5), so say how to tell (wording B, the author's choice that day)
+      const gone = written && e?.name === 'NotFoundError';
+      this.ctx.message(gone ? `${H.copyFailed(e?.message ?? String(e))} ${H.copyMaybeTaken}` : H.copyFailed(e?.message ?? String(e)), 'error');
     }
   }
 
@@ -290,9 +320,14 @@ export class HardwareSections {
   summaryText(p) {
     const name = this.s.ctx?.project?.()?.name ?? '';
     if (!p) return H.summary.none;
-    const can = canLoad(p);
-    if (!can.ok) return can.reason === 'noProgram' ? H.summary.none : V.notBootableShort;
-    const kb = ((p.debug.artifact.pages.length * 256) / 1024).toFixed(0);
+    const form = this.s.form;
+    const can = canLoad(p, form);
+    if (!can.ok) {
+      if (can.reason === 'noProgram') return H.summary.none;
+      const why = hasForms(p) ? (form === 'flash' ? p.bootFlash : p.boot)?.message : null; // a MAVILERA build whose image was refused
+      return why ? `${V.notBootableShort} ${why}` : V.notBootableShort;
+    }
+    const kb = ((artifactOf(p, form).pages.length * 256) / 1024).toFixed(0);
     const im = this.s.ctx?.image?.() ?? null;
     if (im) return H.summary.image(im.name ?? name, can.kind, kb);
     return H.summary.built(name, this.lastN ?? null, can.kind, kb);
@@ -301,9 +336,16 @@ export class HardwareSections {
   /** After every change of the simulator's state: the badge and the summary are recomputed only when the program changed. */
   update() {
     const p = this.s.ctx?.program() ?? null;
-    if (p === this.lastProgram && this.summary.textContent) return;
+    if (p === this.lastProgram && this.summary.textContent && this.keep.checked === (this.s.form === 'flash')) return;
     this.lastProgram = p; this.lastN = null;
     this.summary.textContent = p ? this.summaryText(p) : (this.s.ctx?.project?.() ? H.summary.notBuilt(this.s.ctx.project().name) : H.summary.none);
+    // the form choice only for a MAVILERA build (an imported or Pico SDK program has one image of its own); it serves Load and
+    // Download .uf2 alike, so it shows without WebUSB too
+    this.keepRow.hidden = !hasForms(p);
+    this.keep.checked = this.s.form === 'flash';
+    const notes = bootNotes(p, this.s.form).filter((n) => n.warning);
+    this.bootNote.textContent = notes.map((n) => n.message).join(' ');
+    this.bootNote.hidden = notes.length === 0;
     this.refreshBadge();
   }
 }

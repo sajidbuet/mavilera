@@ -19,6 +19,26 @@ const CH06 = ['add', 'sub', 'sll', 'slt', 'sltu', 'xor', 'srl', 'sra', 'or', 'an
   'addi', 'slti', 'sltiu', 'xori', 'ori', 'andi', 'slli', 'srli', 'srai',
   'lw', 'sw', 'beq', 'bne', 'blt', 'bge', 'bltu', 'bgeu', 'jal', 'jalr', 'lui', 'auipc'];
 
+/** The RV32I base instructions the instruction-level simulator executes (no M, no privileged instructions). */
+export const RV32I_ISA = Object.freeze(new Set(RV32I));
+
+/**
+ * A profile derived from a shipped one with another instruction set (HDL Design Studio DS-2: a design declares its own
+ * instruction set, `hardware.isa`). Everything but the set is the shipped profile's (memory organisation, bases, size,
+ * `id`); `chapter` is null and `subsets` is dropped, so that a diagnostic names the profile's set, not Chapter 6's. The
+ * shipped profile is not changed. Pass the result as `options.profile` of `assemble` (src/asm/assembler.js) or of `Hart`
+ * (src/core/iss.js), which accept a profile object as well as an id; only the assembler reads `isa`, the simulator
+ * executes every RV32I instruction whatever the set.
+ * @param {string} id a key of PROFILES
+ * @param {Iterable<string>} isa the mnemonics
+ */
+export function profileWithIsa(id, isa) {
+  const base = PROFILES[id];
+  if (!base) throw new Error(`profileWithIsa: unknown profile "${id}".`);
+  const { subsets: _subsets, ...rest } = base;
+  return Object.freeze({ ...rest, chapter: null, isa: new Set(isa), derived: true });
+}
+
 export const PROFILES = Object.freeze({
   iss: Object.freeze({
     id: 'iss', chapter: null, isa: new Set([...RV32I, ...M_EXT]),
@@ -56,6 +76,15 @@ export const PROFILES = Object.freeze({
   // simulator, which runs sw_mv_m (Table 11.5); the single-cycle view keeps the Chapter 6 instructions.
   ch11: Object.freeze({
     id: 'ch11', chapter: 11, processor: 'laboratory processor', isa: new Set([...RV32I, ...M_EXT]), devices: true,
+    textBase: 0x00000000, dataBase: 0x00000000, stackTop: null, memory: 'harvard', words: 1024,
+  }),
+  // The application's own RV32IM five-stage pipelined processor (HDL Design Studio DS-3b): RV32I + M, Harvard instruction and
+  // data memories of 1024 words each, no devices, no traps (ebreak and ecall stop the run; a misaligned access stops with a
+  // fault, as the instruction-level simulator does). `menu: false`: it is the profile of a view (DS-3b step 5b: the RV32IM view), which engine.profiles
+  // lists so that the view, the memory panel and a design (`profile`, src/arch/riscv/design-check.js) can name it, but it is not offered in the
+  // instruction view's profile menu (contract Profile.menu).
+  rv32im: Object.freeze({
+    id: 'rv32im', chapter: null, processor: 'RV32IM pipelined processor', isa: new Set([...RV32I, ...M_EXT]), menu: false,
     textBase: 0x00000000, dataBase: 0x00000000, stackTop: null, memory: 'harvard', words: 1024,
   }),
 });

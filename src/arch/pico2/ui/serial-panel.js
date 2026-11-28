@@ -1,7 +1,7 @@
 // pico2/ui/serial-panel.js -- the UART monitor of the Hardware tab of Pico Full (design pico2-hardware-tab.md §7, 2026-11-15;
 // before, the "Serial (board)" panel of P1-F3 stage F3-3, research D58 Q8 A; design pico2-p1f3-board.md §2.6, §2.10): a real
 // board's serial output over Web Serial, apart from the simulated console. Connect a port (any, or the "Pico 2 USB" shortcut
-// 2E8A:0009), speed (115200 by default; 1200 never offered), line end for sending (CR by default, as the simulated console),
+// 2E8A:0009 or MicroPython's 2E8A:0005), speed (115200 by default; 1200 never offered), line end for sending (CR by default, as the simulated console),
 // Clear, Copy, Save as .txt, optional time stamps, Hex (each received byte as two hex digits as well), the counters of lines and
 // bytes, and Compare with the simulator (the board's lines against the simulated console's, text only). The text is role="log";
 // announcing new lines to a screen reader is off by default (a toggle), since a fast program would flood it. Logic in hw/serial.js.
@@ -19,9 +19,11 @@ const MAX_LINES = 5000; // lines drawn; the monitor keeps the text to its cap fo
 
 export class SerialPanel {
   /** @param {object} ctx {message(text, kind), log?(text), simOutput?() -> string}  @param {{serial?: object, head?: string}} o */
-  constructor(ctx, { serial = globalThis.navigator?.serial ?? null, head = null } = {}) {
+  constructor(ctx, { serial = globalThis.navigator?.serial ?? null, head = null, monitor = null } = {}) {
     this.ctx = ctx;
-    this.m = new SerialMonitor({ serial, onLine: (l) => this.line(l), onPartial: (p) => { this.partial.textContent = p; }, onState: (s) => this.state(s), onBytes: (b) => this.bytes(b) });
+    const handlers = { onLine: (l) => this.line(l), onPartial: (p) => { this.partial.textContent = p; }, onState: (s) => this.state(s), onBytes: (b) => this.bytes(b) };
+    // P1-P1a: the MicroPython tool shares one monitor between this panel and its runner (hw/mpy-link.js): the panel takes it over
+    this.m = monitor ? Object.assign(monitor, handlers) : new SerialMonitor({ serial, ...handlers });
     // the refined monitor (2026-11-15): icon buttons; the long texts in the card's "?"
     const ib = (cls, iconName, text, title, onclick, kind = '') => el(`button.hw-btn.${cls}${kind}`, { type: 'button', title: title ?? text, onclick }, icon(iconName, { size: 16 }), el('span', { text }));
     const io = (cls, iconName, title, onclick) => el(`button.hw-ibtn.${cls}`, { type: 'button', title, 'aria-label': title, onclick }, icon(iconName, { size: 16 }));

@@ -14,6 +14,10 @@ import { tmpdir, availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { WASI } from 'node:wasi';
 
+// The guest's file system: C:\ as "/", and each drive named in CCD_DRIVES (e.g. "D,F") as "/@d", "/@f" (ccd-client.mjs maps
+// host paths the same way; wasi-libc takes the longest matching preopen, so "/@d/x" reaches D:\x).
+const PREOPENS = { '/': 'C:\\' };
+for (const d of (process.env.CCD_DRIVES ?? '').split(/[,; ]+/)) if (/^[A-Za-z]$/.test(d) && d.toLowerCase() !== 'c') PREOPENS[`/@${d.toLowerCase()}`] = `${d.toUpperCase()}:\\`;
 // Guest path of the host temp folder; the driver needs a writable TMPDIR for .S preprocessing.
 const GUEST_TMP = tmpdir().replace(/^[Cc]:[\\/]/, '/').replace(/\\/g, '/');
 
@@ -27,7 +31,7 @@ if (!isMainThread) {
     const t0 = performance.now();
     try {
       const wasi = new WASI({ version: 'preview1', args: [argv0, ...args], env: { PWD: pwd, HOME: GUEST_TMP, TMPDIR: GUEST_TMP },
-        preopens: { '/': 'C:\\' }, stdout: o, stderr: e, returnOnExit: true });
+        preopens: PREOPENS, stdout: o, stderr: e, returnOnExit: true });
       const inst = await WebAssembly.instantiate(module, wasi.getImportObject());
       code = wasi.start(inst);
     } catch (err) {

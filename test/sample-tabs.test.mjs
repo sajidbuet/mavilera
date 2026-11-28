@@ -32,7 +32,7 @@ test('tabs: none for one family; C, Assembly, MicroPython in that order; others 
 test('today: RISC-V and the Pico 2 get C and Assembly tabs; the assembly-only modules get none', () => {
   assert.deepEqual(langTabsOf(read('templates').templates, C_IDS), ['c', 'asm']);
   const pico = read('pico2/templates').templates;
-  assert.deepEqual(langTabsOf(pico.filter((t) => t.lang !== 'sdk-c'), C_IDS), ['c', 'asm'], 'Lite');
-  assert.deepEqual(langTabsOf(pico.filter((t) => t.lang !== 'c'), C_IDS), ['c', 'asm'], 'Full');
+  assert.deepEqual(langTabsOf(pico.filter((t) => t.lang !== 'sdk-c' && t.lang !== 'micropython'), C_IDS), ['c', 'asm'], 'Lite');
+  assert.deepEqual(langTabsOf(pico.filter((t) => t.lang !== 'c'), C_IDS), ['c', 'asm', 'micropython'], 'Full: MicroPython last (P1-P1a)');
   for (const m of ['armv7', 'i8086', 'sap-1', 'sap-2', 'gpu']) assert.deepEqual(langTabsOf(read(`${m}/templates`).templates, C_IDS), [], m);
 });

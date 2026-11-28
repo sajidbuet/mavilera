@@ -6,6 +6,8 @@
 # UART0's receive FIFO holds a byte (UARTFR bit 4, RXFE: receive FIFO empty), reads it from UARTDR,
 # turns a to z into A to Z (subtract 32), and sends it back. A carriage return (13), which the
 # console's Send adds at the end of the line, ends the program with a newline.
+# On a board the bootrom leaves its own clock divisor and may leave blocks running: the start-up
+# therefore writes CLK_REF_DIV = 1 and puts each block into reset before releasing it.
 # Try: Assemble, Run, type a line in Send to UART0 and press Enter. Step through getc while the
 # FIFO is empty: the loop spins until a byte arrives. Then make it echo digits only.
         .text
@@ -22,6 +24,8 @@ xosc:   lw      t1, 4(t0)               # STATUS
 ref:    lw      t1, 0x38(t0)
         andi    t1, t1, 4
         beqz    t1, ref
+        li      t1, 0x10000
+        sw      t1, 0x34(t0)            # CLK_REF_DIV: divide by 1 (on a board the bootrom leaves a larger divisor)
         li      t1, CLK_SYS_DIV
         sw      t1, 0x40(t0)            # CLK_SYS_DIV: the chosen clk_sys
         li      t1, 0x40
@@ -31,9 +35,11 @@ sys:    lw      t1, 0x44(t0)
         beqz    t1, sys
         li      t1, 0x800
         sw      t1, 0x48(t0)            # CLK_PERI_CTRL: ENABLE; clk_peri from clk_sys
-        li      t0, 0x40023000          # RESETS, clear alias
+        li      t0, 0x40022000          # RESETS + 0x2000: its set alias
         li      t1, 0x04000240          # bits 26 UART0, 9 PADS_BANK0, 6 IO_BANK0
-        sw      t1, 0(t0)
+        sw      t1, 0(t0)               # into reset first: on a board the bootrom may have left them running
+        li      t0, 0x40023000          # RESETS, clear alias
+        sw      t1, 0(t0)               # out of reset
         li      t0, 0x40020000
 done:   lw      t2, 8(t0)               # RESET_DONE
         and     t2, t2, t1

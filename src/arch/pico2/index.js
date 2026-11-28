@@ -13,6 +13,7 @@
 import { CONTRACT_VERSION } from '../contract.js';
 import { ABI } from './core/decode.js';
 import { assemble, disassemble, editor, RAM_BASE, RAM_SIZE, STACK_TOP } from './language.js';
+import { bootable } from './firmware/bootable.js';
 import { create, CSR_VIEW, CORE1_VIEW } from './engine.js';
 import { PICO2_STRINGS as S } from './strings.js';
 import { trace, traceJsonLines, traceCsv } from './exports.js';
@@ -189,6 +190,16 @@ const sdkLanguage = {
   },
 };
 
+// P1-P1a (contract v15 draft, design pico2-micropython-language.md): MicroPython, a script language: its files run on a Pico 2 that
+// runs MicroPython, over Web Serial (hw/mpy-link.js), and are never assembled, compiled or simulated. Pico Full only (the Lite
+// edition lists its languages). P1-R4 (the author, 2026-11-25): development page only (`development`, as its view `mpy` and the
+// Pico 2 Py tool) until P1-P1 is done; a release page leaves both out and the release does not ship their files.
+const micropythonLanguage = {
+  id: 'micropython', label: S.mpy.language, extension: '.py', script: true, example: S.mpy.example, development: true,
+  scriptText: S.mpy.script, scriptView: 'mpy',
+  load: async () => (await import('./hw/mpy-link.js')).mpyLink().runner(),
+};
+
 export const descriptor = {
   contract: CONTRACT_VERSION,
   id: 'pico2',
@@ -206,6 +217,7 @@ export const descriptor = {
     audio: true,       // P1-M5 (research D39): the speaker pin as sound (Engine.drainAudio, the shell's AudioWorklet)
     exercises: true,   // P1-M9 (research D45 Q4): practice exercises and exercise files (exercise.js)
     hardware: true,    // P1-F3 (research D58 Q10 A; contract v13): Load to Pico over WebUSB, the Board and Serial (board) panels; off in Lite
+    scriptRun: true,   // P1-P1a (contract v15 draft): MicroPython files run on a connected board; off in Lite
     ...Object.fromEntries(['stepOver', 'callStack', 'scratch', 'gccImport', 'dataIO', 'uninitCheck',
       'exportGolden', 'exportImage'].map((k) => [k, off('laterMilestone')])),
     ...Object.fromEntries(['memoryModel', 'cache', 'devices', 'traps'].map((k) => [k, off('noDevices')])),
@@ -237,17 +249,23 @@ export const descriptor = {
     assemble: (files, opts = {}) => {
       const p = assemble(files, opts);
       if (opts.source && p.listing.length) p.debug = ccDebug(p, opts.source);
+      // P1-H3 (ADR-0013): the images of this program for a board (RAM form `boot`, packaged flash form `bootFlash`; the Hardware
+      // tab's tick box chooses), each built on first use; not enumerable, so that the program still clones and serialises as before
+      let boot, bootFlash;
+      Object.defineProperty(p, 'boot', { enumerable: false, configurable: true, get: () => (boot ??= bootable(p)) });
+      Object.defineProperty(p, 'bootFlash', { enumerable: false, configurable: true, get: () => (bootFlash ??= bootable(p, { form: 'flash' })) });
       return p;
     },
-    extraLanguages: [cLanguage, sdkLanguage] }, // P1-C2: MAVILERA C (Lite); P1-F2: Pico SDK C (Full, research D34 Q6)
+    extraLanguages: [cLanguage, sdkLanguage, micropythonLanguage] }, // P1-C2: MAVILERA C (Lite); P1-F2: Pico SDK C (Full, research D34 Q6); P1-P1a: MicroPython (Full, script language)
   // P1-L1 (ADR-0011, research D34): Pico Lite (the default: one file in assembly or MAVILERA C, simulated; one state-aware
   // Build/Run/Pause button) and Pico Full (projects in Pico SDK C and assembly; built and imported programs)
   editions: [
     { id: 'lite', label: S.editions.lite, title: S.editions.liteTitle, languages: ['c'], primary: true,
-      capabilities: { projects: off('fullEdition'), imageImport: off('fullEdition'), hardware: off('fullEdition') } }, // P1-F3 Q12 A: no hardware control in Lite
-    // P1-M9 (research D45 Q1): Pico Full stays on the development page until its gates pass (the modest-laptop run D29, the
-    // compiler's rebuild, the licence review and hosting of its pack, D9/D33): a release page and the offline file offer Lite only
-    { id: 'full', label: S.editions.full, title: S.editions.fullTitle, compiler: 'sdk-c', development: true },
+      capabilities: { projects: off('fullEdition'), imageImport: off('fullEdition'), hardware: off('fullEdition'), scriptRun: off('fullEdition') } }, // P1-F3 Q12 A: no hardware control in Lite; P1-P1a: no MicroPython either
+    // P1-M9 (research D45 Q1) kept Pico Full on the development page until its gates passed; P1-R4 (the author, 2026-11-25):
+    // a stable edition from 1.7.0, its compiler published beside the page (tools/release.mjs --pico-full). The offline file still
+    // offers Lite only: Full's compiler is a download (main.js leaves out an edition with `compiler` on a file: page)
+    { id: 'full', label: S.editions.full, title: S.editions.fullTitle, compiler: 'sdk-c' },
   ],
   // P1-M4 (ADR-0005: a floor of 1 MHz in real-time mode; ADR-0007, research D36 Q6: postMessage, a SAB ring when isolated)
   realtime: { floorHz: 1e6, transports: ['sab', 'postMessage'] },
@@ -282,7 +300,7 @@ export const descriptor = {
       // results of a load started before the Hardware tab exists go to the console (the tab's sections report their own)
       let quiet = null;
       const reporter = () => (quiet ??= new HardwareSections({ message: ctx.message }));
-      return { label: S.hw.load, title: S.hw.loadTitle, caps: s.caps, canLoad, session: s,
+      return { label: S.hw.load, title: S.hw.loadTitle, caps: s.caps, canLoad: (p) => canLoad(p, s.form), session: s,
         load: () => reporter().load(), download: () => reporter().download() };
     } };
   } },
@@ -337,6 +355,12 @@ export const descriptor = {
     { id: 'hardware', label: S.viewHardware, icon: 'usb', kind: 'datapath', engine: 'page', profile: 'hazard3', capability: 'hardware', layout: { drawing: 0.88, editor: 0.15 }, load: async () => {
       const { HardwareView, hardwareInstance } = await import('./ui/hardware-view.js');
       return { create: (ctx) => hardwareInstance(new HardwareView(ctx)) };
+    } },
+    // the MicroPython view of the Pico 2 Py tool (P1-P1a, research R-MPY-01 §8 step 1): programs run on a real board over Web
+    // Serial; a page view like the Hardware tab, Pico Full only; shown by the tool (`?tool=pico2py`) and by the module's Full page
+    { id: 'mpy', label: S.viewMpy, icon: 'code', kind: 'datapath', engine: 'page', profile: 'hazard3', capability: 'hardware', development: true, layout: { drawing: 0.88, editor: 0.15 }, load: async () => {
+      const { MpyView, mpyInstance } = await import('./ui/mpy-view.js');
+      return { create: (ctx) => mpyInstance(new MpyView(ctx)) };
     } },
   ],
   exports: { trace: (program, { cap }) => trace(program, { cap }), traceJsonLines, traceCsv },

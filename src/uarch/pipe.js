@@ -175,7 +175,7 @@ export class Pipeline {
     s.op_id = w & 0x7f;
     s.rd_id = (w >>> 7) & 31;
     s.funct3_id = (w >>> 12) & 7;
-    s.funct7b5_id = (w >>> 30) & 1;
+    s.instr30_id = (w >>> 30) & 1;
     // a source field the instruction does not read is replaced by x0, so that it never causes a forward or a stall
     s.uses_rs1 = bit(!(s.op_id === OP_LUI || s.op_id === OP_AUIPC || s.op_id === OP_JAL));
     s.uses_rs2 = bit(s.op_id === OP_R || s.op_id === OP_STORE || s.op_id === OP_BRANCH);
@@ -183,7 +183,7 @@ export class Pipeline {
     s.rs2_id = s.uses_rs2 ? (w >>> 20) & 31 : 0;
     const m = this.dec.main(s.op_id);
     for (const k of ['RegWrite', 'ImmSel', 'ALUSrc', 'MemWrite', 'ResultSel', 'Branch', 'Jump', 'ALUOp', 'TargetSrc']) s[`${k}_id`] = m[k];
-    const ad = this.dec.alu(s.ALUOp_id, (s.op_id >>> 5) & 1, s.funct3_id, s.funct7b5_id);
+    const ad = this.dec.alu(s.ALUOp_id, (s.op_id >>> 5) & 1, s.funct3_id, s.instr30_id);
     s.ALUCtrl_id = ad.ALUCtrl;
     s.imm_id = IMM[s.ImmSel_id] ? IMM[s.ImmSel_id](w) >>> 0 : 0;
     // write-first register file: a register written by WB in this cycle reads as the new value

@@ -1,0 +1,152 @@
+{
+ "_copyright": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: content (Apache-2.0). A design exercise written for MAVILERA (spec WS-F-156), not taken from the textbook; produced by tools/make-design-exercise.mjs.",
+ "format": "risc-vista-exercise",
+ "version": 1,
+ "arch": "riscv",
+ "title": "Route the M instructions to the multiply and divide unit",
+ "task": "This is the multicycle processor with a multiply and divide unit, with the row of the ALU decoder that selects the unit taken out. The unit is there, and it is chosen when ALUCtrl is 1110 (the table of ALU operations does not list that value, because the unit is not the ALU). No row of the ALU decoder gives 1110, so mul, div and the rest are done as ordinary R-type instructions and give wrong values. Add the row by editing the table, without changing anything else. Press Check design: it runs two short programs on your design and on the instruction-level simulator, and reports the first instruction where they differ.\n\nThings to find out: which input of the ALU decoder tells an M instruction from the other R-type instructions (the instruction-field strip below the tables shows where each input comes from); which of the other inputs can be x; and whether the order of the rows matters for this row.",
+ "lang": "asm",
+ "design": {
+  "base": "riscv-multi-m",
+  "tables": {
+   "alu_decoder": [
+    {
+     "ALUCtrl": "0000",
+     "ALUOp": "00",
+     "funct3": "xxx",
+     "instr30": "x",
+     "is_rtype": "x",
+     "mext": "x",
+     "used_by": "lw, sw: add"
+    },
+    {
+     "ALUCtrl": "1000",
+     "ALUOp": "01",
+     "funct3": "xxx",
+     "instr30": "x",
+     "is_rtype": "x",
+     "mext": "x",
+     "used_by": "branches: subtract"
+    },
+    {
+     "ALUCtrl": "0000",
+     "ALUOp": "10",
+     "funct3": "000",
+     "instr30": "x",
+     "is_rtype": "0",
+     "mext": "0",
+     "used_by": "addi"
+    },
+    {
+     "ALUCtrl": "0000",
+     "ALUOp": "10",
+     "funct3": "000",
+     "instr30": "0",
+     "is_rtype": "1",
+     "mext": "0",
+     "used_by": "add"
+    },
+    {
+     "ALUCtrl": "1000",
+     "ALUOp": "10",
+     "funct3": "000",
+     "instr30": "1",
+     "is_rtype": "1",
+     "mext": "0",
+     "used_by": "sub"
+    },
+    {
+     "ALUCtrl": "0001",
+     "ALUOp": "10",
+     "funct3": "001",
+     "instr30": "x",
+     "is_rtype": "x",
+     "mext": "0",
+     "used_by": "sll, slli"
+    },
+    {
+     "ALUCtrl": "0010",
+     "ALUOp": "10",
+     "funct3": "010",
+     "instr30": "x",
+     "is_rtype": "x",
+     "mext": "0",
+     "used_by": "slt, slti"
+    },
+    {
+     "ALUCtrl": "0011",
+     "ALUOp": "10",
+     "funct3": "011",
+     "instr30": "x",
+     "is_rtype": "x",
+     "mext": "0",
+     "used_by": "sltu, sltiu"
+    },
+    {
+     "ALUCtrl": "0100",
+     "ALUOp": "10",
+     "funct3": "100",
+     "instr30": "x",
+     "is_rtype": "x",
+     "mext": "0",
+     "used_by": "xor, xori"
+    },
+    {
+     "ALUCtrl": "0101",
+     "ALUOp": "10",
+     "funct3": "101",
+     "instr30": "0",
+     "is_rtype": "x",
+     "mext": "0",
+     "used_by": "srl, srli"
+    },
+    {
+     "ALUCtrl": "1101",
+     "ALUOp": "10",
+     "funct3": "101",
+     "instr30": "1",
+     "is_rtype": "x",
+     "mext": "0",
+     "used_by": "sra, srai"
+    },
+    {
+     "ALUCtrl": "0110",
+     "ALUOp": "10",
+     "funct3": "110",
+     "instr30": "x",
+     "is_rtype": "x",
+     "mext": "0",
+     "used_by": "or, ori"
+    },
+    {
+     "ALUCtrl": "0111",
+     "ALUOp": "10",
+     "funct3": "111",
+     "instr30": "x",
+     "is_rtype": "x",
+     "mext": "0",
+     "used_by": "and, andi"
+    },
+    {
+     "ALUCtrl": "1111",
+     "ALUOp": "11",
+     "funct3": "xxx",
+     "instr30": "x",
+     "is_rtype": "x",
+     "mext": "x",
+     "used_by": "lui: pass"
+    }
+   ]
+  }
+ },
+ "checks": [
+  {
+   "name": "Multiply",
+   "source": "# the four multiplies on operands of both signs, and the instructions beside them\n        addi x10, x0, 0x200\n        addi x1, x0, 1234\n        addi x2, x0, -567\n        lui  x3, 0x80000          # the most negative number\n        mul    x4, x1, x2\n        mulh   x5, x1, x2\n        mulhu  x6, x1, x2\n        mulhsu x7, x2, x1\n        mul    x8, x3, x3\n        mulh   x9, x3, x3\n        add    x11, x1, x2        # an ordinary R-type instruction\n        sub    x12, x1, x2\n        sw   x4, 0(x10)\n        sw   x5, 4(x10)\n        sw   x6, 8(x10)\n        sw   x7, 12(x10)\n        sw   x8, 16(x10)\n        sw   x9, 20(x10)\n        sw   x11, 24(x10)\n        sw   x12, 28(x10)\nhalt:   jal  x0, halt\n"
+  },
+  {
+   "name": "Divide and remainder",
+   "source": "# the four divides, a divisor of zero and the one overflow\n        addi x10, x0, 0x200\n        addi x1, x0, 1234\n        addi x2, x0, -57\n        lui  x3, 0x80000\n        addi x4, x0, -1\n        div  x5, x1, x2\n        divu x6, x1, x2\n        rem  x7, x1, x2\n        remu x8, x1, x2\n        div  x9, x1, x0           # division by zero\n        rem  x11, x1, x0\n        div  x12, x3, x4          # the most negative number divided by -1\n        rem  x13, x3, x4\n        sw   x5, 0(x10)\n        sw   x6, 4(x10)\n        sw   x7, 8(x10)\n        sw   x8, 12(x10)\n        sw   x9, 16(x10)\n        sw   x11, 20(x10)\n        sw   x12, 24(x10)\n        sw   x13, 28(x10)\nhalt:   jal  x0, halt\n"
+  }
+ ]
+}

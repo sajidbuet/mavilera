@@ -56,7 +56,7 @@ test('widths: buses, fields, flags and the control bundles of the pipeline regis
   assert.equal(w('ch06', 'imem_bus'), 32);
   assert.equal(w('ch06', 'ins_rs1'), 5);
   assert.equal(w('ch06', 'alu_flags'), 3, 'zero, lt, ltu: three flags');
-  assert.equal(w('ch07', 'irb_cu'), 11, 'op, funct3, funct7b5: 7 + 3 + 1');
+  assert.equal(w('ch07', 'irb_cu'), 11, 'op, funct3, instr30: 7 + 3 + 1');
   assert.equal(w('ch07', 'res_pc'), 32, 'result reaches the PC as pc_next: one 32-bit bus under two names');
   // ID/EX takes RegWrite, ALUSrc, MemWrite, ResultSel (2), Branch, Jump, TargetSrc, ALUCtrl (4);
   // EX/MEM RegWrite, MemWrite, ResultSel; MEM/WB RegWrite, ResultSel (src/uarch/pipe.js)

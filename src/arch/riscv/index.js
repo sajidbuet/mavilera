@@ -13,7 +13,7 @@ import { ABI_NAMES, INSTRUCTIONS, HALT_WORD, CLASSES, decodeMnemonic, formatOf, 
 import { Session, STOP } from '../../core/session.js';
 import { TRAP } from '../../core/iss.js';
 import { causeText, M_MODE } from '../../core/priv.js';
-import { PROFILES } from '../../core/profiles.js';
+import { PROFILES, profileWithIsa } from '../../core/profiles.js';
 import { applyLoads } from '../../shell/data-io.js';
 import { callStack } from '../../core/callstack.js';
 import { dataAccessOf } from '../../ui/mem-viewmodel.js';
@@ -21,7 +21,7 @@ import { STRINGS } from '../../ui/strings.js';
 import { RISCV_STRINGS as RV } from './strings.js';
 import { scratch as rvScratch } from '../../asm/scratch.js';
 import { goldenText, traceRecords, traceJsonLines, traceCsv } from '../../core/exports.js';
-import { DEFAULT_SOURCE } from './default-source.js';
+import { DEFAULT_SOURCE, DATAPATH_DEFAULT_SOURCE } from './default-source.js';
 import { immediateSteps } from './immediate.js';
 import { editor } from './editor.js';
 import { labRows, labDiagnostics } from './lab-rows.js';
@@ -39,14 +39,17 @@ const REG_IDS = ABI_NAMES.map((_, i) => `x${i}`);
  * false with a profile error, `data`, `loadReport`; v3: each diagnostic's `length` and `note`, the hint line). The
  * assembler's own `ok` stays as `assembled`.
  */
-function assemble(files, { profile = 'iss', subset, data } = {}) {
-  const p = rvAssemble(files, { profile, ...(subset ? { subset } : {}) });
+function assemble(files, { profile = 'iss', subset, data, isa } = {}) {
+  // `isa` (DS-3, ViewInstance.assembleIsa): the instruction set of the generated design that runs in the view, which the assembler accepts in
+  // place of the profile's (the design with M widens it); the memory organisation is the profile's
+  const p = rvAssemble(files, { profile: isa ? profileWithIsa(profile, isa) : profile, ...(subset ? { subset } : {}) });
   const at = (e) => ({ severity: 'error', file: e.file, line: e.line, column: e.column, ...(e.length !== undefined ? { length: e.length } : {}) });
   const note = (text) => (text ? { note: text } : {});
   p.diagnostics = [
     ...p.errors.map((e) => ({ ...at(e), message: e.message, ...note(RV.hints[e.hint]?.(e, e.mnemonic ? usage(e.mnemonic) : null)) })),
-    ...p.profileErrors.map((e) => ({ ...at(e), kind: 'profile', message: e.chapter ? RV.profileError(e.mnemonic, e.chapter) : RV.profileIss(e.mnemonic),
-      ...note(RV.profileHint(e.chapter)) })),
+    ...p.profileErrors.map((e) => ({ ...at(e), kind: 'profile',
+      message: e.chapter ? RV.profileError(e.mnemonic, e.chapter) : isa ? RV.profileDesign(e.mnemonic) : RV.profileIss(e.mnemonic),
+      ...(isa ? {} : note(RV.profileHint(e.chapter))) })),
   ];
   for (const row of p.listing) { row.size = 4; row.text ??= ''; }
   if (data) p.loadReport = applyLoads(p, data);
@@ -277,6 +280,9 @@ const exercises = {
   // core/exercise.js is loaded with the first exercise (WS-N-011); it reads symbols as the assembler's Map
   parse: async (raw) => (await import('../../core/exercise.js')).parseExercise(raw),
   run: async (program, exercise) => (await import('../../core/exercise.js')).runExercise({ ...program, symbols: new Map(Object.entries(program.symbols)) }, exercise),
+  // v16 draft (DS-2 step 5): "Check design" of a design exercise; the design check (and src/hdl/) load with the first check. DS-3 step 4: `exercise` may be
+  // null (the workspace's own Check design, on the standard programs), and the design may be any of the five entries' (single-cycle, multicycle, pipelined)
+  checkDesign: async (design, exercise) => (await import('./design-check.js')).checkExerciseDesign(design, exercise),
 };
 
 const exports = {
@@ -374,29 +380,63 @@ export const descriptor = {
     // every profile of the profile menu (core/profiles.js); iss-priv turns traps on and keeps its devices on the page
     profiles: Object.values(PROFILES).map((p) => ({
       id: p.id, label: RV.profileNames[p.id], memory: p.memory, stackTop: p.stackTop,
+      ...(p.menu === false ? { menu: false } : {}), // the RV32IM processor's view names its profile; the profile menu does not offer it (contract Profile.menu)
       ...(p.subsets ? { subsets: ['full', ...Object.keys(p.subsets)].map((id) => ({ id, label: RV.single.subsets[id] })) } : {}),
       ...(p.priv ? { capabilities: { traps: true, worker: off('privNoWorker') } } : p.devices ? { capabilities: { worker: off('devicesNoWorker') } } : {}),
     })),
   },
   memorySystem: { timing: true, cache: true, devices: true },
+  // v16 (DRAFT, DS-2): the Chapter 6 design the single-cycle view runs, which the design workspace opens, edits, saves and shares;
+  // loaded on demand with src/hdl/ (nothing of it loads with the page)
+  // DS-3 step 3: the multicycle and pipelined views run designs too, each with the book's processor and its extension with M (RV32M): one
+  // file each, so one working design each (the design workspace follows the "Run from" choice of the view: ViewInstance.designEntry)
+  designs: {
+    fileKind: 'mavilera-design',
+    files: [
+      { id: 'riscv-single', view: 'single', profile: 'ch06', title: 'design.titleSingle', exercises: 'content/designs/exercises/index.json',
+        load: async () => (await import('./design-kit.js')).createKit(undefined, 'riscv-single') },
+      { id: 'riscv-multi', view: 'multi', profile: 'ch07', title: 'design.titleMulti', load: async () => (await import('./design-kit.js')).createKit(undefined, 'riscv-multi') },
+      { id: 'riscv-multi-m', view: 'multi', profile: 'ch07', title: 'design.titleMultiM', load: async () => (await import('./design-kit.js')).createKit(undefined, 'riscv-multi-m') },
+      { id: 'riscv-pipe', view: 'pipe', profile: 'ch08', title: 'design.titlePipe', load: async () => (await import('./design-kit.js')).createKit(undefined, 'riscv-pipe') },
+      { id: 'riscv-pipe-m', view: 'pipe', profile: 'ch08', title: 'design.titlePipeM', load: async () => (await import('./design-kit.js')).createKit(undefined, 'riscv-pipe-m') },
+      // DS-3b step 5b: the application's own RV32IM processor, run by its own view (no teaching model, no exercises yet)
+      { id: 'riscv-rv32im', view: 'rv32i', profile: 'rv32im', title: 'design.titleRv32im', load: async () => (await import('./design-kit.js')).createKit(undefined, 'riscv-rv32im') },
+    ],
+  },
   views: [
     { id: 'isa', label: RV.viewIsa, icon: 'chip', kind: 'isa' },
     // each view is loaded with its tab (WS-N-011): its module, its content files, and the wrapper of views.js (v4)
     { id: 'single', label: RV.viewSingle, icon: 'clock', kind: 'datapath', profile: 'ch06', names: 'x', subsets: true, load: async () => {
       const [{ SingleView, loadSingleContent }, w] = await Promise.all([import('./ui/single-view.js'), import('./views.js')]);
       const content = await loadSingleContent(BASE);
-      return { create: (ctx) => w.single(new SingleView(content), ctx) };
+      // designSource: the second run source "Generated design" (DS-1; its modules and the design file load only when chosen)
+      return { create: (ctx) => w.single(new SingleView(content, { designSource: true, onSource: () => ctx.refresh?.(),
+        message: (text) => ctx.message(text, 'error') }), ctx) };
     } },
-    { id: 'multi', label: RV.viewMulti, icon: 'steps', kind: 'datapath', profile: 'ch07', names: 'x', openNote: multiNote, load: async () => {
+    { id: 'multi', label: RV.viewMulti, icon: 'steps', kind: 'datapath', profile: 'ch07', names: 'x', openNote: multiNote, defaultSource: DATAPATH_DEFAULT_SOURCE, load: async () => {
       const [{ MultiView, loadMultiContent }, w, { STATE_CODE }] = await Promise.all([import('./ui/multi-view.js'), import('./views.js'), import('../../uarch/multi.js')]);
       const content = await loadMultiContent(BASE);
+      // designSource: the run sources "Generated design" and "Generated design with M" (DS-3; their modules and the design files load only when chosen);
+      // onEntry: the choice names the design the design workspace follows; onSource: the source changed, so the program is assembled for its instruction set
       return { create: (ctx) => w.multi(new MultiView(content, { onGoTo: () => ctx.refresh?.(), onStepInstr: () => ctx.command?.('stepUnit'),
-        onBackInstr: () => ctx.command?.('backUnit') }), ctx, STATE_CODE) };
+        onBackInstr: () => ctx.command?.('backUnit'), designSource: true, onSource: () => { ctx.refresh?.(); ctx.command?.('designApplied'); },
+        onEntry: () => ctx.command?.('designEntry'), message: (text) => ctx.message(text, 'error') }), ctx, STATE_CODE) };
     } },
-    { id: 'pipe', label: RV.viewPipe, icon: 'pipeline', kind: 'datapath', profile: 'ch08', names: 'x', settings: PIPE_SETTINGS, load: async () => {
+    { id: 'pipe', label: RV.viewPipe, icon: 'pipeline', kind: 'datapath', profile: 'ch08', names: 'x', settings: PIPE_SETTINGS, defaultSource: DATAPATH_DEFAULT_SOURCE, load: async () => {
       const [{ PipeView, loadPipeContent }, w] = await Promise.all([import('./ui/pipe-view.js'), import('./views.js')]);
       const content = await loadPipeContent(BASE);
-      return { create: (ctx) => w.pipe(new PipeView(content, { onGoTo: () => ctx.refresh?.() }), ctx) };
+      return { create: (ctx) => w.pipe(new PipeView(content, { onGoTo: () => ctx.refresh?.(), designSource: true,
+        onSource: () => { ctx.refresh?.(); ctx.command?.('designApplied'); }, onEntry: () => ctx.command?.('designEntry'),
+        message: (text) => ctx.message(text, 'error') }), ctx) };
+    } },
+    // the application's own RV32IM processor (DS-3b step 5b, decision D4): the pipelined view's code with its own drawing, signals and design; it runs from
+    // its design only, which is loaded here with the view's content (a dynamic import, WS-N-011), and the design workspace follows it (onEntry)
+    { id: 'rv32i', label: RV.viewRv32im, icon: 'pipeline', kind: 'datapath', profile: 'rv32im', names: 'x', load: async () => {
+      const [{ Rv32imView, loadRv32imContent }, w] = await Promise.all([import('./ui/rv32im-view.js'), import('./views.js')]);
+      const content = await loadRv32imContent(BASE);
+      return { create: (ctx) => w.rv32i(new Rv32imView(content, { onGoTo: () => ctx.refresh?.(),
+        onSource: () => { ctx.refresh?.(); ctx.command?.('designApplied'); }, onEntry: () => ctx.command?.('designEntry'),
+        message: (text) => ctx.message(text, 'error') }), ctx) };
     } },
     { id: 'compare', label: RV.viewCompare, icon: 'compare', kind: 'compare', profile: 'ch06', load: async () => {
       const [{ CompareView, loadCompareContent }, w] = await Promise.all([import('./ui/compare-view.js'), import('./views.js')]);

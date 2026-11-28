@@ -4,8 +4,9 @@
 //
 // Order: preflight (interface reset; chip info: only an RP2350 answers; the ROM's 'M','u',2 and version byte; for a flash image
 // the UF2 target partition must be "absolute", no partition table) -> the confirmation (S1; nothing is written before it) ->
-// exclusive access -> per 4 KiB sector: erase, write, read back, compare -- the sector of the block loop (the image's first
-// sector, where the bootrom looks for it) LAST, so that an interrupted load leaves no bootable half image (S10) -> REBOOT2
+// exclusive access -> erase the sector of the block loop (the image's first sector, where the bootrom looks for it) -> per
+// 4 KiB sector: erase, write, read back, compare -- the block loop's sector LAST, so that an interrupted load leaves no
+// bootable image at all and the board starts in BOOTSEL (S10; erase-first added 2026-11-23 after rig T10, T13) -> REBOOT2
 // FLASH_UPDATE (p0 = flash start, 500 ms as picotool). A RAM-only image (research D58 Q9 B: supported now, tested with mocks only):
 // write and read back each 256-byte page run into SRAM, then REBOOT2 RAM_IMAGE (p0 base, p1 size). Every address is checked
 // against the artifact before the transport is called (defence in depth). Progress counts acknowledged (written and verified) bytes.
@@ -158,6 +159,16 @@ export async function writeArtifact(t, artifact, { confirm = async () => true, s
   const allowed = new Set(artifact.kind === 'flash' ? sectorsOf(artifact).keys() : []);
   if (artifact.kind === 'flash') {
     const order = writeOrder(artifact), sectors = sectorsOf(artifact);
+    // The block loop's sector is erased FIRST and written LAST (author's decision 2026-11-23): until it is written again the
+    // flash holds no image the bootrom can find, so an interruption at any point leaves a board that starts in BOOTSEL.
+    // Without this the old image's first sector stayed valid and an interrupted load ran a mixture of the old program, the
+    // new one and erased sectors, or nothing (rig T10, T13, 2026-11-22).
+    onProgress({ phase: 'write', done, total, sector: FLASH_BASE, index: -1, count: order.length });
+    started = true;
+    // out of execute-in-place first (as picotool): after a running program restarted the board into BOOTSEL (P1-H2) the flash
+    // was still in XIP mode and the erases and writes were acknowledged but changed nothing (rig, 2026-11-23)
+    await t.exitXip();
+    await t.erase(FLASH_BASE, SECTOR);
     for (let i = 0; i < order.length; i++) {
       if (started && signal?.aborted) throw new HardwareError('cancelled', 'stopped; the board stays in BOOTSEL with an incomplete image', { written: i, of: order.length });
       const s = order[i];

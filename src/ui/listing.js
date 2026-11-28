@@ -108,6 +108,13 @@ export class ListingPanel {
         el('span.note.tools-note', { text: STRINGS.breakpointHint, title: STRINGS.breakpointHint })),
       el('div.scroll', { onscroll: () => this.tip.hide() }, this.table));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.tip.hide(); });
+    this.syncBinToggle(); // named from the start: a page that has built nothing yet (a script file first) shows the listing's header too
+  }
+
+  syncBinToggle() {
+    this.binToggle.textContent = this.showBinary ? STRINGS.binaryHide : STRINGS.binaryShow;
+    this.binToggle.setAttribute('aria-expanded', String(this.showBinary));
+    this.binToggle.title = this.showBinary ? STRINGS.binaryHideTitle : STRINGS.binaryShowTitle;
   }
 
   setBinary(on) {
@@ -126,9 +133,7 @@ export class ListingPanel {
     this.tip.hide();
     this.table.classList.toggle('hide-hex', !this.showHex);
     this.table.classList.toggle('hide-bin', !this.showBinary);
-    this.binToggle.textContent = this.showBinary ? STRINGS.binaryHide : STRINGS.binaryShow;
-    this.binToggle.setAttribute('aria-expanded', String(this.showBinary));
-    this.binToggle.title = this.showBinary ? STRINGS.binaryHideTitle : STRINGS.binaryShowTitle;
+    this.syncBinToggle();
     this.rows.clear();
     const L = this.language;
     const addr = (a) => (a >>> 0).toString(16).padStart(this.addrDigits, '0');
