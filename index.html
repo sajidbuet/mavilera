@@ -297,7 +297,8 @@ footer p { margin: 4px 0; }
       <p class="lead">MAVILERA is an open-source educational platform for exploring microprocessor architecture through
         interactive simulation, visualization, and instruction execution. It runs entirely in your browser: no account,
         no installation, and no program or data is uploaded. From a simulated Raspberry Pi Pico 2 your program can go onto a
-        real one, and the RISC-V processors can be changed as hardware designs.</p>
+        real one, the RISC-V processors can be changed as hardware designs, and Hazard3, an open-source RISC-V processor, runs
+        from its own RTL, cycle by cycle.</p>
       <div class="actions">
         <a class="btn btn-primary" href="#laboratories">Choose a laboratory</a>
         <a class="btn btn-secondary" href="#learn">Start learning</a>
@@ -348,7 +349,8 @@ footer p { margin: 4px 0; }
           <article class="news-col"><h3>New in 1.7.0</h3>
             <ul>
               <li>Pico Full in the Pico 2 Laboratory: projects of several files, Pico SDK C built in the browser, SDK-built UF2 and ELF files.</li>
-              <li>Loading onto a real Pico 2 over USB from Chrome or Edge, with a running board restarted by the page itself; tried on a Pico 2 W.</li>
+              <li>Loading onto a real Pico 2 over USB from Chrome or Edge, with a running board restarted by the page itself, and a serial monitor; tried on a Pico 2 W.</li>
+              <li>Programs written in assembly or MAVILERA C on a real Pico 2, as a RAM image or a flash image kept after a reset, starting as they do in the simulator.</li>
               <li>The Design Studio in the RISC-V and SAP-1 laboratories: processors as hardware designs, edited without HDL or in their own RTL.</li>
               <li>The Hazard3 Laboratory: Hazard3, a three-stage RV32IM processor, run from its own RTL, cycle by cycle.</li>
               <li>Sample projects in every laboratory, with C and Assembly tabs; the themes Green and BUET maroon.</li>
@@ -398,7 +400,7 @@ footer p { margin: 4px 0; }
             <ol class="steps">
               <li><a href="pico2/">Pico 2</a> <span class="step-view">· Instructions view</span><span class="step-text">Blink an LED, read a button and print over the UART, in assembly or MAVILERA C, timed by the core's cycle counts.</span></li>
               <li><a href="pico2/">Pico 2</a> <span class="step-view">· Board view</span><span class="step-text">Wire sensors, a display and a speaker to the pins, and watch the circuit run in real time.</span></li>
-              <li><a href="pico2/">Pico 2</a> <span class="step-view">· Hardware view</span><span class="step-text">In Pico Full, build with the Pico SDK and load the program onto a real Pico 2 over USB (Chrome or Edge).</span></li>
+              <li><a href="pico2/">Pico 2</a> <span class="step-view">· Hardware view</span><span class="step-text">Load the program onto a real Pico 2 over USB (Chrome or Edge) and watch its output; in Pico Full, build it with the Pico SDK first.</span></li>
             </ol></article>
           <article class="path"><h3>Hardware design</h3><p>The processor as a design you can change: tables, wires, then RTL.</p>
             <ol class="steps">
