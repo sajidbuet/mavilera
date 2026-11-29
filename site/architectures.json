@@ -54,7 +54,7 @@
     {
       "id": "pico2",
       "name": "Pico 2",
-      "description": "A Raspberry Pi Pico 2 with the RP2350's two Hazard3 RISC-V cores: an assembler and MAVILERA's C subset, every instruction timed by Hazard3's documented cycle counts with a view of its three-stage pipeline, and the chip's GPIO, UART, timers, PWM, DMA, ADC, SPI, I2C and PIO in real time, with a lab kit of sensors and a display, sound from a pin, sample projects and practice exercises. Checked against an RP2350 emulator, Hazard3's hardware design and the RISC-V architecture tests. Pico Full (from 1.7.0) adds projects, Pico SDK C built in the browser and loading onto a real Pico 2 over USB.",
+      "description": "A Raspberry Pi Pico 2 with the RP2350's two Hazard3 RISC-V cores: an assembler and MAVILERA's C subset, every instruction timed by Hazard3's documented cycle counts with a view of its three-stage pipeline, and the chip's GPIO, UART, timers, PWM, DMA, ADC, SPI, I2C and PIO in real time, with a lab kit of sensors and a display, sound from a pin, sample projects and practice exercises. Checked against an RP2350 emulator, Hazard3's hardware design and the RISC-V architecture tests. From 1.7.0 a program goes onto a real Pico 2 over USB (Chrome or Edge): assembly and MAVILERA C as a RAM or flash image, and in Pico Full, projects of Pico SDK C built in the browser; a serial monitor shows the board's output.",
       "tagline": "A Raspberry Pi Pico 2 in the browser: Hazard3's RISC-V cores, their pipeline and the chip's devices in real time, then on a real board.",
       "path": "pico2/",
       "status": "available",
@@ -150,7 +150,7 @@
       "steps": [
         { "lab": "pico2", "view": "Instructions", "text": "Blink an LED, read a button and print over the UART, in assembly or MAVILERA C, timed by the core's cycle counts." },
         { "lab": "pico2", "view": "Board", "text": "Wire sensors, a display and a speaker to the pins, and watch the circuit run in real time." },
-        { "lab": "pico2", "view": "Hardware", "text": "In Pico Full, build with the Pico SDK and load the program onto a real Pico 2 over USB (Chrome or Edge)." }
+        { "lab": "pico2", "view": "Hardware", "text": "Load the program onto a real Pico 2 over USB (Chrome or Edge) and watch its output; in Pico Full, build it with the Pico SDK first." }
       ]
     },
     {
@@ -166,7 +166,8 @@
   "_news": "The landing page's \"New in this release\" list (tools/release.mjs fills it under the release's version): short, what a student or teacher can now do.",
   "news": [
     "Pico Full in the Pico 2 Laboratory: projects of several files, Pico SDK C built in the browser, SDK-built UF2 and ELF files.",
-    "Loading onto a real Pico 2 over USB from Chrome or Edge, with a running board restarted by the page itself; tried on a Pico 2 W.",
+    "Loading onto a real Pico 2 over USB from Chrome or Edge, with a running board restarted by the page itself, and a serial monitor; tried on a Pico 2 W.",
+    "Programs written in assembly or MAVILERA C on a real Pico 2, as a RAM image or a flash image kept after a reset, starting as they do in the simulator.",
     "The Design Studio in the RISC-V and SAP-1 laboratories: processors as hardware designs, edited without HDL or in their own RTL.",
     "The Hazard3 Laboratory: Hazard3, a three-stage RV32IM processor, run from its own RTL, cycle by cycle.",
     "Sample projects in every laboratory, with C and Assembly tabs; the themes Green and BUET maroon."

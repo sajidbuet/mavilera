@@ -38,7 +38,7 @@ export const HAZARD3_STRINGS = Object.freeze({
     drawingName: 'Hazard3 three-stage pipeline',
     loading: 'Loading Hazard3 (the pack beside the application)…',
     packFailed: (why) => `Hazard3 could not be loaded: ${why}`,
-    // DRAFT (P1-R4 step 12, 2026-11-28), awaiting the author's approval: the single-file offline build opened from the disk
+    // the single-file offline build opened from the disk (P1-R4 step 12; wording approved by the author 2026-11-28)
     packOffline: 'this single-file version cannot load the Hazard3 pack. Open the Hazard3 Laboratory on the site, or from the site download, for the three-stage view.',
     packNote: 'The view runs Hazard3\'s RTL, elaborated from the pinned v1.1.1 sources, which are hosted beside the application and kept in this browser after the first visit.',
     names: Object.freeze({ F: 'F · fetch', X: 'X · execute', M: 'M · memory, write-back' }),
