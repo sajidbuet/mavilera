@@ -48,6 +48,7 @@ export class DesignSap1 {
  this.cycle = 0;
  this.retired = 0;
  this.halted = false;
+ this.haltT = 0;
  this.error = null;
  this.instrPc = 0;
  this.last = null;
@@ -57,6 +58,7 @@ export class DesignSap1 {
  }
  get regs() { return Object.fromEntries(REGS.map((r) => [r, this.ev.read(r)])); }
  get t() {
+ if (this.halted && this.haltT) return this.haltT;
  const v = this.ev.read('T');
  for (let k = 0; k < 6; k++) if (v === 1 << k) return k + 1;
  return 0;
@@ -90,15 +92,15 @@ export class DesignSap1 {
  this.journal.push({ state: ev.snapshot(), cycle: this.cycle, retired: this.retired, instrPc: this.instrPc, last: this.last, output: this.outBase + this.output.length });
  if (this.journal.length > 2 * JOURNAL_KEEP) this.journal.splice(0, JOURNAL_KEEP);
  const e = this.evaluate();
- const halt = ev.read('HLT') === 1;
  ev.clock();
+ const halt = e.t === 3 && ev.read('HLT') === 1;
  this.cycle += 1;
  this.last = e;
  if (e.loads.some(([id]) => id === 'OUT')) {
  this.output += S.engine.out(ev.read('OUT'));
  if (this.output.length > 2 * OUTPUT_KEEP) { const drop = this.output.length - OUTPUT_KEEP; this.output = this.output.slice(drop); this.outBase += drop; }
  }
- if (halt) { this.halted = true; this.retired += 1; return 'halt'; }
+ if (halt) { this.halted = true; this.haltT = 3; this.retired += 1; return 'halt'; }
  if (e.t === 6) { this.retired += 1; this.instrPc = ev.read('PC'); }
  return 'step';
  }
@@ -112,6 +114,7 @@ export class DesignSap1 {
  if (j.output >= this.outBase) this.output = this.output.slice(0, j.output - this.outBase);
  else { this.output = ''; this.outBase = j.output; }
  this.halted = false;
+ this.haltT = 0;
  return true;
  }
  stepInstruction() {

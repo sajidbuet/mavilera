@@ -93,7 +93,7 @@ export class BusModel {
  this.output += S.engine.out(this.regs.OUT);
  if (this.output.length > 2 * OUTPUT_KEEP) { const drop = this.output.length - OUTPUT_KEEP; this.output = this.output.slice(drop); this.outBase += drop; }
  }
- if (this.t === 4 && op === OPCODES.HLT) {
+ if (this.t === 3 && haltLine(this.regs.IR)) {
  this.halted = true;
  this.retired += 1;
  return 'halt';

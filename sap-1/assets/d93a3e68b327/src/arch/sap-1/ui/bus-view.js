@@ -385,9 +385,10 @@ export class BusView {
  const m = this.model;
  const regs = m?.regs ?? { A: 0, B: 0, OUT: 0, PC: 0, IR: 0, MAR: 0 };
  const t = m?.t ?? 1;
- const signals = m ? controlSignals(t, regs.IR) : [];
+ const signals = m && !m.halted ? controlSignals(t, regs.IR) : [];
  const e = m && !m.halted ? m.evaluate() : null;
- return { m, regs, t, on: new Set(signals), word: controlWord(signals), e, hlt: Boolean(m) && haltLine(regs.IR), running: Boolean(m) && !m.halted };
+ return { m, regs, t, on: new Set(signals), word: controlWord(signals), e, hlt: Boolean(m) && haltLine(regs.IR), running: Boolean(m) && !m.halted,
+ decoded: Boolean(m) && (t >= 4 || m.halted) };
  }
  render() {
  const st = this.present();
@@ -418,12 +419,12 @@ export class BusView {
  U.DISP.val.textContent = String(regs.OUT);
  const op = regs.IR >> 4;
  const mn = MNEMONIC_OF[op] ?? '?';
- U.CTRL.opcode.textContent = m ? B.opcode(bin(op, 4), t >= 4 ? mn : B.fetching) : '';
+ U.CTRL.opcode.textContent = m ? B.opcode(bin(op, 4), st.decoded ? mn : B.fetching) : '';
  U.CTRL.ring.forEach(([r, tx], i) => { r.classList.toggle('sb-on', Boolean(m) && i + 1 === t); tx.classList.toggle('sb-on', Boolean(m) && i + 1 === t); });
- U.CTRL.phase.textContent = m ? `T${t} · ${B.phase(t)}` : '';
+ U.CTRL.phase.textContent = m ? `T${t} · ${st.running || m.error ? B.phase(t) : B.haltedPhase}` : '';
  U.CTRL.con.textContent = conHex(word);
  U.CTRL.conBin.textContent = nib(word, 12);
- const decoded = m && t >= 4 ? (op === OPCODES.HLT ? 'nHLT' : mn) : null;
+ const decoded = st.decoded ? (op === OPCODES.HLT ? 'nHLT' : mn) : null;
  U.CTRL.chips.forEach(([r, tx], i) => {
  const name = ['LDA', 'ADD', 'SUB', 'OUT', 'nHLT'][i];
  r.classList.toggle('sb-on', decoded === name);
@@ -479,7 +480,7 @@ export class BusView {
  this.renderCaption(st);
  const what = e ? (e.driver ? B.drives(B.units[e.driver], hx(e.bus)) : B.idle) : '';
  this.svg.setAttribute('aria-label', B.figureLabel(t, what));
- this.status.textContent = m ? B.status(t, B.phase(t), t >= 4 ? mn : B.fetching, `0x${m.instrPc.toString(16).toUpperCase()}`) + this.sourceSuffix() : '';
+ this.status.textContent = m ? B.status(t, st.running || m.error ? B.phase(t) : B.haltedPhase, st.decoded ? mn : B.fetching, `0x${m.instrPc.toString(16).toUpperCase()}`) + this.sourceSuffix() : '';
  if (this.runText) this.runText.textContent = this.source === 'design' ? (this.runNote ?? '') : '';
  this.renderControl(st);
  this.renderSequence();
@@ -524,7 +525,7 @@ export class BusView {
  title: B.selectSignal(plainSym(name)), onclick: () => this.select(name) }, htmlSym(name));
  const con = el('p.sb-con-line', {}, el('strong', { text: `${B.conLabel} = ` }),
  SIGNALS.map((sg) => htmlSym(sg.name)));
- const val = el('p.mono', { text: `${B.word(nib(word, 12), conHex(word))}${m ? ` · T${t} · ${B.phase(t)}` : ''}` });
+ const val = el('p.mono', { text: `${B.word(nib(word, 12), conHex(word))}${m ? ` · T${t} · ${st.running || m.error ? B.phase(t) : B.haltedPhase}` : ''}` });
  const rows = SIGNALS.map((sg, i) => {
  const asserted = on.has(sg.name);
  return el(`tr${asserted ? '.sb-on' : ''}${this.selected === sg.name ? '.sb-sel' : ''}`, {},
@@ -550,9 +551,15 @@ export class BusView {
  }
  renderSequence() {
  const m = this.model;
- const ir = m && m.t >= 4 ? m.regs.IR : null;
+ const ir = m && (m.t >= 4 || m.halted) ? m.regs.IR : null;
+ const hlt = ir !== null && haltLine(ir);
  const rows = [];
  for (let t = 1; t <= 6; t++) {
+ if (hlt && t >= 4) {
+ rows.push(el('tr', {}, el('td.mono', { text: `T${t}` }), el('td', { text: B.phase(t) }), el('td.mono', { text: '' }),
+ el('td', { text: B.notEntered }), el('td.mono', { text: '' })));
+ continue;
+ }
  const sig = t <= 3 || ir !== null ? controlSignals(t, ir ?? 0) : null;
  rows.push(el(`tr${m && m.t === t && !m.halted ? '.sb-on' : ''}`, {}, el('td.mono', { text: `T${t}` }), el('td', { text: B.phase(t) }),
  el('td.mono', { text: sig === null ? '' : conHex(controlWord(sig)) }),
