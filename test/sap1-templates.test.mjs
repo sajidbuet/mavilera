@@ -19,7 +19,7 @@ const EXPECT = {
   'sum-three': { out: [51], stop: STOP.HALT },
   'wrap-around': { out: [254, 8], stop: STOP.HALT },
   multiply: { out: [28], stop: STOP.HALT, retired: 6 },
-  'timing-states': { out: [0xa5], stop: STOP.HALT, cycles: 6 + 6 + 4 },
+  'timing-states': { out: [0xa5], stop: STOP.HALT, cycles: 6 + 6 + 3 },
   'code-is-data': { out: [224], stop: STOP.HALT },
   'missing-hlt': { out: [48], stop: STOP.ERROR },
 };

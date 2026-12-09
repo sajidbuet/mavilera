@@ -149,6 +149,10 @@ test('every row of the control table is used, every bus driver drives and every 
       if (e.driver) drivers.add(e.driver);
       for (const [id] of e.loads) loads.add(id);
       const s = d.step();
+      if (s === 'halt') { // the HLT row is read, not clocked: the runner halts on it after T3 (6n + 3 clocks)
+        const T = d.ev.read('T').toString(2).padStart(6, '0'); const o = d.regs.IR >> 4;
+        FILE.hardware.tables.control.forEach((r, i) => { if (r.T === T && r.HLT === '1' && parseInt(r.op, 2) === o) rows.add(i); });
+      }
       if (s !== 'step') { stops.add(s); break; }
     }
   }

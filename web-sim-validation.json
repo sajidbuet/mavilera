@@ -2,16 +2,16 @@
  "_copyright": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0.",
  "record": "web-sim-validation.json (spec WS-V-040)",
  "tool": "tools/verify.mjs",
- "date": "2026-11-28T12:13:52.601Z",
- "version": "1.7.0",
- "pass": true,
+ "date": "2026-12-09T21:56:11.310Z",
+ "version": "1.7.1",
+ "pass": false,
  "summary": {
-  "checks": 4988,
+  "checks": 4990,
   "passed": 4988,
-  "failed": 0,
+  "failed": 2,
   "skipped": 0,
-  "seconds": 2971,
-  "smoke": "pass"
+  "seconds": 3427,
+  "smoke": "fail"
  },
  "environment": {
   "platform": "win32 x64",
@@ -22,10 +22,10 @@
  },
  "simulator": {
   "repository": "pips-riscv-lab",
-  "commit": "f83c372bf9147e5fc4780c4d126025e24226388b",
+  "commit": "071ed5ba14298f498f2afa0a3bd16cb2241f0fe0",
   "uncommitted": 1,
   "sources": {
-   "sha256": "2464ee976c0e2b508b0051c45af98675d9006f3f5c5c965f32dadbd3ad84e25d",
+   "sha256": "fa793e21c20baa8553549278f7516d77a637386db639a6fbab89decc3813f601",
    "files": {
     "index.html": "84eaa376212a887928bd20b1d001d094d8ed028f103540ef4f38493f65317f6c",
     "manifest.webmanifest": "49f35917d9965838cf152ce095d527d89aaa5c052c52efa6074a969765981b29",
@@ -83,7 +83,7 @@
     "src/arch/hazard3/signals.js": "e230f2cdab682b22e1a0877572e4981446cc68ea689de511d3a490eab912733f",
     "src/arch/hazard3/soc.js": "744f4a90a52b3cb750a0d0ca8984947d29999a8d7e62a421a633958d3eaa2880",
     "src/arch/hazard3/startup.js": "1a203ede99e26e3d4df2224c65befa79aa62a241934f93bcd68e5a564d32e069",
-    "src/arch/hazard3/strings.js": "3da8cca748511a61496b83d4fecd33ff560e7e77990e07c29f4bc6461260df91",
+    "src/arch/hazard3/strings.js": "8386b5eec51e78eaf1ee45e21b58f006e26709ce2c1268f232da838d72daf68b",
     "src/arch/hazard3/system.js": "acaf670594fdee2fc817731692b3cc7279898aba5ccacc3d734c501e598ad307",
     "src/arch/hazard3/ui/three-stage-view.js": "c938a3411c846cd6b4d9e4d363774e27af0a6b02acf47ea545ed745e8b56c2ae",
     "src/arch/i8086/biu-model.js": "6baef987b007b744f16184317adf3f5e75b8cfd3c4484a64dcc2ca22f36a052e",
@@ -242,18 +242,18 @@
     "src/arch/riscv/ui/rv32im-view.js": "fe683d473a380b06a192381702a14e6d00727147e6d794780d52b026acb0ffd1",
     "src/arch/riscv/ui/single-view.js": "88c0598ba91ddcc1a8ce2f2c19209f966aa40da45d05e6122764a83640efa03b",
     "src/arch/riscv/views.js": "bb638c1991014f4e9175ffa6fa217862ccead7d94337ac0444d278b0e274d01e",
-    "src/arch/sap-1/bus-model.js": "970bfc2b6e1b8b35488b982a682c4e2a814de2b9a8f1fe74af7d95184cb9bba6",
+    "src/arch/sap-1/bus-model.js": "63b7d56019229311bc78614a6eb5e79ef1ed72f054dca346b336f1465e1d2886",
     "src/arch/sap-1/design-check.js": "371a5a819bdc82a985e21a5890ef56ab901000110739c2b947fadacc08f343dd",
     "src/arch/sap-1/design-drawing.js": "fc1f1775d76083066a0010b9a75c85374fb1b712d4ef6d68807374ed7afaa235",
     "src/arch/sap-1/design-kit.js": "0a4e636a5a1ae984ae871efc239825d92d5a9d386caab62fc90b8fadcd4e785d",
-    "src/arch/sap-1/design-sap1.js": "48629423b65cbe1ee07df4977bfe94d10c34cee59de86476d9aa7544da9c40e7",
+    "src/arch/sap-1/design-sap1.js": "144a14f84acd2ab238030fba140559eb8f37f1704804537cfa8a5a8c32f57398",
     "src/arch/sap-1/engine.js": "72e315b6d2fa6e548fe69a1159fdc97bd13d1cfa0f715fac052d979c20852e2e",
     "src/arch/sap-1/exercise.js": "eb79c8eec1e29266b8b1b917be1f437685b4a7ba44e90cdcb61f7190b8f5c3c7",
     "src/arch/sap-1/exports.js": "15c40d6224277dfa82bc5674da8a101fdea467f051376f714e3bb4d61724f7bf",
     "src/arch/sap-1/index.js": "19c326489e609f1210ce0c817c8a8134f7883e5c020f6f2af6fe066db0635124",
     "src/arch/sap-1/language.js": "5b1184177375f4f9207542ee07901372ae7d10d1e54797715ddb251ddf584e85",
-    "src/arch/sap-1/strings.js": "5a915716f36f783b79cd70f1dfb7fac081e08e2dcde0f3004323a2bc05da31cc",
-    "src/arch/sap-1/ui/bus-view.js": "419ba52a8a5acb132f21ca0cb42810d76e8541a302f3ce4346c84d3af9cb4509",
+    "src/arch/sap-1/strings.js": "ea52c624cc30904a872ad810bfb4a2ec304941ecfede20dc13bc237057e8fcc3",
+    "src/arch/sap-1/ui/bus-view.js": "2687ab880a6803c26691d3cac33dcd20b8d273db9e32474c5c4c4417fa358956",
     "src/arch/sap-1/ui/layout.js": "ae5c2e9536ff78aedf41b5d4d932be5fa3af2f4fb1a9a6c10bc4e6e9f822fe13",
     "src/arch/sap-2/bus-model.js": "5cfdf9bc8e5b6a763b2c1cdb091a60aa9ff5035ffff93b605e313d45f01ffb4a",
     "src/arch/sap-2/engine.js": "ecb7e214eca4378ae6e67127bd8fd8f746e151f287c37fe17f457dca9936ebc1",
@@ -689,14 +689,14 @@
     "content/sap-1/exercises/running-total.json": "50439eb30bf4dfccc10f8e6d882ccf1da759dd67e33aa022220792f2a35d2f95",
     "content/sap-1/exercises/sum-four.json": "77b1042b731b4eaa49eb6b0da05fccb8232f11a0be06534b5ec42a2cf182ad72",
     "content/sap-1/exercises/times-ten.json": "44f7df0465b09c6885f7d1c1b9cdf8728e49cd1828a8f6c1edc780f432013699",
-    "content/sap-1/help/docs/index.html": "d030dbd8af033bb4cb956a481934849e0c9a041ecd8bd7efe86d99df9da823e2",
-    "content/sap-1/help/help.json": "039e8ad2edc7ff2b457f14afa27ca625c3c2b3188b7ec81420996bebb4a66756",
+    "content/sap-1/help/docs/index.html": "c51ab8655c4d60cdf6324c673e6752bee23f9dcaa7c42d54dfdbe06d932b2e17",
+    "content/sap-1/help/help.json": "4a1a854b5051033949fab81c342fadf9cf6bbc0eb98e178d2e0d486504e70c4a",
     "content/sap-1/templates/code-is-data.asm": "f127d497700a8752b3c1d6b44ec238cfe1cfcfcce3b7b2bcc4fabe60d0fb371f",
     "content/sap-1/templates/index.json": "4a87e9e8181b55a8a8fab038db46ff1808660fe86c9f3fdc6a32f1cbfb88546b",
     "content/sap-1/templates/missing-hlt.asm": "eee1e7e1220f230fb9c39cec0ab7ae9e01b4af34987e720bbf950a8d36529b71",
     "content/sap-1/templates/multiply.asm": "69809868b414e0041773220cd1edef0e0afa9acd585226312838d8e95980a757",
     "content/sap-1/templates/sum-three.asm": "c02645e998e9e98643d41dd96157430cb8d23e85e911adf26b72af8da9a76e66",
-    "content/sap-1/templates/timing-states.asm": "3a35be759cec4f93cbd358f73b38e96d81402974afffefdca08b5a4c488251b8",
+    "content/sap-1/templates/timing-states.asm": "9b212c687fb17d9fc3ebca5491e1080c81cad04acac74007f94240e4334e69fe",
     "content/sap-1/templates/wrap-around.asm": "fb05e9e57a59ae687d22e1a3feaf1db0e3c468ca3958af6fc1044cbc8e5e73b2",
     "content/sap-2/exercises/add-two-keys.json": "c3b7b466c3ee558c02a9054ed9033c646226dfdc8312e580f70148c901ad3b0c",
     "content/sap-2/exercises/count-ones.json": "36271a7caa4733b2f6b716f9b15927b3c9d398901eb49a0348e4005a0ad9a643",
@@ -759,7 +759,7 @@
    }
   },
   "corpus": {
-   "sha256": "5ca46803277d421686bc17fee95e0525a38c5d5f4d6256ad8e1af3ea321f8fa3",
+   "sha256": "3b0f39189fa25f387702795e0f80b8a710fca13b798191e2f19d7257309bb21a",
    "files": {
     "test/a11y.test.mjs": "92f2aa67155a6c4253a72bda0000c767a9277bae1400b377867f9b06bc611ff3",
     "test/arch-contract.test.mjs": "eede5e6cb2b7354d629e9fec7da43b96b3d9f3b5176ce58925754dea2ed2be8d",
@@ -965,7 +965,7 @@
     "test/hdl-rv32im-sweep.test.mjs": "0359853ef2a959dca235201e42964a9fc1c24e1ebc3549331ca0239c3da5392f",
     "test/hdl-rv32im-view.test.mjs": "6caff6b2cfd7a5b1c21c24b293a00637097e7fd73af1a62341805aec339672be",
     "test/hdl-rv32im.test.mjs": "844c5ac92a64e64b7859d6b2a322a20aabd78277d9d70d8674480232c64c827e",
-    "test/hdl-sap1-design.test.mjs": "7ac626b4f7145640ffef8f4f1770b73c0bd936cb187ed73a0a7b1cb08f87b99b",
+    "test/hdl-sap1-design.test.mjs": "9063bd872ece2016fe7dd8d7a0504219558cf43b4c69258fc1393dc8eb59db0a",
     "test/hdl-sources.test.mjs": "343a3c0b65513fe12ed07db66d0752bc87e21195f739ed6c62701560706833f2",
     "test/hdl-synth-rv32im.test.mjs": "ec8f118ee22d8fe0972644f731fd4da83bae4990dcf93de9881c798e24ad9507",
     "test/hdl-yosys-lockstep.test.mjs": "6f8a9593f59e8ccb93c92df806da746c6713f16c09db01d586db665f81910443",
@@ -1073,12 +1073,12 @@
     "test/realtime-pacing.test.mjs": "cf40d04f1766f0537138e5e9d36bfed0a61502f510f007d47230854444f430b7",
     "test/release.test.mjs": "3e3e458f55ee72f622ebeda13ce339a4c37a9e6a2a6f16631c492feb19c4d9ab",
     "test/sample-tabs.test.mjs": "56cd8e4aa562d72372588220232f8b0901579d5d192040dc3b861b472a648bc3",
-    "test/sap1-bus-model.test.mjs": "1913ce4c7182278de219f52d06c958f68eed155fe7f433de9fd849df8417b841",
+    "test/sap1-bus-model.test.mjs": "e858824b0989f83b15a9305d6b9bc507ddec074fa001e817a149ea6dcda3d4a8",
     "test/sap1-engine.test.mjs": "11d8227fda92d105613f0a2c05679b14aa18a4b113b4709c92f1c31292f71eaa",
     "test/sap1-extras.test.mjs": "8b0e7cbdab16c97c8d073fb72cb0a398d00f961cebce4d5f8755014cd76c9a20",
     "test/sap1-language.test.mjs": "e76f232b9a6c330edd3d9d5dbe8beb338bb22a8c2572c9e38ad7328a72441e52",
     "test/sap1-layout.test.mjs": "60354b7d1a3372852de966d4ec48d3d3a10963c02f602b15cd5f7cae5a2403c2",
-    "test/sap1-templates.test.mjs": "ef4338e0f55038749bed253f6e328f0712a32d4706dbb7a4153acb91b07da3f8",
+    "test/sap1-templates.test.mjs": "35c5dc61aba8be7cecee4404f747ffbf3ec0a80c50c4f952d4a58b3cf4a20b6e",
     "test/sap2-bus-model.test.mjs": "33b2ec7bde8ffcfcd6bcaa78055b4a4faa76bddc51a5ee0a69a2a197e6c9562f",
     "test/sap2-engine.test.mjs": "ac81e3d9f574483ef5a1b1b6c5ceef67ab73dd3fdcacc28aaab8d67b83775886",
     "test/sap2-language.test.mjs": "2198dab03bf94fe69afc19acfa38ff0350afe421bde991afbb78c55e1c46009c",
@@ -1333,8 +1333,9 @@
  "checks": [
   {
    "file": "/tools/minify.mjs",
-   "name": "the test suites pass on the release copy of the sources ({\"tests\":5005,\"pass\":5005,\"fail\":0,\"skipped\":0,\"failed\":[],\"css\":{\"rules\":1819,\"differ\":0,\"first\":null}})",
-   "ok": true
+   "name": "the test suites pass on the release copy of the sources ({\"tests\":5007,\"pass\":5006,\"fail\":0,\"skipped\":1,\"failed\":[],\"css\":{\"rules\":1819,\"differ\":0,\"first\":null}})",
+   "ok": false,
+   "error": "failed"
   },
   {
    "file": "test/a11y.test.mjs",
@@ -23039,7 +23040,8 @@
   {
    "file": "test/pico2-hw-session.test.mjs",
    "name": "Q6: build n counts distinct builds per project; an unchanged rebuild keeps n; Q7: the badge follows; Check reads back",
-   "ok": true
+   "ok": false,
+   "error": "same sources, same build id, same n\n\nundefined !== 2\n"
   },
   {
    "file": "test/pico2-hw-session.test.mjs",
@@ -24908,12 +24910,22 @@
   },
   {
    "file": "test/sap1-bus-model.test.mjs",
-   "name": "HLT: the decoder asserts HLT bar from opcode 1111; the clock stops in T4",
+   "name": "HLT: the decoder asserts HLT bar from opcode 1111; the machine halts after the fetch, T3 its last state",
    "ok": true
   },
   {
    "file": "test/sap1-bus-model.test.mjs",
-   "name": "six states per instruction, HLT stops in T4; CPI of the default program",
+   "name": "regression: P1 outputs 34H and halts after 27 cycles (6n + 3)",
+   "ok": true
+  },
+  {
+   "file": "test/sap1-bus-model.test.mjs",
+   "name": "regression: P2 outputs F3H, then 33H and halts after 33 cycles (6n + 3)",
+   "ok": true
+  },
+  {
+   "file": "test/sap1-bus-model.test.mjs",
+   "name": "six states per instruction, HLT halts after T3; CPI of the default program",
    "ok": true
   },
   {
@@ -26278,7 +26290,114 @@
   "browsers": [
    {
     "name": "chrome",
-    "version": "Chrome/157.0.8103.51",
+    "version": "Chrome/157.0.8103.81",
+    "installed": true,
+    "results": [
+     {
+      "name": "loads without errors and without horizontal scrolling at 1366 x 768 (WS-U-011)",
+      "ok": true
+     },
+     {
+      "name": "DOM snapshot of every view equals test/fixtures/dom-snapshot.json (panes, controls, names, states)",
+      "ok": true
+     },
+     {
+      "name": "assemble, step three times, step back once (WS-F-090)",
+      "ok": true
+     },
+     {
+      "name": "trace export equals the headless runner (WS-F-126, WS-F-127)",
+      "ok": true
+     },
+     {
+      "name": "golden dump of the pipelined view equals the headless runner (WS-F-124)",
+      "ok": true
+     },
+     {
+      "name": "share link round trip: program and view (WS-F-122)",
+      "ok": true
+     },
+     {
+      "name": "every tab stop of the ISA view shows a visible focus (WS-U-030)",
+      "ok": true
+     },
+     {
+      "name": "every tab stop of the pipelined view shows a visible focus (WS-U-030)",
+      "ok": true
+     },
+     {
+      "name": "projector mode: every view keeps the editor, its main pane and the registers open, and every pane reachable (WS-U-012)",
+      "ok": true
+     },
+     {
+      "name": "release edition: the multicycle and comparison views offer no JALR state (W-D20)",
+      "ok": true
+     },
+     {
+      "name": "service worker: after the first visit the page reloads with the network off (WS-N-012)",
+      "ok": true
+     },
+     {
+      "name": "single-file build opened from the disk: runs, every view loads, no network request (WS-N-002)",
+      "ok": true
+     },
+     {
+      "name": "help: the dialog opens with its topics, each topic shows, and it passes the axe-core scan (W-D20, WS-U-034)",
+      "ok": true
+     },
+     {
+      "name": "templates: the toolbar menu opens a pipelined template in its view with its settings, without errors",
+      "ok": true
+     },
+     {
+      "name": "M7 phase 7: a cache template sets the Memory model; the Cache tab animates the last access, and it passes the axe-core scan",
+      "ok": true
+     },
+     {
+      "name": "M7 devices and traps: a template of the group Devices and traps runs on the profile with traps; the Peripherals tab shows the board, a switch and the button work from mouse and keyboard, and the panel passes the axe-core scan",
+      "ok": true
+     },
+     {
+      "name": "M7 devices in a processor view: with the Memory setting on, the pipelined view shows the board, a switch works, a program writes the LEDs, and the panel passes axe",
+      "ok": true
+     },
+     {
+      "name": "lower pane of the middle column (inspector, pipeline details): up arrow folds the pane above and grows upward, the down arrow opens it again; Maximise fills the workspace and Esc restores; axe",
+      "ok": true
+     },
+     {
+      "name": "Widen the editor, then fold it: Widen ends and the listing and the registers come back; the pane's fold button is a minus, a plus when folded",
+      "ok": true
+     },
+     {
+      "name": "a reload keeps the program, the step reached, breakpoints and watchpoints",
+      "ok": true
+     },
+     {
+      "name": "M8: waveforms of the pipelined view, a cycle chosen on them; the panel passes the axe-core scan (WS-F-146)",
+      "ok": true
+     },
+     {
+      "name": "M8: an exercise file opened from the disk runs its tests on the program; the dialog passes the axe-core scan (WS-F-148)",
+      "ok": true
+     },
+     {
+      "name": "M8: an uninitialised register read is reported in the console (WS-F-147)",
+      "ok": true
+     },
+     {
+      "name": "release site: the landing page, the documentation and the guide of every laboratory load and pass the axe-core scan in both themes (WS-U-034)",
+      "ok": true
+     },
+     {
+      "name": "axe-core 4.14.0 scan (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) of 40 view states and drawings; drawings without the contrast and label-in-name rules (WS-U-034)",
+      "ok": true
+     }
+    ]
+   },
+   {
+    "name": "edge",
+    "version": "Edg/151.0.4129.78",
     "installed": true,
     "results": [
      {
@@ -26391,7 +26510,42 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.51",
+      "version": "Chrome/157.0.8103.81",
+      "installed": true,
+      "results": [
+       {
+        "name": "loads as \"MAVILERA: RISC-V Laboratory\" without errors and without horizontal scrolling at 1366 x 768 (WS-U-011)",
+        "ok": true
+       },
+       {
+        "name": "assemble the default program, step three times, step back once (WS-F-090)",
+        "ok": true
+       },
+       {
+        "name": "every view loads, a processor view with its drawing; no other architecture's module is fetched (W-D29)",
+        "ok": true
+       },
+       {
+        "name": "service worker: after the first visit the page reloads with the network off (WS-N-012)",
+        "ok": true
+       },
+       {
+        "name": "single-file build opened from the disk: runs, every view loads, no network request (WS-N-002)",
+        "ok": true
+       },
+       {
+        "name": "practice exercises: the list opens, the first loads its starter, its tests run and fail on it; the dialog passes axe-core (WS-F-148)",
+        "ok": true
+       },
+       {
+        "name": "axe-core 4.14.0 scan (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) of 40 view states and drawings; drawings without the contrast and label-in-name rules (WS-U-034)",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "name": "edge",
+      "version": "Edg/151.0.4129.78",
       "installed": true,
       "results": [
        {
@@ -26432,7 +26586,42 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.51",
+      "version": "Chrome/157.0.8103.81",
+      "installed": true,
+      "results": [
+       {
+        "name": "loads as \"MAVILERA: SAP-1 Laboratory\" without errors and without horizontal scrolling at 1366 x 768 (WS-U-011)",
+        "ok": true
+       },
+       {
+        "name": "assemble the default program, step three times, step back once (WS-F-090)",
+        "ok": true
+       },
+       {
+        "name": "every view loads, a processor view with its drawing; no other architecture's module is fetched (W-D29)",
+        "ok": true
+       },
+       {
+        "name": "service worker: after the first visit the page reloads with the network off (WS-N-012)",
+        "ok": true
+       },
+       {
+        "name": "single-file build opened from the disk: runs, every view loads, no network request (WS-N-002)",
+        "ok": true
+       },
+       {
+        "name": "practice exercises: the list opens, the first loads its starter, its tests run and fail on it; the dialog passes axe-core (WS-F-148)",
+        "ok": true
+       },
+       {
+        "name": "axe-core 4.14.0 scan (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) of 12 view states and drawings; drawings without the contrast and label-in-name rules (WS-U-034)",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "name": "edge",
+      "version": "Edg/151.0.4129.78",
       "installed": true,
       "results": [
        {
@@ -26473,7 +26662,42 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.51",
+      "version": "Chrome/157.0.8103.81",
+      "installed": true,
+      "results": [
+       {
+        "name": "loads as \"MAVILERA: SAP-2 Laboratory\" without errors and without horizontal scrolling at 1366 x 768 (WS-U-011)",
+        "ok": true
+       },
+       {
+        "name": "assemble the default program, step three times, step back once (WS-F-090)",
+        "ok": true
+       },
+       {
+        "name": "every view loads, a processor view with its drawing; no other architecture's module is fetched (W-D29)",
+        "ok": true
+       },
+       {
+        "name": "service worker: after the first visit the page reloads with the network off (WS-N-012)",
+        "ok": true
+       },
+       {
+        "name": "single-file build opened from the disk: runs, every view loads, no network request (WS-N-002)",
+        "ok": true
+       },
+       {
+        "name": "practice exercises: the list opens, the first loads its starter, its tests run and fail on it; the dialog passes axe-core (WS-F-148)",
+        "ok": true
+       },
+       {
+        "name": "axe-core 4.14.0 scan (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) of 12 view states and drawings; drawings without the contrast and label-in-name rules (WS-U-034)",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "name": "edge",
+      "version": "Edg/151.0.4129.78",
       "installed": true,
       "results": [
        {
@@ -26514,7 +26738,42 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.51",
+      "version": "Chrome/157.0.8103.81",
+      "installed": true,
+      "results": [
+       {
+        "name": "loads as \"MAVILERA: Armv7 Laboratory\" without errors and without horizontal scrolling at 1366 x 768 (WS-U-011)",
+        "ok": true
+       },
+       {
+        "name": "assemble the default program, step three times, step back once (WS-F-090)",
+        "ok": true
+       },
+       {
+        "name": "every view loads, a processor view with its drawing; no other architecture's module is fetched (W-D29)",
+        "ok": true
+       },
+       {
+        "name": "service worker: after the first visit the page reloads with the network off (WS-N-012)",
+        "ok": true
+       },
+       {
+        "name": "single-file build opened from the disk: runs, every view loads, no network request (WS-N-002)",
+        "ok": true
+       },
+       {
+        "name": "practice exercises: the list opens, the first loads its starter, its tests run and fail on it; the dialog passes axe-core (WS-F-148)",
+        "ok": true
+       },
+       {
+        "name": "axe-core 4.14.0 scan (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) of 28 view states and drawings; drawings without the contrast and label-in-name rules (WS-U-034)",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "name": "edge",
+      "version": "Edg/151.0.4129.78",
       "installed": true,
       "results": [
        {
@@ -26555,7 +26814,42 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.51",
+      "version": "Chrome/157.0.8103.81",
+      "installed": true,
+      "results": [
+       {
+        "name": "loads as \"MAVILERA: 8086 Laboratory\" without errors and without horizontal scrolling at 1366 x 768 (WS-U-011)",
+        "ok": true
+       },
+       {
+        "name": "assemble the default program, step three times, step back once (WS-F-090)",
+        "ok": true
+       },
+       {
+        "name": "every view loads, a processor view with its drawing; no other architecture's module is fetched (W-D29)",
+        "ok": true
+       },
+       {
+        "name": "service worker: after the first visit the page reloads with the network off (WS-N-012)",
+        "ok": true
+       },
+       {
+        "name": "single-file build opened from the disk: runs, every view loads, no network request (WS-N-002)",
+        "ok": true
+       },
+       {
+        "name": "practice exercises: the list opens, the first loads its starter, its tests run and fail on it; the dialog passes axe-core (WS-F-148)",
+        "ok": true
+       },
+       {
+        "name": "axe-core 4.14.0 scan (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) of 12 view states and drawings; drawings without the contrast and label-in-name rules (WS-U-034)",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "name": "edge",
+      "version": "Edg/151.0.4129.78",
       "installed": true,
       "results": [
        {
@@ -26596,7 +26890,42 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.51",
+      "version": "Chrome/157.0.8103.81",
+      "installed": true,
+      "results": [
+       {
+        "name": "loads as \"MAVILERA: Pico 2 Laboratory\" without errors and without horizontal scrolling at 1366 x 768 (WS-U-011)",
+        "ok": true
+       },
+       {
+        "name": "assemble the default program, step three times, step back once (WS-F-090)",
+        "ok": true
+       },
+       {
+        "name": "every view loads, a processor view with its drawing; no other architecture's module is fetched (W-D29)",
+        "ok": true
+       },
+       {
+        "name": "service worker: after the first visit the page reloads with the network off (WS-N-012)",
+        "ok": true
+       },
+       {
+        "name": "single-file build opened from the disk: runs, every view loads, no network request (WS-N-002)",
+        "ok": true
+       },
+       {
+        "name": "practice exercises: the list opens, the first loads its starter, its tests run and fail on it; the dialog passes axe-core (WS-F-148)",
+        "ok": true
+       },
+       {
+        "name": "axe-core 4.14.0 scan (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) of 20 view states and drawings; drawings without the contrast and label-in-name rules (WS-U-034)",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "name": "edge",
+      "version": "Edg/151.0.4129.78",
       "installed": true,
       "results": [
        {
@@ -26637,7 +26966,38 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.51",
+      "version": "Chrome/157.0.8103.81",
+      "installed": true,
+      "results": [
+       {
+        "name": "loads as \"MAVILERA: Hazard3 Laboratory\" without errors and without horizontal scrolling at 1366 x 768 (WS-U-011)",
+        "ok": true
+       },
+       {
+        "name": "assemble the default program, step three times, step back once (WS-F-090)",
+        "ok": true
+       },
+       {
+        "name": "every view loads, a processor view with its drawing; no other architecture's module is fetched (W-D29)",
+        "ok": true
+       },
+       {
+        "name": "service worker: after the first visit the page reloads with the network off (WS-N-012)",
+        "ok": true
+       },
+       {
+        "name": "single-file build opened from the disk: runs, every view loads, no network request (WS-N-002)",
+        "ok": true
+       },
+       {
+        "name": "axe-core 4.14.0 scan (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) of 12 view states and drawings; drawings without the contrast and label-in-name rules (WS-U-034)",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "name": "edge",
+      "version": "Edg/151.0.4129.78",
       "installed": true,
       "results": [
        {
@@ -26674,7 +27034,42 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.51",
+      "version": "Chrome/157.0.8103.81",
+      "installed": true,
+      "results": [
+       {
+        "name": "loads as \"MAVILERA: GPU Laboratory\" without errors and without horizontal scrolling at 1366 x 768 (WS-U-011)",
+        "ok": true
+       },
+       {
+        "name": "assemble the default program, step three times, step back once (WS-F-090)",
+        "ok": true
+       },
+       {
+        "name": "every view loads, a processor view with its drawing; no other architecture's module is fetched (W-D29)",
+        "ok": true
+       },
+       {
+        "name": "service worker: after the first visit the page reloads with the network off (WS-N-012)",
+        "ok": true
+       },
+       {
+        "name": "single-file build opened from the disk: runs, every view loads, no network request (WS-N-002)",
+        "ok": true
+       },
+       {
+        "name": "practice exercises: the list opens, the first loads its starter, its tests run and fail on it; the dialog passes axe-core (WS-F-148)",
+        "ok": true
+       },
+       {
+        "name": "axe-core 4.14.0 scan (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) of 28 view states and drawings; drawings without the contrast and label-in-name rules (WS-U-034)",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "name": "edge",
+      "version": "Edg/151.0.4129.78",
       "installed": true,
       "results": [
        {
@@ -26730,24 +27125,24 @@
    "realtime": {
     "exitStatus": 0,
     "tail": [
-     "  ok   replay is bit-exact: a fresh engine with the run's inputs reaches the same machine state at the same step; the inputs survive a reload — 3 inputs, 9018951 steps, hash 0e30acb5 = 0e30acb5; after the reload \"3 inputs given (pins and UART), each at its clock cycle.\"",
+     "  ok   replay is bit-exact: a fresh engine with the run's inputs reaches the same machine state at the same step; the inputs survive a reload — 3 inputs, 9019257 steps, hash 42211e51 = 42211e51; after the reload \"3 inputs given (pins and UART), each at its clock cycle.\"",
      "  ok   the pipeline view: Real time says it runs at full speed there — noted",
      "all checks passed"
     ]
    },
    "audio": {
-    "exitStatus": 0,
+    "exitStatus": 1,
     "tail": [
      "  ok   the PWM tab lists slice 7 on GP14; the DMA tab channel 0 paced by PWM wrap 7 — PWM \"7yesfree-running19918 (15)01540.000 kHz15.0 %0.0 %GP14\"; DMA \"0busyyes0x200401e40x400a80981 / 1endless4+1 / fixed256 B (read)—PWM wrap 7raised—\"",
      "  ok   Render and play: 2 s at full speed, then played — ℹ Playing 2.0 s of rendered sound.",
-     "all checks passed"
+     "2 check(s) failed"
     ]
    },
    "cores": {
     "exitStatus": 0,
     "tail": [
      "  ok   the template \"Two cores, two LEDs\" builds; Real time runs both cores to the end: exit code 1 — ✔ Opened the sample project \"Two cores, two LEDs\". Its first lines say what to try.The text that was in the editor is kept: File ▸ Restore previous text. | ✔ Halted at pc = 0x20000124.",
-     "  ok   the registers panel has the Core 1 group; Step moves core 0 by one instruction while core 1 runs alongside; Back returns — core 1 running; step 28b5417a → 97de39ee, back 28b5417a",
+     "  ok   the registers panel has the Core 1 group; Step moves core 0 by one instruction while core 1 runs alongside; Back returns — core 1 running; step 7b18086e → 85785efe, back 7b18086e",
      "all checks passed"
     ]
    },

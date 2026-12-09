@@ -109,7 +109,7 @@
 
       <h2 id="about">About SAP-1</h2>
       <p>SAP-1 is the first of the simple-as-possible (SAP) computers, teaching designs by Albert Paul Malvino in his textbook Digital Computer Electronics (McGraw-Hill, first edition 1977; third edition with Jerald A. Brown, Glencoe/McGraw-Hill, 1993). The book presents SAP-1, SAP-2 and SAP-3 in turn as computers a student can build from digital components; its preface describes their instruction set as a subset of the Intel 8085's. SAP-1 is a textbook design, not a commercial product.</p>
-      <p>SAP-1 has five instructions (LDA, ADD, SUB, OUT and HLT), sixteen bytes of memory, an accumulator, a B register, an adder-subtracter and an output register on one 8-bit bus, the W bus. A controller-sequencer steps every instruction through six timing states.</p>
+      <p>SAP-1 has five instructions (LDA, ADD, SUB, OUT and HLT), sixteen bytes of memory, an accumulator, a B register, an adder-subtracter and an output register on one 8-bit bus, the W bus. A controller-sequencer steps every instruction through six timing states, except HLT, which halts after its three fetch states (see <a href="#bus">The Bus view</a>).</p>
       <p>Why it matters: SAP-1 shows the whole of a stored-program computer, fetch and execute, bus transfers and the control word, in parts few enough to follow one clock at a time. It prepares for the larger SAP-2 and for real 8-bit microprocessors.</p>
       <p>Where it is seen today: Ben Eater has said that the programmable 8-bit computer he built on breadboards follows, roughly, the SAP-1 architecture of this book.</p>
       <p>The detailed description of SAP-1 is chapter 10 of the book. The book has no DOI.</p>
@@ -194,6 +194,12 @@ third:  DB 5</code></pre>
       <p>The drawing shows the W bus and the units on it: program counter, MAR, memory, instruction register,
         controller-sequencer, accumulator A, adder-subtracter, register B, output register and its binary display, and
         the clock. Each step is one clock, one timing state.</p>
+      <p>Every instruction takes six timing states, T1 to T6: T1 to T3 fetch it, T4 to T6 execute it. HLT is the exception:
+        it halts the computer after its fetch, so its last counted state is T3 and no T4 is entered. A program of
+        <var>n</var> instructions before HLT therefore takes 6<var>n</var>&nbsp;+&nbsp;3 clock cycles; the example program of a new
+        session, four instructions and HLT, takes 27. When the computer has halted the ring counter shows T3, and the Sequence tab
+        marks T4 to T6 of HLT as not entered. This follows the timing of <cite>Digital Electronics: From Logic to
+        Architecture</cite>, chapter 12.</p>
       <ul>
         <li>The unit that drives the bus, the registers that load from it and the asserted control lines are highlighted.
           The status line names the timing state, its phase and the instruction.</li>

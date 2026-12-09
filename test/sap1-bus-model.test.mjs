@@ -76,20 +76,54 @@ test('timing: T1 PC to MAR, T2 count, T3 RAM to IR; ADD and SUB T6 load the sum 
   assert.deepEqual([m.regs.A, m.regs.B, m.t], [11, 3, 1]);
 });
 
-test('HLT: the decoder asserts HLT bar from opcode 1111; the clock stops in T4', async () => {
+test('HLT: the decoder asserts HLT bar from opcode 1111; the machine halts after the fetch, T3 its last state', async () => {
   const { haltLine } = await import('../src/arch/sap-1/bus-model.js');
   assert.equal(haltLine(0xf0), true);
   assert.equal(haltLine(0xe0), false);
   const m = new BusModel(prog('HLT\n'));
   assert.equal(m.step(), 'step');
   assert.equal(m.step(), 'step');
-  assert.equal(m.step(), 'step');
+  assert.equal(m.step(), 'halt'); // T3 loads HLT into IR: no T4 is entered
   assert.ok(haltLine(m.regs.IR));
-  assert.equal(m.step(), 'halt');
-  assert.deepEqual([m.t, m.cycle, m.halted], [4, 4, true]);
+  assert.deepEqual([m.t, m.cycle, m.retired, m.halted], [3, 3, 1, true]);
   assert.equal(m.step(), 'halt'); // no further clock
-  assert.equal(m.cycle, 4);
+  assert.equal(m.cycle, 3);
+  assert.ok(m.back()); // back to the start of T3
+  assert.deepEqual([m.t, m.cycle, m.retired, m.halted], [3, 2, 0, false]);
 });
+
+// The textbook's programs P1 and P2 (Digital Electronics: From Logic to Architecture, ch. 12): 6n + 3 cycles for n
+// instructions before HLT.
+const P1 = 'LDA 5\nADD 6\nSUB 7\nOUT\nHLT\nDB 45, 19, 12\n';
+const P2 = 'LDA 8\nSUB 9\nOUT\nADD 0AH\nOUT\nHLT\nORG 8\nDB 14H, 21H, 40H\n';
+
+for (const [name, text, outs, cycles, n] of [['P1', P1, [52], 27, 5], ['P2', P2, [0xf3, 0x33], 33, 6]]) {
+  test(`regression: ${name} outputs ${outs.map((v) => `${v.toString(16).toUpperCase()}H`).join(', then ')} and halts after ${cycles} cycles (6n + 3)`, async () => {
+    const p = prog(text);
+    const m = new BusModel(p);
+    const seen = [];
+    let r;
+    while ((r = m.step()) === 'step') if (m.last.loads.some(([id]) => id === 'OUT')) seen.push(m.regs.OUT);
+    assert.equal(r, 'halt');
+    assert.deepEqual(seen, outs);
+    assert.deepEqual([m.cycle, m.retired, m.t, m.halted], [cycles, n, 3, true]);
+    assert.equal(cycles, 6 * (n - 1) + 3);
+    // the bus view's export model (waveforms, VCD, golden dump): one frame per counted state, the last T3 of HLT
+    const { exportModel } = await import('../src/arch/sap-1/ui/bus-view.js');
+    const { recordFrames } = await import('../src/shell/vcd.js');
+    const { frames, stop } = recordFrames(exportModel(p), 1000);
+    assert.equal(stop, 'halt');
+    assert.equal(frames.length, cycles);
+    assert.deepEqual([frames.at(-1).T, frames.at(-1).CE, frames.at(-1).Li, frames.at(-1).bus], [3, 1, 1, 0xf0]);
+    assert.ok(frames.every((f) => f.T >= 1 && f.T <= 6));
+    const g = exportModel(p);
+    assert.equal(g.run(1000), 'halt');
+    assert.deepEqual(g.outs, outs);
+    // the console message
+    const { SAP1_STRINGS } = await import('../src/arch/sap-1/strings.js');
+    assert.match(SAP1_STRINGS.bus.halted('0x4', m.cycle, m.retired), new RegExp(`after ${cycles} timing states and ${n} instructions`));
+  });
+}
 
 test('at most one driver on the bus in every state; a load always has a driver', () => {
   for (const text of PROGRAMS) {
@@ -123,10 +157,11 @@ test('the bus model agrees with the engine after every instruction', () => {
   }
 });
 
-test('six states per instruction, HLT stops in T4; CPI of the default program', () => {
+test('six states per instruction, HLT halts after T3; CPI of the default program', () => {
   const m = new BusModel(prog(DEFAULT_SOURCE));
   while (m.step() === 'step');
-  assert.deepEqual([m.cycle, m.retired, m.t], [4 * 6 + 4, 5, 4]);
+  assert.deepEqual([m.cycle, m.retired, m.t], [4 * 6 + 3, 5, 3]);
+  assert.equal((m.cycle / m.retired).toFixed(1), '5.4');
 });
 
 test('step back by clock returns every state; by instruction to its T1', () => {
@@ -159,10 +194,10 @@ test('waveforms and VCD of the bus view: one frame per timing state, up to the h
   const { recordFrames, vcd } = await import('../src/shell/vcd.js');
   const { frames, stop } = recordFrames(exportModel(prog(DEFAULT_SOURCE)), 1000);
   assert.equal(stop, 'halt');
-  assert.equal(frames.length, 28);
+  assert.equal(frames.length, 27);
   assert.deepEqual([frames[0].T, frames[0].Ep, frames[0].Lm, frames[0].bus], [1, 1, 1, 0]);
   assert.deepEqual([frames[3].T, frames[3].Ei, frames[3].bus], [4, 1, 0x0d]); // LDA first: the address field on the bus
-  assert.equal(frames[27].T, 4); // HLT's T4, the halt cycle
+  assert.equal(frames[26].T, 3); // HLT's T3, the last counted state: no T4
   for (const f of frames) for (const s of WAVE_SIGNALS) assert.ok(Number.isInteger(f[s.name]), s.name);
   const text = vcd(frames, WAVE_SIGNALS, { module: 'sap1' });
   assert.match(text, /\$var wire 1 \S+ Ep \$end/);

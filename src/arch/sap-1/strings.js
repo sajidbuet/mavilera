@@ -156,7 +156,9 @@ export const SAP1_STRINGS = Object.freeze({
     stepInstrTitle: 'Run the clock to the T1 of the next instruction',
     backInstr: 'Back instruction',
     backInstrTitle: 'Go back to the T1 of this instruction, or of the one before',
-    halted: (pc, cycle, retired) => `HLT at ${pc} stopped the clock in T4, after ${cycle} timing states and ${retired} instructions.`,
+    halted: (pc, cycle, retired) => `HLT at ${pc} stopped the clock after its fetch, with T3 the last state, after ${cycle} timing states and ${retired} instructions.`,
+    haltedPhase: 'halted after the fetch',
+    notEntered: 'not entered: HLT halts after T3',
   }),
   // why an item of the shell is disabled for SAP-1 (contract capabilities; the shell's generic reason covers the rest)
   capability: Object.freeze({

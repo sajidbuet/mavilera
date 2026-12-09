@@ -1,6 +1,7 @@
 // sap-1/bus-model.js -- the SAP-1 bus view's model (arch-contract.md phase 5): one clock is one timing state. A ring
-// counter gives six states per instruction: T1 to T3 fetch (address, increment, memory), T4 to T6 execute; HLT stops
-// the clock in T4. In each state the controller asserts control signals; at most one unit drives the W bus, the
+// counter gives six states per instruction: T1 to T3 fetch (address, increment, memory), T4 to T6 execute. HLT halts the
+// machine after its fetch: its last counted state is T3 and no T4 is entered, so n instructions before HLT take 6n + 3
+// clocks (the rule of Digital Electronics: From Logic to Architecture, ch. 12; author, 2026-12-09). In each state the controller asserts control signals; at most one unit drives the W bus, the
 // loading units take its value at the positive clock edge half-way through the state. The control word, its signal
 // names, polarities and destinations, the clock and clear lines and the microprogram follow Malvino and Brown, Digital
 // Computer Electronics, 3rd ed., ch. 10 (Fig. 10-1, Table 10-5, Figs. 10-12 to 10-15; author, 2026-10-29). Same results
@@ -134,7 +135,7 @@ export class BusModel {
       this.output += S.engine.out(this.regs.OUT);
       if (this.output.length > 2 * OUTPUT_KEEP) { const drop = this.output.length - OUTPUT_KEEP; this.output = this.output.slice(drop); this.outBase += drop; }
     }
-    if (this.t === 4 && op === OPCODES.HLT) { // HLT stops the clock: the ring counter stays in T4
+    if (this.t === 3 && haltLine(this.regs.IR)) { // HLT halts after its fetch: T3 is its last counted state, no T4 is entered
       this.halted = true;
       this.retired += 1;
       return 'halt';

@@ -9,8 +9,9 @@
 //   - `bus` is the W bus's value and `driver` the unit whose enable is on (Ep PC, CE RAM, Ei IR, Ea A, Eu ALU), both null while no
 //     enable is on (the netlist's bus then reads 0). `conflict` (two enables at once) is read from the bus part and kept in `last`.
 //   - `loads`: the registers the clock writes and the values they take, in the bus model's order (MAR, IR, A, B, OUT, PC).
-//   - HLT: the control table asserts HLT in T4 of HLT; that clock stops the ring counter (it stays in T4) and the run halts, as the
-//     bus model's. An opcode that is no instruction reaches T4 with `error` = 1: the run stops before that clock, with the bus model's
+//   - HLT: the control table asserts HLT in T4 of HLT (the design itself is unchanged). The runner halts as the bus model does,
+//     after the T3 clock that loads HLT into IR: T3 is the last counted state and no T4 clock is run or counted, so `t` reads 3
+//     while halted although the netlist's ring counter holds T4 (6n + 3 clocks for n instructions before HLT). An opcode that is no instruction reaches T4 with `error` = 1: the run stops before that clock, with the bus model's
 //     message, and nothing changes (back() then clears the error).
 //   - Step back: a snapshot of the evaluator's state (flip-flops, inputs, memories) before each clock, as the bus model's journal.
 // The program's memory image is the 16 bytes of language.js `memoryImage`; the PC starts at 0 (the assembler's entry is always 0; a
@@ -79,6 +80,7 @@ export class DesignSap1 {
     this.cycle = 0;
     this.retired = 0;
     this.halted = false;
+    this.haltT = 0;
     this.error = null;
     this.instrPc = 0;
     this.last = null;
@@ -92,6 +94,7 @@ export class DesignSap1 {
 
   /** The timing state the next clock performs (1 to 6), from the one-hot ring counter; 0 if the counter holds no single 1. */
   get t() {
+    if (this.halted && this.haltT) return this.haltT; // halted by HLT: T3, the last counted state (see the header)
     const v = this.ev.read('T');
     for (let k = 0; k < 6; k++) if (v === 1 << k) return k + 1;
     return 0;
@@ -131,15 +134,15 @@ export class DesignSap1 {
     this.journal.push({ state: ev.snapshot(), cycle: this.cycle, retired: this.retired, instrPc: this.instrPc, last: this.last, output: this.outBase + this.output.length });
     if (this.journal.length > 2 * JOURNAL_KEEP) this.journal.splice(0, JOURNAL_KEEP);
     const e = this.evaluate();
-    const halt = ev.read('HLT') === 1;
     ev.clock();
+    const halt = e.t === 3 && ev.read('HLT') === 1; // the T3 clock loaded HLT into IR: the run halts with T3 its last state
     this.cycle += 1;
     this.last = e;
     if (e.loads.some(([id]) => id === 'OUT')) {
       this.output += S.engine.out(ev.read('OUT'));
       if (this.output.length > 2 * OUTPUT_KEEP) { const drop = this.output.length - OUTPUT_KEEP; this.output = this.output.slice(drop); this.outBase += drop; }
     }
-    if (halt) { this.halted = true; this.retired += 1; return 'halt'; } // the ring counter stays in T4
+    if (halt) { this.halted = true; this.haltT = 3; this.retired += 1; return 'halt'; } // the run counts no T4
     if (e.t === 6) { this.retired += 1; this.instrPc = ev.read('PC'); }
     return 'step';
   }
@@ -155,6 +158,7 @@ export class DesignSap1 {
     if (j.output >= this.outBase) this.output = this.output.slice(0, j.output - this.outBase);
     else { this.output = ''; this.outBase = j.output; }
     this.halted = false;
+    this.haltT = 0;
     return true;
   }
 

@@ -165,6 +165,7 @@
   ],
   "_news": "The landing page's \"New in this release\" list (tools/release.mjs fills it under the release's version): short, what a student or teacher can now do.",
   "news": [
+    "1.7.1: in the SAP-1 Laboratory, HLT halts the computer after its fetch, with T3 its last timing state, so a program of n instructions before HLT takes 6n + 3 clock cycles.",
     "Pico Full in the Pico 2 Laboratory: projects of several files, Pico SDK C built in the browser, SDK-built UF2 and ELF files.",
     "Loading onto a real Pico 2 over USB from Chrome or Edge, with a running board restarted by the page itself, and a serial monitor; tried on a Pico 2 W.",
     "Programs written in assembly or MAVILERA C on a real Pico 2, as a RAM image or a flash image kept after a reset, starting as they do in the simulator.",
