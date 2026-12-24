@@ -43,16 +43,16 @@ test('registry: unique ids and paths, a known status, the RISC-V, SAP-1 and SAP-
 
 test('landing page: the required wording, the card slot, no claims for planned modules, no old name', () => {
   const html = read('site/index.html');
-  // the hero (author, 2026-11-05): the logo, its full form and one introduction; no tagline, no small print
+  // the introduction (author, 2026-11-05) stands in About since the design of 2026-12-24, with the full name from src/ui/strings.js
   const flat = html.slice(html.indexOf('<body')).replace(/\s+/g, ' '); // the visible page (the link preview's text is the head's)
-  assert.ok(flat.includes('MAVILERA is an open-source educational platform for exploring microprocessor architecture through interactive simulation, visualization, and instruction execution. It runs entirely in your browser: no account, no installation, and no program or data is uploaded.'));
-  assert.ok(!flat.includes('Visualize. Execute. Understand.') && !flat.includes('provisional project name') && !/<p class="(descriptor|note)">Runs entirely/.test(flat));
+  assert.ok(flat.includes('<strong>MAVILERA</strong> ({{EXPANSION}}) is an open-source educational platform for exploring microprocessor architecture through interactive simulation, visualization, and instruction execution. It runs entirely in your browser: no account, no installation, and no program or data is uploaded.'));
+  assert.ok(!flat.includes('Visualize. Execute. Understand.') && !flat.includes('provisional project name') && !/<p class="(descriptor|note)">Runs entirely/.test(flat) && !flat.includes('Visualizer for'));
   // minimal layout (author, 2026-11-05): the tiles in the author's order, every module and tool once; no screenshot,
   // no row of launch buttons, no tabs; learning paths by topic; one documentation page for every laboratory
   const reg = JSON.parse(read('site/architectures.json'));
   assert.deepEqual(reg.landing, ['riscv', 'gpu', 'npu', 'sap-1', 'sap-2', 'armv7', 'i8086', 'pico2', 'hazard3', 'mips', '6502']); // hazard3 after the Pico 2 (author, 2026-11-26)
   assert.deepEqual([...reg.landing].sort(), [...registry.map((a) => a.id), ...reg.tools.filter((t) => !t.preview).map((t) => t.id)].sort());
-  for (const s of ['{{LABS}}', '{{COMING}}', '{{LEARN}}', '{{SITE_CSS}}', '{{HERO_LOGO}}', '{{HERO_CSS}}', 'mvh-play',
+  for (const s of ['{{LABS}}', '{{COMING}}', '{{LEARN}}', '{{SITE_CSS}}', '{{HERO}}', '{{HERO_CSS}}', '{{HERO_TEXT}}', '{{THEME_HEAD}}', '{{LANDING_JS}}', 'href="#about"',
     'href="#laboratories"', 'href="#learn"', 'href="docs/"']) assert.ok(html.includes(s), s);
   for (const s of ['{{CARDS}}', '{{LAUNCH_OTHERS}}', '{{DOWNLOADS}}', 'screens/workspace', 'lab-panel', 'riscv/docs/']) assert.ok(!html.includes(s), s);
   // each available module and tool has a tagline for its tile

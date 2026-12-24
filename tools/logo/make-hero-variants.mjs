@@ -18,7 +18,7 @@ mkdirSync(OUT, { recursive: true });
 
 const file = readFileSync(join(ROOT, 'content/branding/mavilera/mavilera-lockup.svg'), 'utf8');
 const svg = partsSvg(file, { animated: true });
-const FULL = '<b>M</b>icroprocessor <b>A</b>rchitecture <b>V</b>isualizer for <b>I</b>nteractive <b>L</b>earning, <b>E</b>xecution, and <b>R</b>untime <b>A</b>nalysis';
+const FULL = '<b>M</b>icroprocessor <b>A</b>rchitecture <b>V</b>isualization, <b>I</b>nteractive <b>L</b>earning, <b>E</b>xecution, and <b>R</b>untime <b>A</b>nalysis';
 const VARIANTS = [
   ['a', 'A · Instruction run', 'The concept of the brief: the instruction cards slide in and their bars fill, the wires draw into the M, the arches rise, the road runs up, the stages light one after another, MAVILERA wipes in and the triangles snap in.'],
   ['b', 'B · Blueprint', 'Every part is first drawn as an outline, left to right, as on a drawing board; then the fills flow in, navy, then blue, then pale, and the outlines fade.'],

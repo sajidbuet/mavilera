@@ -28,7 +28,8 @@ test('W-D20: a release publishes the application without the JALR answer and wit
 const BOOK = process.env.MES_BOOK ?? join(ROOT, '..', 'book-MES');
 const PYTHON = process.env.PYTHON ?? 'python';
 test('W-D20: the multicycle files, the JALR file included, are what tools/export_ch07.py writes from the book', {
-  skip: existsSync(join(BOOK, 'code')) ? false : 'book repository not found beside this one',
+  skip: !existsSync(join(BOOK, 'code')) ? 'book repository not found beside this one'
+    : !existsSync(join(ROOT, 'tools', 'export_ch07.py')) ? 'tools/export_ch07.py is not in the public repository' : false,
 }, () => {
   const r = spawnSync(PYTHON, ['-I', join(ROOT, 'tools', 'export_ch07.py'), '--book', BOOK, '--check'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -84,12 +85,12 @@ test('W-D29 phase 6: each architecture builds from its own modules and content f
   // names (WS-N-004: the social preview and the print variants belong to the landing page and the repository)
   const rv = new Set(archFiles('riscv').files);
   const brand = 'content/branding/mavilera/';
-  const unused = ['social-preview.png', 'mavilera-dark.svg', 'mavilera-light.svg', 'mavilera-mono.svg', 'mavilera-lockup.svg'];
+  const unused = ['social-preview.png', 'mavilera-dark.svg', 'mavilera-light.svg', 'mavilera-mono.svg', 'mavilera-full.svg'];
   assert.deepEqual(all.filter((p) => !rv.has(p) && !p.startsWith(brand)),
     all.filter((p) => (/^(src\/arch|content)\/(sap-[12]|armv7|i8086|pico2|hazard3|gpu)\//.test(p) || p === 'src/worker/audio-processor.js') && !GPU_IN_RISCV.includes(p)));
   // (from 1.5.0 the Pico 2's files too, and the AudioWorklet that only its build loads: P1-M9, research D45)
   for (const f of unused) assert.ok(!rv.has(brand + f), f);
-  for (const f of ['favicon.ico', 'mavilera-icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'mavilera-logo.svg', 'mavilera-full.svg']) assert.ok(rv.has(brand + f), f);
+  for (const f of ['favicon.ico', 'mavilera-icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'mavilera-logo.svg', 'mavilera-lockup.svg']) assert.ok(rv.has(brand + f), f);
   assert.ok(archFiles('sap-1').files.includes(`${brand}mavilera-logo-sap-1.svg`), 'SAP-1: its header lockup');
   assert.ok(archFiles('sap-2').files.includes(`${brand}mavilera-logo-sap-2.svg`), 'SAP-2: its header lockup');
   // the GPU's core view draws from RISC-V's geometry file, shared by decision (SHARED): its build carries it

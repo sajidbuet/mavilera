@@ -17,13 +17,16 @@
   <link rel="icon" sizes="16x16 32x32 48x48" href="../brand/favicon.ico">
   <link rel="icon" type="image/svg+xml" href="../brand/mavilera-icon.svg">
   <link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+  <script>
+{{THEME_HEAD}}
+  </script>
   <style>
 {{SITE_CSS}}
-    .page-head { padding-top: 40px; padding-bottom: 32px; }
-    h1 { font-size: 32px; margin: 0 0 8px; line-height: 1.2; }
+    .page-head { padding-top: 2.5rem; } .page-head .section-lead { margin-bottom: 0; }
+    h1 { font-size: clamp(2rem, 1rem + 2.25vw, 2.9rem); line-height: 1.08; margin: 0 0 .7rem; }
     .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     @media (max-width: 760px) { .options { grid-template-columns: 1fr; } }
-    .option { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
+    .option { background: var(--surface); border: 2px solid var(--rule); border-radius: 4px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
     .option p { margin: 0; }
     .option ol { margin: 0; padding-left: 22px; }
     .option ol li + li { margin-top: 4px; }
@@ -38,14 +41,16 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="../" aria-label="MAVILERA home"><img src="../brand/mavilera-wordmark.svg" alt="" width="1590" height="192"></a>
+      <a class="brand" href="../" aria-label="MAVILERA home">{{WORDMARK}}</a>
       <nav aria-label="Site">
+        <a href="../#about">About</a>
         <a href="../#laboratories">Laboratories</a>
         <a href="../#learn">Learn</a>
         <a href="../docs/">Documentation</a>
         <a href="./" aria-current="page">Download</a>
         <a href="{{REPO_URL}}">GitHub</a>
       </nav>
+      <button type="button" class="theme" id="theme" hidden><span aria-hidden="true">◐</span> <span>Dark</span></button>
     </div>
   </header>
 
@@ -57,7 +62,7 @@
         account: the laboratories run in your web browser, as they do here.</p>
     </div>
 
-    <section id="release" aria-labelledby="h-release">
+    <section class="sec" id="release" aria-labelledby="h-release">
       <div class="wrap">
         <h2 id="h-release">Release {{VERSION}}</h2>
         <p class="section-lead">{{DATE}}. The archives are attached to the <a href="{{RELEASE_URL}}">release on GitHub</a>.</p>
@@ -86,7 +91,7 @@
       </div>
     </section>
 
-    <section id="single-files" aria-labelledby="h-single">
+    <section class="sec" id="single-files" aria-labelledby="h-single">
       <div class="wrap">
         <h2 id="h-single">One laboratory</h2>
         <p class="section-lead">Each laboratory's single file, from this site. Save it and open it in a web browser.</p>
@@ -104,5 +109,8 @@
       <p>The names and the logo are not licensed as trademarks. RISC-V, Arm, Intel, MOS, MIPS and other architecture names belong to their owners; they identify architectures only. MAVILERA is independent of those organisations and is not endorsed by them.</p>
     </div>
   </footer>
+  <script>
+{{THEME_JS}}
+  </script>
 </body>
 </html>

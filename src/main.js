@@ -1494,12 +1494,12 @@ const examplesDialog = new ExamplesDialog({ index: contentUrl('examples'), templ
 document.body.append(examplesDialog.root);
 // the help (W-D20); the documentation is beside the application in a release (../docs/), on the site for the
 // offline file, and in the architecture's content.docs of the development tree (contract v6; none: no link)
-const helpDialog = new HelpDialog({ index: contentUrl('help'), onAbout: () => openAbout(), logo: () => brandSvg('mavilera-full.svg'),
+const helpDialog = new HelpDialog({ index: contentUrl('help'), onAbout: () => openAbout(), logo: () => brandSvg('mavilera-lockup.svg'),
   docsUrl: !contentUrl('docs') ? null : RELEASE === null ? contentUrl('docs').href
     : location.protocol === 'file:' ? `https://sajidlab.org/mavilera/${arch.id}/docs/` : new URL('./docs/', location.href).href });
 document.body.append(helpDialog.root);
 async function openAbout() {
-  if (!aboutLogo.firstChild) aboutLogo.append(await brandSvg('mavilera-full.svg').catch(() => el('strong', { text: STRINGS.appName })));
+  if (!aboutLogo.firstChild) aboutLogo.append(await brandSvg('mavilera-lockup.svg').catch(() => el('strong', { text: STRINGS.appName })));
   about.showModal();
 }
 

@@ -231,7 +231,9 @@ export async function checkSuite({ root, book }) {
     const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
     for (const f of walk(join(copy, 'src')).filter((p) => p.endsWith('.js'))) writeFileSync(f, minify(f, readFileSync(f, 'utf8')));
     const r = spawnSync(process.execPath, ['--test'], { cwd: copy, encoding: 'utf8', maxBuffer: 1 << 28,
-      env: { ...process.env, MES_BOOK: book, MES_BOOK_SIM: join(book, 'code', 'sim') } });
+      env: { ...process.env, MES_BOOK: book, MES_BOOK_SIM: join(book, 'code', 'sim'),
+        // beside the repository, not beside its copy: test/gpu-views.test.mjs would skip, and a skipped test fails the validation record
+        MES_BOOK_FIGS: process.env.MES_BOOK_FIGS ?? join(root, '..', 'book-MES-ch11a-fig') } });
     const count = (k) => Number(r.stdout.match(new RegExp(`^ℹ ${k} (\\d+)`, 'm'))?.[1] ?? NaN);
     const failed = [...new Set(r.stdout.split('\n').filter((l) => /^✖ /.test(l) && !/failing tests:/.test(l))
       .map((l) => l.slice(2).replace(/ \([\d.]+m?s\)$/, '').trim()))];

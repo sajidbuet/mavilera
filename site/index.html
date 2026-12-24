@@ -3,8 +3,9 @@
   site/index.html -- the MAVILERA landing page, published at /mavilera/ (spec W-D25). tools/release.mjs
   fills the {{...}} fields: the laboratories' tiles and the learning paths from site/architectures.json, the
   shared styles from site/site.css; it refuses to build while any field is unfilled. Paths are relative, so the
-  page works under any base path. Minimal layout (author, 2026-11-05): each laboratory appears once, in one tile;
-  the learning paths by topic; downloads, tested browsers and the validation record on the documentation page.
+  page works under any base path. Layout of 2026-12-24 (the author): the design language of SIMILERA's page; the hero's browser window
+  shows five laboratories in turn (site/landing/); About; each laboratory once, in one card; the learning paths by topic; downloads,
+  tested browsers and the validation record on the documentation page.
   Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0.
   Rights class: code.
 -->
@@ -16,90 +17,36 @@
   <meta name="description" content="MAVILERA is an open-source educational platform for exploring microprocessor architecture through interactive simulation, visualization, and instruction execution.">
   <meta name="theme-color" content="#0b2a55">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MAVILERA">
   <meta property="og:title" content="MAVILERA: Interactive Microprocessor Architecture Laboratory">
-  <meta property="og:description" content="Visualize. Execute. Understand. An open-source educational platform for exploring microprocessor architecture.">
+  <meta property="og:description" content="Microprocessor Architecture and Embedded Systems laboratories in your browser. Free and open source.">
   <meta property="og:url" content="{{SITE_URL}}">
-  <meta property="og:image" content="{{SITE_URL}}brand/social-preview.png">
+  <meta property="og:image" content="{{SITE_URL}}brand/social-preview.png?v={{SOCIAL_VERSION}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MAVILERA: Microprocessor Architecture and Embedded Systems laboratories, with the RISC-V pipeline and a Pico 2 board that lights LEDs">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" sizes="16x16 32x32 48x48" href="brand/favicon.ico">
   <link rel="icon" type="image/svg+xml" href="brand/mavilera-icon.svg">
   <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
-  <style>
-{{SITE_CSS}}
-    /* hero */
-    .hero { padding-top: 48px; padding-bottom: 44px; }
-    @media (max-width: 760px) { .hero { padding-top: 28px; } }
-    .hero-logo { margin: 0; }
-    .hero-logo svg { display: block; width: min(640px, 100%); height: auto; }
-    .lead { font-size: 18px; max-width: 46em; margin: 18px 0 24px; }
-    .actions { display: flex; gap: 12px; flex-wrap: wrap; }
-    /* the animated lockup (variant A, approved 2026-11-05; tools/logo/hero-logo.mjs): the intro plays once per visit */
-{{HERO_CSS}}
-    .mvh-seen .mvh-play .mvh path, .mvh-seen .mvh-play .hero-expansion { animation: none !important; }
-    #hero svg.mvh { cursor: pointer; border-radius: 6px; }
-    #hero svg.mvh:focus { outline: none; } /* a click gives it focus: no border then */
-    #hero svg.mvh:focus-visible { outline: 3px solid var(--primary); outline-offset: 6px; } /* reached by the keyboard: a ring */
-    @media (prefers-reduced-motion: reduce) { #hero svg.mvh { cursor: default; } }
-    /* the full form of the name, as text after it (author, 2026-11-04): the logo is the lockup without its subtitle */
-    .hero-expansion { margin: 10px 0 0; font-size: 18px; font-weight: 600; letter-spacing: 0.01em; color: var(--text-2); max-width: 40em; }
-    .hero-expansion b { color: var(--primary); font-weight: 700; }
-    @media (max-width: 600px) { .hero-expansion { font-size: 15px; } }
-
-    /* laboratories: one tile each, the whole tile opens it; three to a row in the author's order */
-    .labs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    @media (max-width: 1000px) { .labs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 640px) { .labs { grid-template-columns: 1fr; } }
-    .lab { position: relative; display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--border);
-           border-radius: 10px; padding: 18px 20px; transition: border-color 0.15s, box-shadow 0.15s; }
-    .lab:hover, .lab:focus-within { border-color: var(--primary); box-shadow: var(--shadow); }
-    .lab h3 { margin: 0; }
-    .lab-link { display: inline-block; color: var(--text); text-decoration: none; }
-    .lab-link::after { content: ""; position: absolute; inset: 0; border-radius: 10px; } /* the whole tile is the link */
-    .lab-link:focus-visible { outline: none; }
-    .lab:has(.lab-link:focus-visible) { outline: 3px solid var(--amber); outline-offset: 2px; }
-    .lab-logo { height: 34px; width: auto; max-width: 100%; }
-    .lab p { margin: 0; }
-    .lab-tagline { flex: 1; }
-    .lab-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; }
-    .lab-meta a { position: relative; z-index: 1; } /* above the tile's link */
-    .lab-go { margin-left: auto; color: var(--primary); font-weight: 600; }
-    .coming { margin: 16px 0 0; color: var(--text-2); font-size: 15px; }
-
-    /* what is new and what is planned (P1-R4, 2026-11-25): two columns, the registry's `news` and `roadmap` */
-    .news { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    @media (max-width: 760px) { .news { grid-template-columns: 1fr; } }
-    .news-col { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
-    .news-col h3 { margin: 0 0 8px; }
-    .news-col ul { margin: 0; padding-left: 20px; }
-    .news-col li { margin: 0 0 8px; }
-    .news-note { margin: 12px 0 0; color: var(--text-2); font-size: 14px; }
-
-    /* learning paths by topic (author, 2026-11-05) */
-    .paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    @media (max-width: 760px) { .paths { grid-template-columns: 1fr; } }
-    .path { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
-    .path > p { margin: 4px 0 12px; color: var(--text-2); }
-    .steps { list-style: none; counter-reset: step; margin: 0; padding: 0; }
-    .steps li { counter-increment: step; position: relative; padding: 0 0 12px 38px; }
-    .steps li:last-child { padding-bottom: 0; }
-    .steps li::before { content: counter(step); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%;
-                        background: var(--primary-soft); color: var(--primary); font-weight: 700; font-size: 14px; text-align: center; line-height: 26px; }
-    .steps li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 30px; bottom: 2px; width: 2px; background: var(--border); }
-    .steps a { font-weight: 600; }
-    .step-view { color: var(--text-2); font-weight: 600; }
-    .steps span.step-text { display: block; font-size: 15px; }
-  </style>
   <script>
-    // the hero's intro plays on the first visit of a session; later visits show the logo at rest from the first paint
-    try { if (sessionStorage.getItem('mavilera.hero') === '1') document.documentElement.classList.add('mvh-seen'); else sessionStorage.setItem('mavilera.hero', '1'); } catch (e) { /* no storage: it plays */ }
+{{THEME_HEAD}}
   </script>
+  <style>
+{{HERO_CSS}}
+{{ART_CSS}}
+{{SITE_CSS}}
+{{LANDING_CSS}}
+  </style>
+  <noscript><style>.bw-tabs, .bw-bar { display: none; }</style></noscript>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="./" aria-label="MAVILERA home"><img src="brand/mavilera-wordmark.svg" alt="" width="1590" height="192"></a>
+      <a class="brand" href="./" aria-label="MAVILERA home">{{WORDMARK}}</a>
       <nav aria-label="Site">
+        <a href="#about">About</a>
         <a href="#laboratories">Laboratories</a>
         <a href="#news">What is new</a>
         <a href="#learn">Learn</a>
@@ -107,60 +54,40 @@
         <a href="download/">Download</a>
         <a href="{{REPO_URL}}">GitHub</a>
       </nav>
+      <button type="button" class="theme" id="theme" hidden><span aria-hidden="true">◐</span> <span>Dark</span></button>
     </div>
   </header>
 
   <main id="main">
 {{CHANNEL_NOTE}}
-    <div class="wrap hero mvh-play" id="hero">
-      <h1 class="hero-logo">{{HERO_LOGO}}</h1>
-      <p class="hero-expansion"><b>M</b>icroprocessor <b>A</b>rchitecture <b>V</b>isualizer for <b>I</b>nteractive <b>L</b>earning, <b>E</b>xecution, and <b>R</b>untime <b>A</b>nalysis</p>
-      <script>
-        // after the intro (tools/logo/hero-logo.mjs HERO_MS, 2.5 s) the logo rests; then a pulse through the pipeline
-        // every 8 s while it is on screen, and one on hover; a click (or Enter or Space on it) plays the intro again
-        // (author, 2026-11-05); nothing moves under reduced motion
-        (() => {
-          const hero = document.getElementById('hero');
-          const svg = hero.querySelector('svg.mvh');
-          const still = matchMedia('(prefers-reduced-motion: reduce)');
-          let timer = 0;
-          const rest = () => hero.classList.remove('mvh-play');
-          if (document.documentElement.classList.contains('mvh-seen') || still.matches) rest(); else timer = setTimeout(rest, 2700);
-          const replay = () => {
-            if (still.matches) return;
-            clearTimeout(timer);
-            document.documentElement.classList.remove('mvh-seen'); // that class only keeps a later visit at rest
-            svg.classList.remove('mvh-beat');
-            rest();
-            svg.getBoundingClientRect(); // the animations restart from their first frame
-            hero.classList.add('mvh-play');
-            timer = setTimeout(rest, 2700);
-          };
-          svg.setAttribute('tabindex', '0');
-          svg.addEventListener('click', replay);
-          svg.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); replay(); } });
-          let visible = true;
-          if ('IntersectionObserver' in window) new IntersectionObserver((e) => { visible = e[0].isIntersecting; }).observe(svg);
-          const beat = () => {
-            if (still.matches || hero.classList.contains('mvh-play')) return;
-            svg.classList.remove('mvh-beat'); svg.getBoundingClientRect(); svg.classList.add('mvh-beat');
-          };
-          setInterval(() => { if (visible && !document.hidden) beat(); }, 8000);
-          svg.addEventListener('pointerenter', beat);
-        })();
-      </script>
-      <p class="lead">MAVILERA is an open-source educational platform for exploring microprocessor architecture through
-        interactive simulation, visualization, and instruction execution. It runs entirely in your browser: no account,
-        no installation, and no program or data is uploaded. From a simulated Raspberry Pi Pico 2 your program can go onto a
-        real one, the RISC-V processors can be changed as hardware designs, and Hazard3, an open-source RISC-V processor, runs
-        from its own RTL, cycle by cycle.</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="#laboratories">Choose a laboratory</a>
-        <a class="btn btn-secondary" href="#learn">Start learning</a>
-      </div>
-    </div>
+{{ART_DEFS}}
+{{HERO}}
 
-    <section id="laboratories" aria-labelledby="h-labs">
+    <section class="sec alt" id="about" aria-labelledby="h-about">
+      <div class="wrap">
+        <h2 id="h-about">About MAVILERA</h2>
+        <p class="answer"><strong>MAVILERA</strong> ({{EXPANSION}}) is an open-source educational platform for exploring
+          microprocessor architecture through interactive simulation, visualization, and instruction execution. It runs entirely in
+          your browser: no account, no installation, and no program or data is uploaded.</p>
+        <div class="eds">
+          <div class="ed"><h3>Online</h3><p class="ed-where">In a browser tab <span class="chip ok">Available</span></p>
+            <div class="cta"><a class="btn btn-primary" href="#laboratories">Choose a laboratory</a></div>
+            <ul>
+              <li>{{LAB_COUNT}} laboratories, from a five-instruction teaching computer to a real microcontroller.</li>
+              <li>Sample projects in every laboratory, to open, run and change.</li>
+              <li>Your programs are kept in your own browser.</li>
+            </ul></div>
+          <div class="ed"><h3>Offline</h3><p class="ed-where">On your own computer <span class="chip ok">Release {{VERSION}}</span></p>
+            <div class="cta"><a class="btn btn-secondary" href="download/">Download</a></div>
+            <ul>
+              <li>Every laboratory as one HTML file, with a start page: unzip and open it in a web browser.</li>
+              <li>No network connection and nothing to install, for a teaching room or a lecture.</li>
+              <li>Free, with its source code, under the Apache License 2.0.</li>
+            </ul></div>
+        </div>
+      </div>
+    </section>
+    <section class="sec" id="laboratories" aria-labelledby="h-labs">
       <div class="wrap">
         <h2 id="h-labs">Laboratories</h2>
         <p class="section-lead">Each laboratory is a separate simulator. Open one to write a program and watch it run.</p>
@@ -171,7 +98,7 @@
       </div>
     </section>
 
-    <section id="news" aria-labelledby="h-news">
+    <section class="sec alt" id="news" aria-labelledby="h-news">
       <div class="wrap">
         <h2 id="h-news">What is new, and what comes next</h2>
         <div class="news">
@@ -189,7 +116,7 @@
       </div>
     </section>
 
-    <section id="learn" aria-labelledby="h-learn">
+    <section class="sec" id="learn" aria-labelledby="h-learn">
       <div class="wrap">
         <h2 id="h-learn">Start learning</h2>
         <p class="section-lead">Choose a topic and take its steps in order. Each step opens a laboratory; where a step names a view,
@@ -205,10 +132,17 @@
     <div class="wrap">
       <p><strong>MAVILERA</strong> · release {{VERSION}}, {{DATE}} · written by Sajid Muhaimin Choudhury. Each laboratory is an
         independent simulator with its own execution engine, tests and address; none needs a textbook, course or account.</p>
+      <p>Also by the author: <a href="https://sajidlab.org/similera/">SIMILERA</a>, an FPGA lab for digital design courses.</p>
+      <p>To cite: S. M. Choudhury, <cite>MAVILERA: Interactive Microprocessor Architecture Laboratory</cite>, Zenodo, <a href="https://doi.org/10.5281/zenodo.24237544">doi:10.5281/zenodo.24237544</a> (all versions).</p>
       <p>A simulation is a teaching model; it is not evidence of how a hardware implementation behaves.</p>
       <p>© 2026 Sajid Muhaimin Choudhury · Licensed under the <a href="riscv/LICENSE">Apache License, Version 2.0</a> · <a href="docs/">Documentation</a> · <a href="download/">Download</a> · <a href="{{REPO_URL}}">Source repository</a> · <a href="https://sajidlab.org/">sajidlab.org</a></p>
       <p>The names and the logo are not licensed as trademarks. RISC-V, Arm, Intel, MOS, MIPS and other architecture names belong to their owners; they identify architectures only. MAVILERA is independent of those organisations and is not endorsed by them.</p>
     </div>
   </footer>
+  <script type="application/json" id="hero-text">{{HERO_TEXT}}</script>
+  <script>
+{{THEME_JS}}
+{{LANDING_JS}}
+  </script>
 </body>
 </html>

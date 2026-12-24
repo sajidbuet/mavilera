@@ -12,7 +12,7 @@ const STRINGS_RT_HZ = (hz) => (hz >= 1e6 ? `${+(hz / 1e6).toPrecision(3)} MHz` :
 export const STRINGS = {
   appName: 'MAVILERA',
   // the full form of the name (docs/branding/BRAND-GUIDELINES.md; the landing page, site/index.html)
-  appExpansion: 'Microprocessor Architecture Visualizer for Interactive Learning, Execution, and Runtime Analysis',
+  appExpansion: 'Microprocessor Architecture Visualization, Interactive Learning, Execution, and Runtime Analysis',
   appFull: 'Laboratory', // the module's name: the architecture's strings give it
   appDescriptor: 'Interactive Microprocessor Architecture Laboratory',
   // the header logo: MAVILERA goes home, the architecture part switches architecture (docs/architecture/arch-switcher.md)

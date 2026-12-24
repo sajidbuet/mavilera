@@ -17,6 +17,8 @@ import { hwCapabilities } from '../src/arch/pico2/hw/capabilities.js';
 for (const k of ['log', 'warn', 'error']) console[k] = () => {};
 const FAST = { endpoint: 200, commandStatus: 200, reset: 200 };
 const tick = () => new Promise((r) => setTimeout(r, 5));
+/** The rebooted board has left the bus: the mock does so just after the acknowledgement, which can be after load() has returned. */
+const left = async (d) => { while (!d.gone) await tick(); };
 
 /** A page-like world: navigator.usb (mock), a shell context whose build gives `program`, and a session. */
 function world({ program = programOf(flashArtifact()), granted = true, devices = 1, choose, secure = true, usb = true } = {}) {
@@ -77,14 +79,15 @@ test('Q6: build n counts distinct builds per project; an unchanged rebuild keeps
   w.setProgram(programOf(flashArtifact(1)));
   assert.deepEqual(await w.s.badge(), { state: 'other', serial: 'BOARD0', n: null, m: 1, checked: null }, 'a new build not yet loaded');
   // the board rebooted after the load (left the bus): plug it back in BOOTSEL with the same flash
-  const back = () => { const d = new MockPicobootDevice({ serialNumber: 'BOARD0' }); d.flash = w.boards[0].flash; w.mu.plug(d, { granted: true }); return d; };
-  back();
+  const back = async (old) => { await left(old); const d = new MockPicobootDevice({ serialNumber: 'BOARD0' }); d.flash = w.boards[0].flash; w.mu.plug(d, { granted: true }); return d; };
+  const d2 = await back(w.boards[0]);
   assert.equal((await w.s.load()).n, 2);
   w.setProgram(programOf(flashArtifact(1)));
-  const d3 = back();
+  const d3 = await back(d2);
   assert.equal((await w.s.load()).n, 2, 'same sources, same build id, same n');
   assert.deepEqual(await w.s.badge(), { state: 'same', serial: 'BOARD0', n: 2, checked: null });
   w.setProgram(programOf(flashArtifact(0)));
+  await left(d3);
   const d4 = new MockPicobootDevice({ serialNumber: 'BOARD0' }); d4.flash = d3.flash; w.mu.plug(d4, { granted: true });
   const c = await w.s.check();
   assert.equal(c.same, false, 'the board holds build 2, the program is build 1');

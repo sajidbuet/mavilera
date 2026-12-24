@@ -5,6 +5,7 @@
 //   download/index.html            the download page (site/download.html): links to the archives of the GitHub release
 //                                  v<version> (tools/release-zips.mjs makes them) and the single files
 //   brand/, favicon.ico, icon.svg  the logo files and icons (content/branding/mavilera/)
+//   hero/<hash>/                   the pictures of the landing page's hero (site/landing/pictures/), the folder named by their hash
 //   screens/                       screenshots of the landing page (site/screens/)
 // and for each module of the registry whose status is `available`, built from src/arch/<id> (W-D29, phase 6;
 // its files: tools/site-files.mjs archFiles), at its registry path <path> (riscv/, sap-1/, ...):
@@ -34,6 +35,8 @@ import { ROOT, listFiles, registry, archFiles, archPage, bootFiles, hashFiles, h
 import { buildOffline } from './offline.mjs';
 import { minify } from './minify.mjs';
 import { heroSvg, heroCss } from './logo/hero-logo.mjs';
+import { HERO_TEXT, brandSvg, heroHtml } from '../site/landing/hero.mjs';
+import { ART, ART_DEFS, SPEC, TOPICS, artCss } from '../site/landing/lab-art.mjs';
 import { PLATFORM_ARCHS } from '../src/shell/platform-archs.js';
 
 const DIST = join(ROOT, 'dist');
@@ -338,9 +341,9 @@ const tools = (site.tools ?? []).filter((t) => !t.preview); // a preview tool (d
 // The file is the one the header switcher names (src/shell/platform-archs.js), since it is not always
 // mavilera-name-<id>.svg: the 8086's is mavilera-name-8086.svg (its id is i8086), fixed 2026-11-11.
 const nameFile = (id) => PLATFORM_ARCHS.find((a) => a.id === id)?.logo ?? `mavilera-name-${id}.svg`;
-const logoOf = (id, cls, alt, up = '') => (existsSync(join(ROOT, 'content/branding/mavilera', nameFile(id)))
-  ? `<img class="${cls}" src="${up}brand/${nameFile(id)}" alt="${esc(alt)}" width="${(/viewBox="0 0 (\d+) 192"/.exec(read(`content/branding/mavilera/${nameFile(id)}`)) ?? [0, 820])[1]}" height="192">` : '');
-// the laboratories that can be opened: the built modules and the tools inside them (the NPU in RISC-V, which links into it)
+// inline (author's design of 2026-12-24), so that it takes the page's theme and not only the system's
+const brandFile = (f) => read(`content/branding/mavilera/${f}`);
+const logoOf = (id, cls, alt) => (existsSync(join(ROOT, 'content/branding/mavilera', nameFile(id))) ? brandSvg(brandFile(nameFile(id)), cls, esc(alt)) : '');// the laboratories that can be opened: the built modules and the tools inside them (the NPU in RISC-V, which links into it)
 const labOf = new Map();
 for (const a of registry()) {
   const built = existsSync(join(DIST, a.path, 'index.html'));
@@ -366,12 +369,15 @@ if (unordered.length || unknown.length || new Set(order).size !== order.length) 
 const labIds = [...order.filter((id) => labOf.has(id)), ...unordered.filter((id) => labOf.has(id))];
 const labName = (e) => `${e.name} Laboratory`;
 const tagsOf = (e) => `${e.preview ? '<span class="status preview">Preview</span>' : ''}${e.within ? `<span class="status">In ${esc(e.within)}</span>` : ''}`;
-const tile = (e) => `          <article class="lab"><h3><a class="lab-link" href="${esc(e.href)}">${logoOf(e.id, 'lab-logo', labName(e)) || esc(labName(e))}</a></h3>
+for (const id of labIds) if (!ART[id] || !SPEC[id]) gates.push(`landing: ${id} needs a drawing and its line of facts (site/landing/lab-art.mjs)`);
+const tile = (e) => `          <article class="lab"><div class="lab-art">${ART[e.id] ?? ''}</div><div class="lab-body"><h3><a class="lab-link" href="${esc(e.href)}">${logoOf(e.id, 'lab-logo', labName(e)) || esc(labName(e))}</a></h3>
+            <p class="lab-spec">${esc(SPEC[e.id] ?? '')}</p>
             <p class="lab-tagline">${esc(e.tagline ?? '')}</p>
-            <p class="lab-meta">${tagsOf(e)}${e.docs ? `<a href="${e.docs}">Documentation</a>` : ''}<span class="lab-go" aria-hidden="true">Open →</span></p></article>`;
+            <p class="lab-meta">${tagsOf(e)}${e.docs ? `<a href="${e.docs}">Documentation</a>` : ''}<span class="lab-go" aria-hidden="true">Open →</span></p></div></article>`;
 const plannedNames = order.map((id) => planned.find((a) => a.id === id)).filter(Boolean).map((a) => esc(a.name));
 // the learning paths by topic (author, 2026-11-05): each step opens a laboratory and names the view to choose there
-const learn = (site.learn ?? []).map((p) => `          <article class="path"><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p>
+const topicArt = (t) => { if (!TOPICS[t]) gates.push(`learn: "${t}" needs a diagram (site/landing/lab-art.mjs)`); return TOPICS[t] ?? ''; };
+const learn = (site.learn ?? []).map((p) => `          <article class="path"><div class="path-art">${topicArt(p.title)}</div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p>
             <ol class="steps">
 ${p.steps.map((s) => {
     const e = labOf.get(s.lab);
@@ -383,7 +389,7 @@ if (!site.learn?.length) gates.push('learn: the registry names no learning path'
 if (!site.news?.length || !site.roadmap?.length) gates.push('registry: the landing page needs its `news` and `roadmap` lists');
 // the documentation page: each laboratory's guide (or that it has none yet) and its single-file offline version
 const kB = (b) => Math.round(Buffer.byteLength(b.offline.html) / 1024);
-const docCard = (e) => `          <article class="doc"><h3>${logoOf(e.id, 'doc-logo', labName(e), '../') || esc(labName(e))}${tagsOf(e)}</h3>
+const docCard = (e) => `          <article class="doc"><h3>${logoOf(e.id, 'doc-logo', labName(e)) || esc(labName(e))}${tagsOf(e)}</h3>
             <ul>
               <li>${e.docs ? `<a href="../${e.docs}">Documentation</a>` : '<span class="none">Documentation: not yet available</span>'}</li>
               <li><a href="../${esc(e.href)}">Open the laboratory</a></li>
@@ -396,18 +402,43 @@ const unfilled = '[not built]';
 const channelNote = (up) => (BETA
   ? `        <p class="channel-note" role="note"><strong>Beta ${esc(version)}:</strong> Pico Full with loading onto a real Pico 2 (the Hardware tab), to be tested; board loading has not yet been tried on a real board. For teaching, use the <a href="${up}../">stable release</a>. Report problems on <a href="${REPO_URL}/issues">GitHub</a>.</p>`
   : conf.beta ? `        <p class="channel-note" role="note"><strong>Try the beta ${esc(conf.beta.version)}:</strong> ${esc(conf.beta.summary)} <a href="${up}${esc(conf.beta.path)}">Open the beta</a>.</p>` : '');
+// the hero's pictures, in a folder named by their hash: a changed picture has a new address
+const pictures = listFiles(join(ROOT, 'site/landing/pictures'));
+const PICTURES = `hero/${hashOfHashes(hashFiles(pictures)).slice(0, 12)}/`;
+for (const p of pictures) { mkdirSync(join(DIST, PICTURES), { recursive: true }); cpSync(join(ROOT, p), join(DIST, PICTURES, posix.basename(p))); }
+headers.push('/hero/*\n  Cache-Control: public, max-age=31556952, immutable\n');
+// the dark colours again for a page without scripts, which has no data-theme and follows the system
+const siteCss = read('site/site.css');
+const dark = /:root\[data-theme="dark"\] \{([^}]*)\}/.exec(siteCss)?.[1];
+if (!dark) throw new Error('site/site.css: no dark colours');
+const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 const fields = {
-  SITE_CSS: read('site/site.css'),
+  SITE_CSS: `${siteCss}@media (prefers-color-scheme: dark) { :root:not([data-theme]) {${dark}} }`,
+  THEME_HEAD: read('site/theme-head.js'),
+  THEME_JS: read('site/theme.js'),
+  LANDING_CSS: read('site/landing/landing.css'),
+  LANDING_JS: read('site/landing/landing.js'),
+  ART_CSS: artCss(),
+  ART_DEFS,
+  WORDMARK: brandSvg(brandFile('mavilera-wordmark.svg')),
+  SOCIAL_VERSION: sha256(readFileSync(join(ROOT, 'content/branding/mavilera/social-preview.png'))).slice(0, 8),
+  EXPANSION: esc(STRINGS.appExpansion),
+  LAB_COUNT: NUMBERS[labIds.length] ?? String(labIds.length),
+  HERO: heroHtml({
+    logo: heroSvg(read('content/branding/mavilera/mavilera-lockup.svg'), { label: 'MAVILERA' }), // the animated lockup (variant A, approved 2026-11-05)
+    expansion: STRINGS.appExpansion.replace(/\b([A-Z])/g, '<b>$1</b>'),
+    nameLogo: (id) => brandSvg(brandFile(nameFile(id))),
+    pictures: PICTURES,
+  }),
+  HERO_TEXT: JSON.stringify(HERO_TEXT).replace(/</g, '\\u003c'),
   VERSION: version,
   SITE_URL,
   REPO_URL,
   DATE: conf.date ?? unfilled,
   BROWSERS: browsers.length ? browsers.join(', ') : unfilled,
-  // the hero's animated lockup (variant A, approved 2026-11-05): the same parts and CSS as the tools' loading screen
-  HERO_LOGO: heroSvg(read('content/branding/mavilera/mavilera-lockup.svg'), { label: 'MAVILERA' }),
   HERO_CSS: heroCss(),
   LABS: labIds.map((id) => tile(labOf.get(id))).join('\n'),
-  COMING: plannedNames.length ? `        <p class="coming">Coming: ${plannedNames.join(' · ')}</p>` : '',
+  COMING: plannedNames.length ? `        <p class="coming">Coming:${plannedNames.map((n) => ` <span class="chip plan">${n}</span>`).join('')}</p>` : '',
   // P1-R4 (the author, 2026-11-25: the landing page from the current roadmap): what the release brings and what is planned, from
   // the registry's `news` and `roadmap` lists
   NEWS: (site.news ?? []).map((t) => `              <li>${esc(t)}</li>`).join('\n'),
@@ -431,6 +462,9 @@ const fill = (template, out) => {
   put(out, page);
 };
 fill('site/index.html', 'index.html');
+for (const id of ['armv7', 'riscv', 'design', 'pico2']) for (const t of ['light', 'dark']) for (let i = 0; i < HERO_TEXT[id].states.length; i++) {
+  if (!existsSync(join(DIST, PICTURES, `${id}-${t}-${i}.svg`))) gates.push(`landing: the picture ${id}-${t}-${i}.svg is missing`);
+}
 fill('site/docs.html', 'docs/index.html');
 fill('site/download.html', 'download/index.html');
 // the icons at the site root, for the documentation (and browsers that ask for /favicon.ico there)

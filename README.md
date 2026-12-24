@@ -245,7 +245,8 @@ own; the DOI for all versions is [10.5281/zenodo.24237544](https://doi.org/10.52
 [10.5281/zenodo.24237545](https://doi.org/10.5281/zenodo.24237545); the beta 1.7.0-beta.1:
 [10.5281/zenodo.24271504](https://doi.org/10.5281/zenodo.24271504); the beta 1.7.0-beta.2:
 [10.5281/zenodo.24283477](https://doi.org/10.5281/zenodo.24283477); 1.7.0:
-[10.5281/zenodo.24627332](https://doi.org/10.5281/zenodo.24627332)).
+[10.5281/zenodo.24627332](https://doi.org/10.5281/zenodo.24627332); 1.7.1:
+[10.5281/zenodo.25026449](https://doi.org/10.5281/zenodo.25026449)).
 [`CITATION.cff`](CITATION.cff) holds the citation metadata.
 
 ## Licence

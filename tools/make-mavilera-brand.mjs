@@ -98,8 +98,8 @@ const SVGS = {
   'mavilera-name-pico2.svg': svg('mavilera-pico2-name.svg', 'Pico 2'),
   'mavilera-name-pico2py.svg': svg('mavilera-pico2py-name.svg', 'Pico 2 Py'),
   'mavilera-name-hazard3.svg': svg('mavilera-hazard3-name.svg', 'Hazard3'),
-  'mavilera-full.svg': svg('mavilera-full.svg', 'MAVILERA'), // the landing page
-  'mavilera-lockup.svg': svg('mavilera-lockup.svg', 'MAVILERA'), // the landing page on narrow screens: no subtitle
+  'mavilera-full.svg': svg('mavilera-full.svg', 'MAVILERA'),
+  'mavilera-lockup.svg': svg('mavilera-lockup.svg', 'MAVILERA'), // the landing page's hero, the help and About dialogs: no subtitle (the full name is text)
   'mavilera-wordmark.svg': svg('mavilera-wordmark.svg', 'MAVILERA'),
   'mavilera-mark.svg': svg('mavilera-mark.svg', 'MAVILERA'),
   'mavilera-icon.svg': svg('mavilera-icon.svg', 'MAVILERA'), // favicon and application icons
@@ -109,13 +109,12 @@ const SVGS = {
 };
 
 // ---- rasters: [file, width, height, background or null, share (of the shorter side; of the width for a lockup), svg file] ----
-const SURFACE = '#ffffff', APP_BG = '#f2f5fa'; // --surface, --app-bg of the light theme
+const SURFACE = '#ffffff'; // --surface of the light theme
 const RASTERS = [
   ['icon-16.png', 16, 16, null, 1, 'mavilera-icon.svg'], ['icon-32.png', 32, 32, null, 1, 'mavilera-icon.svg'],
   ['icon-48.png', 48, 48, null, 1, 'mavilera-icon.svg'],
   ['apple-touch-icon.png', 180, 180, SURFACE, 0.84, 'mavilera-icon.svg'], ['icon-192.png', 192, 192, SURFACE, 0.84, 'mavilera-icon.svg'],
   ['icon-512.png', 512, 512, SURFACE, 0.84, 'mavilera-icon.svg'], ['icon-maskable-512.png', 512, 512, SURFACE, 0.64, 'mavilera-icon.svg'],
-  ['social-preview.png', 1200, 630, APP_BG, 0.86, 'mavilera-full.svg'],
 ];
 
 function render() {
@@ -166,5 +165,6 @@ for (const [file, data] of Object.entries(files)) {
   else { writeFileSync(path, buf); console.log(`written ${file} (${buf.length} bytes)`); }
 }
 // files of an earlier logo that this script no longer writes
-for (const f of readdirSync(OUT)) if (!(f in files)) { console.log(`${check ? 'EXTRA' : 'not written by this script (remove it)'} ${f}`); if (check) differ++; }
+for (const f of readdirSync(OUT)) if (!(f in files) && f !== 'social-preview.png') { // the sharing image: tools/make-social-preview.mjs
+  console.log(`${check ? 'EXTRA' : 'not written by this script (remove it)'} ${f}`); if (check) differ++; }
 process.exitCode = differ ? 1 : 0;
