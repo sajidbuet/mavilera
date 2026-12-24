@@ -2,30 +2,30 @@
  "_copyright": "Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0.",
  "record": "web-sim-validation.json (spec WS-V-040)",
  "tool": "tools/verify.mjs",
- "date": "2026-12-09T21:56:11.310Z",
+ "date": "2026-12-24T10:30:49.643Z",
  "version": "1.7.1",
  "pass": false,
  "summary": {
-  "checks": 4990,
-  "passed": 4988,
-  "failed": 2,
+  "checks": 4994,
+  "passed": 4993,
+  "failed": 1,
   "skipped": 0,
-  "seconds": 3427,
-  "smoke": "fail"
+  "seconds": 1891,
+  "smoke": "pass"
  },
  "environment": {
   "platform": "win32 x64",
   "node": "v23.9.0",
   "python": "Python 3.12.7",
-  "iverilog": "Icarus Verilog version 12.0 (devel) (s20150603-1539-g2693dd32b)\r",
+  "iverilog": "Icarus Verilog version 14.0 (devel) ()\r",
   "gcc": "riscv32-pico-elf-gcc (ga690b2cf8) 16.1.0\r"
  },
  "simulator": {
   "repository": "pips-riscv-lab",
-  "commit": "071ed5ba14298f498f2afa0a3bd16cb2241f0fe0",
-  "uncommitted": 1,
+  "commit": "c3215030ac518d7cdc97083ad6809bb73f6cef19",
+  "uncommitted": 0,
   "sources": {
-   "sha256": "fa793e21c20baa8553549278f7516d77a637386db639a6fbab89decc3813f601",
+   "sha256": "7f71c3b3db70334b22fc08b1d4d1b7e13e1c0405120892719e51f1da284e19c6",
    "files": {
     "index.html": "84eaa376212a887928bd20b1d001d094d8ed028f103540ef4f38493f65317f6c",
     "manifest.webmanifest": "49f35917d9965838cf152ce095d527d89aaa5c052c52efa6074a969765981b29",
@@ -312,7 +312,7 @@
     "src/hdl/sources.js": "5c767ace915695287a4a64e3a8eba56c57c4eefa16b2c68effd54dc5eb2aff9e",
     "src/hdl/symbols.js": "26faf6eece78c0abb8bf38c8d6ca1f18e888c75b56a990da5739812f02dacdea",
     "src/isa/encoding.js": "742b6eab32e50aee2ac3f6a6d3b7f90542d404dec05ea1f5e162021c756915fe",
-    "src/main.js": "1a5a6e42334f0488e189d52866babca14d9a88816af0fc1aa41e01b5b36b2a2e",
+    "src/main.js": "cf2d53dbf1da9af90488f8e9ea67e96946627d1acb4ffb4bc7e11c95fb18acfe",
     "src/mem/bus.js": "fd0d6af266303d5b5bc043fac4f117571f663b021b51a15f982dae1d3e3d4edb",
     "src/mem/cache.js": "a4b8e994fc7ee9a415005b761d0401369c01a076890af3241dfcd649a793aedc",
     "src/mem/config.js": "4f58325d2625ca445c4c6b5b516b0c26aea920360d3a5b083cbdae69a2448db2",
@@ -395,7 +395,7 @@
     "src/ui/split-math.js": "e0edce05f827d405f27fc4a13f225652b7b44ca3773a4d47c4162cf86f99054a",
     "src/ui/split.js": "28bd67dbc11d0363df04ee56cb76e647525401171990a95b96125fcb1bc906a3",
     "src/ui/state-panels.js": "2289dfa98db0b508ac67b838f11e8285c290a3e8e76e8cda396850dfb0e53cae",
-    "src/ui/strings.js": "8c1e79de036811e1a929f5de19c392cbb7340ef36062b889df801d385b979467",
+    "src/ui/strings.js": "b5a8a199604776ddb74598286973d6cd2da66aeee036ba60bd0181f96990647e",
     "src/ui/theme.css": "d944e22f8d518ce6c1b286b1379f435ae38a94a2680609f3d214f99ee7199d27",
     "src/ui/variant-dialog.js": "3783f1340cc369afdded3037d428c923426b624517f4093804ca1c9bec2b3758",
     "src/ui/view-mode.js": "f4f703b6888cc419a12303595941decd730fad34332b8bc0898a050a58a07b1a",
@@ -470,7 +470,7 @@
     "content/branding/mavilera/mavilera-name-sap-1.svg": "f80ff34dbb6c49d1576d363927e891be37a8f337283a8fa446a9a15dbd6237e4",
     "content/branding/mavilera/mavilera-name-sap-2.svg": "15b3c1747e64ff565d6d3565686a0763d1dd0e19a153ed1b1260822ae4c76d7c",
     "content/branding/mavilera/mavilera-wordmark.svg": "1a7b4bae01ae37d7ef4423eeb3b533da227d191f72c53fe7a6bd7eaf53e87c10",
-    "content/branding/mavilera/social-preview.png": "6dcb1b185723c3b61e23e81d9f409e438c6a55acb31edd2bb3f98c154c5a2504",
+    "content/branding/mavilera/social-preview.png": "c3064d492a22bf4571a20a182c60b228e4ba391b9ce93276f9d87e90b9c4f96e",
     "content/data/ch06-delays.json": "6c08e4af8b81f1faad9c0fb32c71cd8812f609d0c32d5081f25edfef4b733969",
     "content/data/ch06-tables.json": "4285b3acc238a38f4df118a4fc2731c7fb0eba75551fb57e24db4a364c630fd1",
     "content/data/ch07-jalr.json": "1aa54db6c84479749abcbef14224b283d36d9698fcf8b3c23cce4f593533fa0f",
@@ -759,7 +759,7 @@
    }
   },
   "corpus": {
-   "sha256": "3b0f39189fa25f387702795e0f80b8a710fca13b798191e2f19d7257309bb21a",
+   "sha256": "d0d178e68e6a95cdede1e0795dafacd68493f45377774c5515342339a44cd077",
    "files": {
     "test/a11y.test.mjs": "92f2aa67155a6c4253a72bda0000c767a9277bae1400b377867f9b06bc611ff3",
     "test/arch-contract.test.mjs": "eede5e6cb2b7354d629e9fec7da43b96b3d9f3b5176ce58925754dea2ed2be8d",
@@ -982,6 +982,7 @@
     "test/i8086-templates.test.mjs": "864d3ba3f73a45f7e5d51cca27913346873b41cb6546e3f9c93ddf58496226bc",
     "test/i8086-timeline.test.mjs": "cd59e317b3e0a5de7012eb31fff9f5ff4027c5a7f2c3214d0520574bdf8bc26b",
     "test/i8086-timing.test.mjs": "59366618fb5f3e34e455acff0de8e74dba1c078ddcb078c76174af6a13b1050c",
+    "test/landing.test.mjs": "527c334cfc78191ff0cd9cc43764aadf30173ad4b90dd48afb0956ff9d457021",
     "test/layout.test.mjs": "ce53c5dde2283418dfe36b5c2b744c52928e7ccdb48016f41c52714896687ccd",
     "test/mavilera-brand.test.mjs": "a74a504072e55a37175a7a92f82ab57411afd371993f404c50209246f1976c4a",
     "test/mem-cache-models.test.mjs": "3efb168b22027827cb7f97cc3da847228d03e6b416e4db32a61ac2d1c60b57db",
@@ -1063,7 +1064,7 @@
     "test/pipe-paths.test.mjs": "bf014b91051d88ded5301291cb2fc23b3e04cace51ea0c53b24e1b0891ea6e54",
     "test/pipe-summary.test.mjs": "0bdac87854cd92cd0714b53cb6463e7c3b5c4ffe999f80038c8561b5a1074327",
     "test/pipe.test.mjs": "618238ebb1045ddfb48071dad1bf5c0957af60444dc27162cf8b744bcb1c9313",
-    "test/platform.test.mjs": "bff31eaf0885fdd375bd026ed16166986c8b58eb0beb01adb085acbb2d66309d",
+    "test/platform.test.mjs": "710a24810b76733de70bd6b0351c9616285c84770116c83db3ccf47f3b5f6ebc",
     "test/programs-c.mjs": "f5ab275bbe961047290328b035e3dd3f8b5a07b0f789768b6c981a380c7fde3c",
     "test/programs-ch07.mjs": "8097aea6ff045e855920d70f9b4150b08b41e7b7b9fdfd2a7c067132855d6d17",
     "test/programs-ch08.mjs": "ac2e1c4ab8be0dbcee804e26f107e1c8488a0513d76f7dd9996f720b247bff8d",
@@ -1071,7 +1072,7 @@
     "test/project.test.mjs": "6a56ff7f625541be2650a7382c3f6c8de9a92adc48d68538d30d2dd07198313a",
     "test/random.test.mjs": "f4c2506d4c73ec9b028993e06efeb9608b99e1dc8552021d111efdf8fe0bc59e",
     "test/realtime-pacing.test.mjs": "cf40d04f1766f0537138e5e9d36bfed0a61502f510f007d47230854444f430b7",
-    "test/release.test.mjs": "3e3e458f55ee72f622ebeda13ce339a4c37a9e6a2a6f16631c492feb19c4d9ab",
+    "test/release.test.mjs": "22d7eccf08a268ffde45070839e48f4da723c3a6c5a71efc73f218ccf41eb242",
     "test/sample-tabs.test.mjs": "56cd8e4aa562d72372588220232f8b0901579d5d192040dc3b861b472a648bc3",
     "test/sap1-bus-model.test.mjs": "e858824b0989f83b15a9305d6b9bc507ddec074fa001e817a149ea6dcda3d4a8",
     "test/sap1-engine.test.mjs": "11d8227fda92d105613f0a2c05679b14aa18a4b113b4709c92f1c31292f71eaa",
@@ -1109,7 +1110,7 @@
    }
   },
   "tools": {
-   "sha256": "5924503c78ae5f73df63585aa8016e2a36312be7680671066a58bbee80f5662f",
+   "sha256": "37b7e5474736c0b883a9afeeaec81dfff954ae10c5f2aceab29c633a06b4775f",
    "files": {
     "tools/README.md": "0305cf74da258d59a874469e86e84b3e8407436a574715a6be44bc5557962f92",
     "tools/analysis-smoke.mjs": "adcda8fc37a7c5b517a56b3da10784ebfd4341dc7090dbbe88c834e2e0f2dee1",
@@ -1179,7 +1180,7 @@
     "tools/logo/hero-logo.mjs": "76b05e86674f8419b015a2bdf74f62a2f97710617ecd22a73d7d18e351327e68",
     "tools/logo/hero-variants.js": "fdc287e1dbaff28e47374e8d459b06953e91d5dac872bc53c4b56b9e0d6427e3",
     "tools/logo/lockup-parts.mjs": "04f1c6f2b474d5fcc66080320aa87a7a1ea326207e706a5ed897576f6bff606d",
-    "tools/logo/make-hero-variants.mjs": "e1a15d33ff93bd5f96db598bd88daf5a0a22b6c05ce2400c77d2752f2f34ed2d",
+    "tools/logo/make-hero-variants.mjs": "59e2c5783f54242e924c6410108493177d2d14fa2a289ade6a0a994ab4ce3358",
     "tools/logo/make_logo.py": "8d98be61fc5ff1f90d253cb22e51428d9950081f35e4b1e9296a5b49b55092c1",
     "tools/logo/mark.json": "7cda5546946400fcc89ffd6fac072265e57c27ddec00fd2a554d76a81923a496",
     "tools/logo/markfit.py": "3aaae38a8ce17fd4e8520c835e4d719c79e0666a5af9971a6138b4df1014acad",
@@ -1193,10 +1194,11 @@
     "tools/make-design-rv32im.mjs": "2559b3e7ea3c43a91b7a517452b6934c338146bd116cb25b1366bf3f1a1bd3e1",
     "tools/make-design-sap1.mjs": "abf32c27551e09a4c221570c1affd98d25de862367478727da48c77a6ebc1e85",
     "tools/make-exercises.mjs": "a6c86017aa4abadca666e4617fb1d148a5fa977aa5dbe2c15b2e280928e4b67d",
-    "tools/make-mavilera-brand.mjs": "da9b69e5f978bb6a2d2995c7ae87b3e6bde9dc6dcad01cfef0285306871e82be",
+    "tools/make-mavilera-brand.mjs": "16b82f58d35be85694281ab8686ac6fc8771c3e87aaa139bcd7c2445085b46f8",
     "tools/make-sap1-exercise.mjs": "5acc54c99102d5ea82232f5c2645dc190ef1b6518b19eaf5b80095a92d71067b",
     "tools/make-sap1-exercises.mjs": "e8c754b46ecf83398bf030f48b2ba2f40a34dee52d03e40fdf49ba19845d57bc",
     "tools/make-sap2-exercises.mjs": "b25aa4d90efcbf7ebe72cac3fc277653619fb8205213f3b22784afeda471d401",
+    "tools/make-social-preview.mjs": "38d05b1905609f7f7087c393524abb60fc10afb98c21d74b1c30ba52b8f54609",
     "tools/minify.mjs": "56cc7aa70def7fedad1a852108ab76803a1e6b00cc0c45eb8a4693d8952820d7",
     "tools/mobile-smoke.mjs": "fdfc238c5059141782f3adbc1afafdc46cc47d14216f4a070efa9db4644893a4",
     "tools/models-smoke.mjs": "9a7c3de8edda5ab3dec559130a8b09e41820ae77db0f601c6bca416617d1469d",
@@ -1270,7 +1272,7 @@
     "tools/preview-rv32im-drawing.html": "36e9e6703b697fc3901054fdf4c405d016085c4bc05ac0c5c95f12a7683151da",
     "tools/preview-rv32im-drawing.mjs": "640865e817baafbc3da923f0550a5f659ca7a29d1070813aad70380744829fdd",
     "tools/release-zips.mjs": "1561fe8cd612e9f505acdb881d0fc3046a3b6c229e4be328e08357b3a576f78e",
-    "tools/release.mjs": "c6f76a2c19c25aa1468faca44f58399c6c056697bcb27ee8a4ba84c7a86f2e02",
+    "tools/release.mjs": "1c8ddea5c6d55d1341ea2c304176f086ac1dba246aee854e85812c44620abadc",
     "tools/risc-vista-run.mjs": "41044aa7ba2cc3a7c67c513d497856142901397248f296ecf2cef26d2a5197f3",
     "tools/rv32im-layout.mjs": "a16980db068d74376ebe77d967902e2302172030e29656455258c4b352f6ea52",
     "tools/screenshots.mjs": "41a0012f6641177cb26dbc3dc2bfeec26ed9c1d607b8115a4bedb47caf1a98aa",
@@ -1287,7 +1289,7 @@
     "tools/yosys-wasm/run.mjs": "65667d1c5101cd576ee9cb07e10ab174748178d647bda449f1cbca2397e5c5ac",
     "tools/yosys-wasm/stage.mjs": "be7cf2c8670e2fb55114195086111955dec7658162469a0c6afd73ba75efb8ac",
     "tools/zip.mjs": "ead8c71f183e52385ce4dd42a4b921731a435bcb19b6c6d84ce3e4fec4dc09d4",
-    "(not published: scripts that read the private book repository, and the publication scripts)": "26 files, sha256 14d871bb428b6a692df96db10952757553d1ee58cec185b733a2ed5e2ebf998a"
+    "(not published: scripts that read the private book repository, and the publication scripts)": "26 files, sha256 140402bb9f07c8bb9d53de8fb4173043bd24de3ff101e36058deac8818df9413"
    }
   }
  },
@@ -1333,7 +1335,7 @@
  "checks": [
   {
    "file": "/tools/minify.mjs",
-   "name": "the test suites pass on the release copy of the sources ({\"tests\":5007,\"pass\":5006,\"fail\":0,\"skipped\":1,\"failed\":[],\"css\":{\"rules\":1819,\"differ\":0,\"first\":null}})",
+   "name": "the test suites pass on the release copy of the sources ({\"tests\":5011,\"pass\":5008,\"fail\":2,\"skipped\":1,\"failed\":[\"riscv-pipe: synth -top (generic) on the emitted design: exit status 0, no latch, no multiple driver; cell statistics\",\"Q6: build n counts distinct builds per project; an unchanged rebuild keeps n; Q7: the badge follows; Check reads back\"],\"css\":{\"rules\":1819,\"differ\":0,\"first\":null},\"exitStatus\":1,\"signal\":null,\"cancelled\":0,\"stderr\":[\"\"]})",
    "ok": false,
    "error": "failed"
   },
@@ -20298,6 +20300,26 @@
    "ok": true
   },
   {
+   "file": "test/landing.test.mjs",
+   "name": "drawings: one per laboratory of the landing order and per topic, decorative, with their animation rules",
+   "ok": true
+  },
+  {
+   "file": "test/landing.test.mjs",
+   "name": "hero: a picture for every state in both themes, with its copyright line, no script, no other site, within the size",
+   "ok": true
+  },
+  {
+   "file": "test/landing.test.mjs",
+   "name": "hero: one headline, five tabs in order, each with its panel; the play button hidden until the script runs",
+   "ok": true
+  },
+  {
+   "file": "test/landing.test.mjs",
+   "name": "theme: the button starts hidden on every page, its script and the early one are there; the logos are inline",
+   "ok": true
+  },
+  {
    "file": "test/layout.test.mjs",
    "name": "every code and content file carries the copyright line and its rights class",
    "ok": true
@@ -23040,8 +23062,7 @@
   {
    "file": "test/pico2-hw-session.test.mjs",
    "name": "Q6: build n counts distinct builds per project; an unchanged rebuild keeps n; Q7: the badge follows; Check reads back",
-   "ok": false,
-   "error": "same sources, same build id, same n\n\nundefined !== 2\n"
+   "ok": true
   },
   {
    "file": "test/pico2-hw-session.test.mjs",
@@ -26290,7 +26311,7 @@
   "browsers": [
    {
     "name": "chrome",
-    "version": "Chrome/157.0.8103.81",
+    "version": "Chrome/159.0.8154.113",
     "installed": true,
     "results": [
      {
@@ -26510,7 +26531,7 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.81",
+      "version": "Chrome/159.0.8154.113",
       "installed": true,
       "results": [
        {
@@ -26586,7 +26607,7 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.81",
+      "version": "Chrome/159.0.8154.113",
       "installed": true,
       "results": [
        {
@@ -26662,7 +26683,7 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.81",
+      "version": "Chrome/159.0.8154.113",
       "installed": true,
       "results": [
        {
@@ -26738,7 +26759,7 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.81",
+      "version": "Chrome/159.0.8154.113",
       "installed": true,
       "results": [
        {
@@ -26814,7 +26835,7 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.81",
+      "version": "Chrome/159.0.8154.113",
       "installed": true,
       "results": [
        {
@@ -26890,7 +26911,7 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.81",
+      "version": "Chrome/159.0.8154.113",
       "installed": true,
       "results": [
        {
@@ -26966,7 +26987,7 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.81",
+      "version": "Chrome/159.0.8154.113",
       "installed": true,
       "results": [
        {
@@ -27034,7 +27055,7 @@
     "browsers": [
      {
       "name": "chrome",
-      "version": "Chrome/157.0.8103.81",
+      "version": "Chrome/159.0.8154.113",
       "installed": true,
       "results": [
        {
@@ -27125,24 +27146,24 @@
    "realtime": {
     "exitStatus": 0,
     "tail": [
-     "  ok   replay is bit-exact: a fresh engine with the run's inputs reaches the same machine state at the same step; the inputs survive a reload — 3 inputs, 9019257 steps, hash 42211e51 = 42211e51; after the reload \"3 inputs given (pins and UART), each at its clock cycle.\"",
+     "  ok   replay is bit-exact: a fresh engine with the run's inputs reaches the same machine state at the same step; the inputs survive a reload — 3 inputs, 8952447 steps, hash 88e7d06d = 88e7d06d; after the reload \"3 inputs given (pins and UART), each at its clock cycle.\"",
      "  ok   the pipeline view: Real time says it runs at full speed there — noted",
      "all checks passed"
     ]
    },
    "audio": {
-    "exitStatus": 1,
+    "exitStatus": 0,
     "tail": [
-     "  ok   the PWM tab lists slice 7 on GP14; the DMA tab channel 0 paced by PWM wrap 7 — PWM \"7yesfree-running19918 (15)01540.000 kHz15.0 %0.0 %GP14\"; DMA \"0busyyes0x200401e40x400a80981 / 1endless4+1 / fixed256 B (read)—PWM wrap 7raised—\"",
+     "  ok   the PWM tab lists slice 7 on GP14; the DMA tab channel 0 paced by PWM wrap 7 — PWM \"7yesfree-running19982 (79)07940.000 kHz79.0 %0.0 %GP14\"; DMA \"0busyyes0x200401240x400a80981 / 1endless4+1 / fixed256 B (read)—PWM wrap 7raised—\"",
      "  ok   Render and play: 2 s at full speed, then played — ℹ Playing 2.0 s of rendered sound.",
-     "2 check(s) failed"
+     "all checks passed"
     ]
    },
    "cores": {
     "exitStatus": 0,
     "tail": [
      "  ok   the template \"Two cores, two LEDs\" builds; Real time runs both cores to the end: exit code 1 — ✔ Opened the sample project \"Two cores, two LEDs\". Its first lines say what to try.The text that was in the editor is kept: File ▸ Restore previous text. | ✔ Halted at pc = 0x20000124.",
-     "  ok   the registers panel has the Core 1 group; Step moves core 0 by one instruction while core 1 runs alongside; Back returns — core 1 running; step 7b18086e → 85785efe, back 7b18086e",
+     "  ok   the registers panel has the Core 1 group; Step moves core 0 by one instruction while core 1 runs alongside; Back returns — core 1 running; step 6cbbace5 → 6bc96456, back 6cbbace5",
      "all checks passed"
     ]
    },

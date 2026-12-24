@@ -17,100 +17,98 @@
   <link rel="icon" sizes="16x16 32x32 48x48" href="../brand/favicon.ico">
   <link rel="icon" type="image/svg+xml" href="../brand/mavilera-icon.svg">
   <link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+  <script>
+// site/theme-head.js -- in each site page's <head>, before the first paint: the stored theme, else the system's (tools/release.mjs, THEME_HEAD).
+// Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: code.
+(() => {
+  let t = null;
+  try { t = localStorage.getItem('mavilera.site.theme'); } catch { /* no storage */ }
+  document.documentElement.dataset.theme = t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+})();
+  </script>
   <style>
 /*
-  site/site.css -- the styles the MAVILERA landing page (site/index.html) and the documentation page (site/docs.html)
-  share: tokens, header, buttons and footer. tools/release.mjs writes it into each page's <style> (the SITE_CSS field).
+  site/site.css -- the styles the MAVILERA landing page (site/index.html), the documentation page (site/docs.html) and the
+  download page (site/download.html) share: colours, header, buttons, sections and footer. tools/release.mjs writes it into each
+  page's <style> (the SITE_CSS field) and repeats the dark colours for a page without scripts. The design language is the one of
+  SIMILERA's page with MAVILERA's logo colours (author, 2026-12-24): amber is the one primary action; solid = released,
+  dashed = planned. System fonts only, no request to another site.
   Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0.
   Rights class: code.
 */
-/* tokens: the values of src/ui/theme.css, light and dark */
-:root {
-  --primary: #1a4f8b; --primary-hover: #2263a8; --primary-on: #ffffff; --primary-soft: #e6f0fa;
-  --insight: #1f4e79; --amber: #a85a00;
-  --bg: #f2f5fa; --surface: #ffffff; --surface-2: #f7f9fc; --border: #d8e0eb;
-  --text: #0b2a55; --text-2: #5a6b82;
-  --shadow: 0 8px 24px rgba(11, 42, 85, 0.14);
-  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-  --font-code: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --primary: #5b9bd5; --primary-hover: #74acdf; --primary-on: #071a33; --primary-soft: #132a45;
-    --insight: #8fb4dc; --amber: #e3a453;
-    --bg: #0a1120; --surface: #101a2b; --surface-2: #142034; --border: #24344d;
-    --text: #e3eaf4; --text-2: #94a5bd;
-    --shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-    color-scheme: dark;
-  }
-}
+:root { color-scheme: light;
+  --bg: #f3f6fb; --surface: #ffffff; --surface-2: #e7edf7; --border: #c9d5e8; --rule: #0b2a55;
+  --text: #0b2a55; --text-2: #43536e; --primary: #1a4f8b; --primary-hover: #123b6a; --primary-soft: #dfeaf9;
+  --cta: #f2a93b; --cta-hover: #f7bb5c; --cta-on: #0b2a55; --cta-edge: #0b2a55;
+  --green: #14603a; --focus: #1f5fbf; --warn: #a83232;
+  --mv-navy: #0b2a55; --mv-blue: #5b9bd5; --mv-pale: #c8e1f4;
+  --lab: #ffffff; --lab-board: #ffffff; --frame: #d5deec; --tabbar: #e7edf7; --hit: #fff1c9; --code-kw: #7a2e8a; --part: #ffffff; --art-line: #0b2a55; --pcb: #2f8f46; }
+:root[data-theme="dark"] { color-scheme: dark;
+  --bg: #0c1d40; --surface: #12284f; --surface-2: #091632; --border: #2c4577; --rule: #eef4fc;
+  --text: #eef4fc; --text-2: #acbdd6; --primary: #8cc0f5; --primary-hover: #b4d6f9; --primary-soft: #1a3565;
+  --cta-on: #0c1d40; --cta-edge: #f2a93b; --green: #7fd6a2; --focus: #9cc9fa; --warn: #ff9d94;
+  --mv-navy: #f2f5fa;
+  --lab: #141414; --lab-board: #101a2b; --frame: #22252b; --tabbar: #1b1e23; --hit: #4a3a10; --code-kw: #d8a6e6; --part: #12284f; --art-line: #7f9cc9; --pcb: #1f6e35; }
+:root { --display: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace; }
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font-ui); }
-a { color: var(--primary); text-underline-offset: 2px; }
+html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.6 var(--ui); }
+a { color: var(--primary); text-underline-offset: .18em; }
 a:hover { color: var(--primary-hover); }
-:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; border-radius: 4px; }
-img { max-width: 100%; height: auto; display: block; }
-code { font-family: var(--font-code); font-size: 0.92em; }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
-.skip { position: absolute; left: -9999px; }
-.skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 6px 10px; z-index: 10; }
-.note { color: var(--text-2); font-size: 14px; margin: 0; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+h1, h2, h3 { font-family: var(--display); font-stretch: 84%; margin: 0; }
+[hidden] { display: none !important; }
+.wrap { width: min(100% - 2rem, 78rem); margin-inline: auto; }
+.skip { position: absolute; left: .5rem; top: -4rem; background: var(--text); color: var(--bg); padding: .6rem 1rem; border-radius: 6px; z-index: 100; }
+.skip:focus { top: .5rem; }
+.mv-n { fill: var(--mv-navy); } .mv-l { fill: var(--mv-blue); } .mv-p { fill: var(--mv-pale); }
 
-/* header: the logo and four links, on phones too (they wrap under the logo) */
-.top { border-bottom: 1px solid var(--border); background: var(--surface); }
-.top .wrap { display: flex; align-items: center; gap: 8px 16px; min-height: 60px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
-.top .brand img { height: 26px; width: auto; }
-.top nav { margin-left: auto; display: flex; gap: 4px 18px; flex-wrap: wrap; align-items: center; }
-.top nav a { color: var(--text); text-decoration: none; font-size: 15px; padding: 4px 0; }
-.top nav a:hover { color: var(--primary); text-decoration: underline; }
-.top nav a[aria-current="page"] { color: var(--primary); font-weight: 600; }
-@media (max-width: 600px) { .top nav { margin-left: 0; width: 100%; gap: 4px 16px; } .top nav a { font-size: 14px; } }
-/* the header logo: a light sweeps across it on hover or focus; it lifts a little (no movement under reduced motion) */
-.top .brand { position: relative; display: inline-block; overflow: hidden; border-radius: 4px; }
-.top .brand img { display: block; transition: transform 0.2s ease-out, filter 0.2s ease-out; }
-.top .brand::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
-                     background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.6) 50%, transparent 62%) no-repeat;
-                     background-size: 250% 100%; }
-.top .brand:hover img, .top .brand:focus-visible img { filter: drop-shadow(0 2px 3px rgb(11 42 85 / 0.25)); }
-@media (prefers-reduced-motion: no-preference) {
-  .top .brand:hover img, .top .brand:focus-visible img { transform: translateY(-1px); }
-  .top .brand:hover::after, .top .brand:focus-visible::after { animation: mv-shine 0.9s ease-out; }
-}
-@keyframes mv-shine { 0% { opacity: 1; background-position: 140% 0; } 100% { opacity: 1; background-position: -40% 0; } }
+/* header */
+.top { position: sticky; top: 0; z-index: 50; background: var(--bg); border-bottom: 1px solid var(--border); }
+.top .wrap { display: flex; align-items: center; gap: .6rem 1rem; min-height: 3.5rem; flex-wrap: wrap; padding-block: .35rem; }
+.brand { display: inline-flex; border-radius: 4px; }
+.brand svg { display: block; height: 1.7rem; width: auto; }
+.top nav { display: flex; flex-wrap: wrap; gap: .1rem; margin-inline-start: auto; }
+.top nav a { color: var(--text-2); text-decoration: none; padding: .35rem .55rem; border-radius: 6px; font-size: .92rem; }
+.top nav a:hover { background: var(--primary-soft); color: var(--text); }
+.theme { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: .45rem .85rem; border-radius: 6px; font: inherit; font-size: .92rem; cursor: pointer; }
+.theme:hover { border-color: var(--primary); }
 
-/* buttons */
-.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 8px; font-weight: 600;
-       text-decoration: none; border: 1px solid transparent; font-size: 16px; }
-.btn-primary { background: var(--primary); color: var(--primary-on); }
-.btn-primary:hover { background: var(--primary-hover); color: var(--primary-on); }
-.btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
-.btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
-
-/* sections and the status tags */
-section { padding: 48px 0; border-top: 1px solid var(--border); }
-h2 { font-size: 26px; margin: 0 0 8px; line-height: 1.25; }
-h3 { font-size: 18px; margin: 0; line-height: 1.3; }
-.section-lead { color: var(--text-2); margin: 0 0 24px; max-width: 46em; }
-.status { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 8px;
-          border-radius: 99px; border: 1px solid var(--border); color: var(--text-2); white-space: nowrap; }
-.status.preview { color: var(--insight); border-color: var(--insight); }
-
-footer { border-top: 1px solid var(--border); padding: 24px 0 40px; color: var(--text-2); font-size: 14px; }
-footer p { margin: 4px 0; }
-
+/* buttons, sections, tags */
+.cta { display: flex; flex-wrap: wrap; gap: .8rem 1rem; }
+.btn { display: inline-flex; align-items: center; font: 700 1.15rem/1.4 var(--display); font-stretch: 90%; padding: .8rem 1.4rem; border-radius: 4px; border: 2px solid; text-decoration: none; }
+.btn-primary { background: var(--cta); color: var(--cta-on); border-color: var(--cta-edge); }
+.btn-primary:hover { background: var(--cta-hover); color: var(--cta-on); }
+.btn-secondary { background: var(--primary); color: var(--bg); border-color: var(--primary); }
+.btn-secondary:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--bg); }
+.sec { padding-block: 3rem; }
+.sec.alt { background: var(--surface-2); border-block: 1px solid var(--border); }
+.sec h2 { font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.44rem); line-height: 1.08; font-weight: 700; margin-bottom: .7rem; }
+.sec h3 { font-size: 1.25rem; line-height: 1.25; font-weight: 700; }
+.answer { font-size: clamp(1.05rem, 1rem + .3vw, 1.2rem); max-width: 48rem; margin: 0 0 1.8rem; }
+.section-lead { color: var(--text-2); max-width: 48rem; margin: 0 0 1.8rem; }
+.status, .chip { display: inline-block; font-size: .78rem; font-weight: 700; padding: .12rem .55rem; border-radius: 4px; background: var(--primary-soft); color: var(--text); }
+footer { padding: 2.4rem 0 3rem; border-top: 1px solid var(--border); color: var(--text-2); font-size: .9rem; } footer p { margin: .35rem 0; max-width: 60rem; }
+@media (max-width: 860px) { .top { position: static; } html { scroll-padding-top: .5rem; } .top nav { order: 3; flex-basis: 100%; margin-inline-start: -.4rem; } .top nav a { padding: .3rem .4rem; font-size: .86rem; } .theme { margin-inline-start: auto; } .theme span + span { display: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+code { font-family: var(--mono); font-size: .92em; }
 /* the release channel's note (author, 2026-11-15): a beta says so and links the stable site; the stable site may link a beta */
-.channel-note { max-width: 72rem; margin: 0.75rem auto 0; padding: 0.6rem 1rem; border-radius: 10px; background: var(--primary-soft); color: inherit; border: 1px solid var(--primary); font-size: 0.95rem; }
-.channel-note strong { color: var(--primary); }
-.channel-note a { font-weight: 600; }
-
-    .page-head { padding-top: 40px; padding-bottom: 32px; }
-    h1 { font-size: 32px; margin: 0 0 8px; line-height: 1.2; }
+.channel-note { width: min(100% - 2rem, 78rem); margin: .75rem auto 0; padding: .6rem 1rem; border-radius: 4px; background: var(--primary-soft); border: 1px solid var(--primary); font-size: .95rem; }
+/* the author's scale on a computer's screen (2026-12-24): as the browser's 80 % zoom; phones stay at 100 % */
+@media (min-width: 960px) { html { zoom: .8; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark;
+  --bg: #0c1d40; --surface: #12284f; --surface-2: #091632; --border: #2c4577; --rule: #eef4fc;
+  --text: #eef4fc; --text-2: #acbdd6; --primary: #8cc0f5; --primary-hover: #b4d6f9; --primary-soft: #1a3565;
+  --cta-on: #0c1d40; --cta-edge: #f2a93b; --green: #7fd6a2; --focus: #9cc9fa; --warn: #ff9d94;
+  --mv-navy: #f2f5fa;
+  --lab: #141414; --lab-board: #101a2b; --frame: #22252b; --tabbar: #1b1e23; --hit: #4a3a10; --code-kw: #d8a6e6; --part: #12284f; --art-line: #7f9cc9; --pcb: #1f6e35; } }
+    .page-head { padding-top: 2.5rem; } .page-head .section-lead { margin-bottom: 0; }
+    h1 { font-size: clamp(2rem, 1rem + 2.25vw, 2.9rem); line-height: 1.08; margin: 0 0 .7rem; }
     .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     @media (max-width: 760px) { .options { grid-template-columns: 1fr; } }
-    .option { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
+    .option { background: var(--surface); border: 2px solid var(--rule); border-radius: 4px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
     .option p { margin: 0; }
     .option ol { margin: 0; padding-left: 22px; }
     .option ol li + li { margin-top: 4px; }
@@ -125,14 +123,16 @@ footer p { margin: 4px 0; }
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="../" aria-label="MAVILERA home"><img src="../brand/mavilera-wordmark.svg" alt="" width="1590" height="192"></a>
+      <a class="brand" href="../" aria-label="MAVILERA home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1590 192" aria-hidden="true"><g transform="translate(-93.9 -494)"><path class="mv-n" d="M106 506h58l76.75 73 76.75-73h58v168h-51.25V565l-83.5 79-83.5-79v109H106Zm1170 0h117a57 57 0 0 1 9.99 113.12L1445.8 674h-59.6l-42.12-54H1327v54h-51Zm-177 0h157.5v47H1151v17h75.7v40H1151v18h105.5v46H1099Zm-523.1 0h58.6l72.3 105.5L779.1 506h58.6L727.1 674h-40.6Zm-190 168 113.15-168h34.5L646.7 674h-54.9l-75.5-106-75.5 106Zm1189.65-168 96.25 160.2v7.8h-43.6l-68.9-106-68.9 106h-37.2l-6.32-8.1 96.17-159.9ZM933 506h51v115a7 7 0 0 0 7 7h92.5v46H971a38 38 0 0 1-38-38Zm-82 0h50.5v168H851Zm476 47v23.2h59.4a11.6 11.6 0 1 0 0-23.2Z"/><path class="mv-l" d="m470.8 674 45.5-66 45.5 66Zm1046.8 0 41.7-65 41.7 65Z"/></g></svg></a>
       <nav aria-label="Site">
+        <a href="../#about">About</a>
         <a href="../#laboratories">Laboratories</a>
         <a href="../#learn">Learn</a>
         <a href="../docs/">Documentation</a>
         <a href="./" aria-current="page">Download</a>
         <a href="https://github.com/sajidbuet/mavilera">GitHub</a>
       </nav>
+      <button type="button" class="theme" id="theme" hidden><span aria-hidden="true">◐</span> <span>Dark</span></button>
     </div>
   </header>
 
@@ -144,7 +144,7 @@ footer p { margin: 4px 0; }
         account: the laboratories run in your web browser, as they do here.</p>
     </div>
 
-    <section id="release" aria-labelledby="h-release">
+    <section class="sec" id="release" aria-labelledby="h-release">
       <div class="wrap">
         <h2 id="h-release">Release 1.7.1</h2>
         <p class="section-lead">2026-12-09. The archives are attached to the <a href="https://github.com/sajidbuet/mavilera/releases/tag/v1.7.1">release on GitHub</a>.</p>
@@ -169,23 +169,23 @@ footer p { margin: 4px 0; }
           </article>
         </div>
         <p class="more"><a href="https://github.com/sajidbuet/mavilera/releases">All releases</a> · <a href="https://github.com/sajidbuet/mavilera">Source code</a> ·
-          Tested browsers: Chrome 157, Edge 151.</p>
+          Tested browsers: Chrome 159, Edge 151.</p>
       </div>
     </section>
 
-    <section id="single-files" aria-labelledby="h-single">
+    <section class="sec" id="single-files" aria-labelledby="h-single">
       <div class="wrap">
         <h2 id="h-single">One laboratory</h2>
         <p class="section-lead">Each laboratory's single file, from this site. Save it and open it in a web browser.</p>
         <ul class="files">
-          <li><a href="../riscv/mavilera-riscv-1.7.1.html" download>RISC-V Laboratory</a> (3804 kB)</li>
-          <li><a href="../sap-1/mavilera-sap-1-1.7.1.html" download>SAP-1 Laboratory</a> (1730 kB)</li>
-          <li><a href="../sap-2/mavilera-sap-2-1.7.1.html" download>SAP-2 Laboratory</a> (1145 kB)</li>
-          <li><a href="../armv7/mavilera-armv7-1.7.1.html" download>Armv7 Laboratory</a> (1904 kB)</li>
-          <li><a href="../i8086/mavilera-i8086-1.7.1.html" download>8086 Laboratory</a> (1460 kB)</li>
-          <li><a href="../pico2/mavilera-pico2-1.7.1.html" download>Pico 2 Laboratory</a> (3328 kB)</li>
-          <li><a href="../hazard3/mavilera-hazard3-1.7.1.html" download>Hazard3 Laboratory</a> (1400 kB)</li>
-          <li><a href="../gpu/mavilera-gpu-1.7.1.html" download>GPU Laboratory</a> (1604 kB)</li>
+          <li><a href="../riscv/mavilera-riscv-1.7.1.html" download>RISC-V Laboratory</a> (3791 kB)</li>
+          <li><a href="../sap-1/mavilera-sap-1-1.7.1.html" download>SAP-1 Laboratory</a> (1717 kB)</li>
+          <li><a href="../sap-2/mavilera-sap-2-1.7.1.html" download>SAP-2 Laboratory</a> (1131 kB)</li>
+          <li><a href="../armv7/mavilera-armv7-1.7.1.html" download>Armv7 Laboratory</a> (1891 kB)</li>
+          <li><a href="../i8086/mavilera-i8086-1.7.1.html" download>8086 Laboratory</a> (1447 kB)</li>
+          <li><a href="../pico2/mavilera-pico2-1.7.1.html" download>Pico 2 Laboratory</a> (3315 kB)</li>
+          <li><a href="../hazard3/mavilera-hazard3-1.7.1.html" download>Hazard3 Laboratory</a> (1387 kB)</li>
+          <li><a href="../gpu/mavilera-gpu-1.7.1.html" download>GPU Laboratory</a> (1591 kB)</li>
         </ul>
       </div>
     </section>
@@ -198,5 +198,21 @@ footer p { margin: 4px 0; }
       <p>The names and the logo are not licensed as trademarks. RISC-V, Arm, Intel, MOS, MIPS and other architecture names belong to their owners; they identify architectures only. MAVILERA is independent of those organisations and is not endorsed by them.</p>
     </div>
   </footer>
+  <script>
+// site/theme.js -- the header's theme button on the site's pages (tools/release.mjs, THEME_JS): it names the theme it switches to,
+// stores the choice, and tells the page with a `mavilera-theme` event.
+// Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: code.
+(() => {
+  const root = document.documentElement, b = document.getElementById('theme');
+  const paint = () => { const d = root.dataset.theme === 'dark'; b.lastElementChild.textContent = d ? 'Light' : 'Dark'; b.setAttribute('aria-label', d ? 'Light theme' : 'Dark theme'); };
+  b.hidden = false;
+  b.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('mavilera.site.theme', root.dataset.theme); } catch { /* no storage */ }
+    paint(); document.dispatchEvent(new Event('mavilera-theme'));
+  });
+  paint();
+})();
+  </script>
 </body>
 </html>
