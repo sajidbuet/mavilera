@@ -3,7 +3,7 @@
 // Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0. Rights class: code.
 (() => {
   const root = document.documentElement, b = document.getElementById('theme');
-  const paint = () => { const d = root.dataset.theme === 'dark'; b.lastElementChild.textContent = d ? 'Light' : 'Dark'; b.setAttribute('aria-label', d ? 'Light theme' : 'Dark theme'); };
+  const paint = () => { const d = root.dataset.theme === 'dark'; b.title = d ? 'Light theme' : 'Dark theme'; b.setAttribute('aria-label', b.title); };
   b.hidden = false;
   b.addEventListener('click', () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';

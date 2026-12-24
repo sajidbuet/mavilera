@@ -26,7 +26,7 @@
     .page-head { padding-top: 2.5rem; } .page-head .section-lead { margin-bottom: 0; }
     h1 { font-size: clamp(2rem, 1rem + 2.25vw, 2.9rem); line-height: 1.08; margin: 0 0 .7rem; }
     .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    @media (max-width: 760px) { .options { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) { .options { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; } .option pre { white-space: pre-wrap; } }
     .option { background: var(--surface); border: 2px solid var(--rule); border-radius: 4px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
     .option p { margin: 0; }
     .option ol { margin: 0; padding-left: 22px; }
@@ -34,7 +34,7 @@
     .option .btn { align-self: flex-start; margin-top: auto; }
     pre { margin: 0; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; overflow-x: auto; }
     .more { margin: 20px 0 0; }
-    ul.files { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 24px; }
+    ul.files { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 8px 24px; }
     ul.files li { padding: 8px 0; border-bottom: 1px solid var(--border); }
   </style>
 </head>
@@ -46,12 +46,11 @@
       <nav aria-label="Site">
         <a href="../#about">About</a>
         <a href="../#laboratories">Laboratories</a>
-        <a href="../#learn">Learn</a>
+        <a class="opt" href="../#learn">Learn</a>
         <a href="../docs/">Documentation</a>
-        <a href="./" aria-current="page">Download</a>
-        <a href="{{REPO_URL}}">GitHub</a>
+        <a class="opt" href="./" aria-current="page">Download</a>
       </nav>
-      <button type="button" class="theme" id="theme" hidden><span aria-hidden="true">◐</span> <span>Dark</span></button>
+      <button type="button" class="theme" id="theme" hidden><span aria-hidden="true">◐</span></button>
       {{LAB_MENU}}
     </div>
   </header>

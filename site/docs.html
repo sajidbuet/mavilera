@@ -37,7 +37,7 @@
     dl.facts { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
     dl.facts dt { font-weight: 600; }
     dl.facts dd { margin: 0; }
-    @media (max-width: 600px) { dl.facts { grid-template-columns: 1fr; } dl.facts dd { margin-bottom: 8px; } }
+    @media (max-width: 600px) { dl.facts { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; } dl.facts dd { margin-bottom: 8px; } }
   </style>
 </head>
 <body>
@@ -48,12 +48,11 @@
       <nav aria-label="Site">
         <a href="../#about">About</a>
         <a href="../#laboratories">Laboratories</a>
-        <a href="../#learn">Learn</a>
+        <a class="opt" href="../#learn">Learn</a>
         <a href="./" aria-current="page">Documentation</a>
-        <a href="../download/">Download</a>
-        <a href="{{REPO_URL}}">GitHub</a>
+        <a class="opt" href="../download/">Download</a>
       </nav>
-      <button type="button" class="theme" id="theme" hidden><span aria-hidden="true">◐</span> <span>Dark</span></button>
+      <button type="button" class="theme" id="theme" hidden><span aria-hidden="true">◐</span></button>
       {{LAB_MENU}}
     </div>
   </header>

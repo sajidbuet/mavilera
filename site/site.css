@@ -44,8 +44,10 @@ h1, h2, h3 { font-family: var(--display); font-stretch: 84%; margin: 0; }
 .top nav { display: flex; flex-wrap: wrap; gap: .1rem; margin-inline-start: auto; }
 .top nav a { color: var(--text-2); text-decoration: none; padding: .35rem .55rem; border-radius: 6px; font-size: .92rem; }
 .top nav a:hover { background: var(--primary-soft); color: var(--text); }
-.theme { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: .45rem .85rem; border-radius: 6px; font: inherit; font-size: .92rem; cursor: pointer; }
-.theme:hover { border-color: var(--primary); }
+/* the theme button: an icon without a label or a frame (author, 2026-12-25); its name for screen readers and its tooltip say what it does */
+.theme { display: inline-flex; align-items: center; justify-content: center; min-width: 2.25rem; min-height: 2.25rem; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-2); font: inherit; font-size: .92rem; cursor: pointer; }
+.theme[hidden] { display: none; }
+.theme:hover { background: var(--primary-soft); color: var(--text); }
 
 /* buttons, sections, tags */
 .cta { display: flex; flex-wrap: wrap; gap: .8rem 1rem; }
@@ -64,10 +66,17 @@ h1, h2, h3 { font-family: var(--display); font-stretch: 84%; margin: 0; }
 footer { padding: 2.4rem 0 3rem; border-top: 1px solid var(--border); color: var(--text-2); font-size: .9rem; } footer p { margin: .35rem 0; max-width: 60rem; }
 /* narrower than a computer's screen: the name, the theme button and the lab's menu (site/lab-menu/) in one row, the links below it; on
    phones the lab's panel spans the header, which is therefore positioned */
-@media (max-width: 959px) { .top nav { order: 3; flex-basis: 100%; margin-inline-start: -.4rem; } .theme { margin-inline-start: auto; } .theme span + span { display: none; } }
-@media (max-width: 860px) { .top { position: relative; } html { scroll-padding-top: .5rem; } .top nav a { padding: .3rem .4rem; font-size: .86rem; } }
-@media (max-width: 599px) { .top .wrap { gap: .4rem .5rem; } .brand svg { height: 1.15rem; } .theme { padding-inline: .6rem; } }
-@media (max-width: 359px) { .top .wrap { column-gap: .25rem; } .brand svg { height: .9rem; } .theme { padding-inline: .45rem; } }
+@media (min-width: 1040px) { .top .lm-by { display: inline; } }   /* there is room for "Developed by" */
+@media (max-width: 959px) { .top .wrap { column-gap: .6rem; } .brand svg { height: 1.3rem; } .top nav a { padding: .3rem .4rem; font-size: .86rem; white-space: nowrap; } }
+/* the links take a row of their own, from edge to edge, only where one row cannot hold them */
+@media (max-width: 860px) { .top { position: relative; } html { scroll-padding-top: .5rem; } .top nav { order: 3; flex: 1 0 100%; justify-content: space-between; margin-inline: -.2rem; } .top nav a { padding-inline: .2rem; } .theme, .theme[hidden] + .lm { margin-inline-start: auto; } }
+@media (max-width: 599px) { .top .wrap { gap: .4rem .5rem; } .brand svg { height: 1.15rem; } }
+@media (max-width: 412px) { .top nav a { font-size: .8rem; } }
+@media (max-width: 389px) { .brand svg { height: .9rem; } .top nav a { font-size: .76rem; } }
+@media (max-width: 359px) { .top .wrap { column-gap: .25rem; } .theme { min-width: 2rem; } .top nav { margin-inline: -.1rem; } .top nav a { font-size: .7rem; padding-inline: .1rem; } }
+/* the smallest screens (and strong zoom): no theme button, so that the two logos keep one row, and three links: Learn and Download are on the page itself */
+@media (max-width: 319px) { .theme, .top nav .opt { display: none; } .theme + .lm { margin-inline-start: auto; } .top nav a { font-size: .76rem; } }
+@media (max-width: 309px) { .brand svg { height: .7rem; } .top .lm summary .lm-logo { height: .64rem; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 code { font-family: var(--mono); font-size: .92em; }
 /* the release channel's note (author, 2026-11-15): a beta says so and links the stable site; the stable site may link a beta */
