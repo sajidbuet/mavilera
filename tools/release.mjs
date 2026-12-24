@@ -7,6 +7,7 @@
 //   brand/, favicon.ico, icon.svg  the logo files and icons (content/branding/mavilera/)
 //   hero/<hash>/                   the pictures of the landing page's hero (site/landing/pictures/), the folder named by their hash
 //   screens/                       screenshots of the landing page (site/screens/)
+// The three pages carry the menu of SAJID Lab and its tools in their header (site/lab-menu/), its logos inside the page.
 // and for each module of the registry whose status is `available`, built from src/arch/<id> (W-D29, phase 6;
 // its files: tools/site-files.mjs archFiles), at its registry path <path> (riscv/, sap-1/, ...):
 //   <path>index.html, manifest, sw.js   the module's page and its service worker (WS-N-012)
@@ -37,6 +38,7 @@ import { minify } from './minify.mjs';
 import { heroSvg, heroCss } from './logo/hero-logo.mjs';
 import { HERO_TEXT, brandSvg, heroHtml } from '../site/landing/hero.mjs';
 import { ART, ART_DEFS, SPEC, TOPICS, artCss } from '../site/landing/lab-art.mjs';
+import { labMenuCss, labMenuHtml, labMenuJs } from '../site/lab-menu/lab-menu.mjs';
 import { PLATFORM_ARCHS } from '../src/shell/platform-archs.js';
 
 const DIST = join(ROOT, 'dist');
@@ -416,6 +418,8 @@ const fields = {
   SITE_CSS: `${siteCss}@media (prefers-color-scheme: dark) { :root:not([data-theme]) {${dark}} }`,
   THEME_HEAD: read('site/theme-head.js'),
   THEME_JS: read('site/theme.js'),
+  LAB_MENU_CSS: labMenuCss(),
+  LAB_MENU_JS: labMenuJs(),
   LANDING_CSS: read('site/landing/landing.css'),
   LANDING_JS: read('site/landing/landing.js'),
   ART_CSS: artCss(),
@@ -455,7 +459,8 @@ const fields = {
   SINGLE_FILES: builds.map((b) => `          <li><a href="../${b.entry.path}${b.offlineFile}" download>${esc(labName(b.entry))}</a> (${kB(b)} kB)</li>`).join('\n'),
 };
 const fill = (template, out) => {
-  const f = { ...fields, CHANNEL_NOTE: channelNote(out.includes('/') ? '../' : '') };
+  // the lab menu's "You are here" stands for the landing page; on the site's other pages it is the current site, not the current page
+  const f = { ...fields, CHANNEL_NOTE: channelNote(out.includes('/') ? '../' : ''), LAB_MENU: labMenuHtml('mavilera', out.includes('/') ? 'true' : 'page') };
   const page = read(template).replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => f[k] ?? m);
   const left = page.match(/\{\{[A-Z_]+\}\}/g);
   if (left) gates.push(`${template}: fields unfilled: ${[...new Set(left)].join(' ')}`);

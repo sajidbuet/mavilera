@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="SIMILERA">
+<!-- Copyright (c) 2026 Sajid Muhaimin Choudhury. SIMILERA icon concept A (draft, 2026-12). Artwork: all rights reserved, not under Apache-2.0. -->
+<rect width="256" height="256" rx="56" fill="#122953"/>
+<rect x="2" y="2" width="252" height="252" rx="54" fill="none" stroke="#3B5F96" stroke-width="4"/>
+<polygon points="32,64 64,32 96,32 96,176 224,176 224,224 32,224" fill="#ECF0F6"/>
+<path d="M52 72V176A28 28 0 0 0 80 204H184" fill="none" stroke="#122953" stroke-width="8" stroke-linejoin="round"/>
+<rect x="196" y="188" width="16" height="24" fill="#63A1DE"/>
+<polygon points="96,128 64,176 128,176" fill="#63A1DE"/>
+<rect x="112" y="32" width="32" height="32" rx="4" fill="#4C78B8"/>
+<rect x="152" y="32" width="32" height="32" rx="4" fill="#4C78B8"/>
+<rect x="192" y="32" width="32" height="32" rx="4" fill="#4C78B8"/>
+<rect x="112" y="72" width="32" height="32" rx="4" fill="#4C78B8"/>
+<rect x="152" y="72" width="32" height="32" rx="4" fill="#4C78B8"/>
+<rect x="192" y="72" width="32" height="32" rx="4" fill="#4C78B8"/>
+<rect x="112" y="112" width="32" height="32" rx="4" fill="#4C78B8"/>
+<rect x="152" y="112" width="32" height="32" rx="4" fill="#4C78B8"/>
+<rect x="192" y="112" width="32" height="32" rx="4" fill="#4C78B8"/>
+<path d="M96 108H148V68H224" fill="none" stroke="#63A1DE" stroke-width="8" stroke-linejoin="round"/>
+<rect x="142" y="102" width="12" height="12" fill="#ECF0F6"/>
+<rect x="142" y="62" width="12" height="12" fill="#ECF0F6"/>
+<rect x="184" y="64" width="8" height="8" fill="#8FB0DC"/>
+<rect x="184" y="104" width="8" height="8" fill="#8FB0DC"/>
+</svg>

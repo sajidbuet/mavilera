@@ -1,0 +1,46 @@
+/*
+  site/lab-menu/lab-menu.css -- the styles of the lab's menu in the header (lab-menu.mjs). Colours come from the site's own tokens,
+  so the menu follows its theme: --text, --text-2, --surface, --surface-2, --border, --primary, --primary-soft and the font --ui.
+  A site with other names sets them on .lm. --lm-brand is the second colour of the lab's logo, the site's own (author, 2026-12-24): the blue
+  of MAVILERA and SIMILERA unless the site sets it on :root (OMRFlow and AbsenteeFlow: BUET's red #ac1f24). The header (or its row) must be positioned: on phones the panel spans it, --lm-top below
+  its top edge. Every class begins with lm-, those inside the lab's logo too, so no other picture is touched.
+  Copyright (c) 2026 Sajid Muhaimin Choudhury. Licensed under the Apache License, Version 2.0.
+  Rights class: code.
+*/
+.lm { position: relative; --lm-navy: var(--text); --lm-teal: var(--lm-brand, #5b9bd5); }
+.lm-logo { display: block; aspect-ratio: 755 / 119; overflow: visible; }
+.lm-navy { fill: var(--lm-navy); } .lm-teal { fill: var(--lm-teal); }
+.lm-line, .lm-thin { fill: none; stroke: var(--lm-teal); stroke-miterlimit: 10; stroke-width: 6px; } .lm-thin { stroke-linecap: round; stroke-width: 3px; }
+.lm summary { display: flex; align-items: center; gap: .55rem; list-style: none; cursor: pointer; border: 1px solid var(--border); background: var(--surface); border-radius: 6px; padding: .45rem .75rem; min-height: 2.5rem; font-size: .92rem; color: var(--text-2); white-space: nowrap; }
+.lm summary::-webkit-details-marker { display: none; }
+.lm summary:hover, .lm[open] summary { border-color: var(--primary); }
+.lm summary .lm-logo { height: 1.5rem; }
+.lm-v { width: .7rem; height: .5rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lm[open] .lm-v { transform: rotate(180deg); }
+.lm-p { position: absolute; right: 0; top: calc(100% + .5rem); width: min(25rem, 100vw - 2rem); max-height: calc(100vh - 5rem); overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 18px 45px rgb(12 29 64 / .26); padding: .6rem; z-index: 60; }
+.lm-p a { text-decoration: none; color: var(--text); border-radius: 6px; }
+.lm-p a:hover { background: var(--primary-soft); }
+.lm-p .lm-home { display: grid; gap: .3rem; padding: .8rem .7rem; background: var(--surface-2); }
+.lm-p .lm-home:hover { background: var(--primary-soft); }
+.lm-home .lm-logo { width: min(100%, 15.2rem); }
+.lm-home span { font-size: .84rem; color: var(--text-2); }
+.lm-home b, .lm-home b span { font-size: .95rem; color: var(--primary); }
+.lm-h { margin: .8rem .7rem .2rem; font-size: .84rem; font-weight: 700; color: var(--text-2); }
+.lm-p ul { list-style: none; margin: 0; padding: 0; }
+.lm-p li > * { display: flex; align-items: center; gap: .75rem; padding: .45rem .7rem; }
+.lm-i { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--border); display: grid; place-items: center; overflow: hidden; }
+.lm-i img { display: block; width: 78%; height: 78%; object-fit: contain; }
+.lm-similera img, .lm-de-fla img { width: 100%; height: 100%; }
+.lm-t { display: grid; line-height: 1.35; }
+.lm-t b { font-size: 1rem; }
+.lm-t > span { font-size: .86rem; color: var(--text-2); }
+.lm-t em { display: inline-block; white-space: nowrap; font: 600 .74rem/1.3 var(--ui); background: var(--primary-soft); color: var(--text); border-radius: 4px; padding: .1rem .4rem; margin-inline-start: .3rem; }
+.lm-p .lm-all { display: block; margin-top: .5rem; padding: .7rem; border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; font-size: .92rem; color: var(--primary); }
+@media (max-width: 1180px) { .lm-by { display: none; } }
+@media (max-width: 599px) {
+  .lm { position: static; }
+  .lm summary { padding-inline: .5rem; gap: .35rem; }
+  .lm summary .lm-logo { height: 1rem; }
+  .lm-p { left: 1rem; right: 1rem; top: var(--lm-top, 3.4rem); width: auto; max-height: none; }
+}
+@media (max-width: 359px) { .lm summary { padding-inline: .4rem; } .lm summary .lm-logo { height: .78rem; } }

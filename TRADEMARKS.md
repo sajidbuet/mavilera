@@ -29,6 +29,13 @@ This section states the author's intent; it is not legal advice and has not been
 The author reserves the copyright in Pip's design and drawings (content/pip/). Pip is outside the
 Apache-2.0 grant.
 
+## SAJID Lab and its other tools
+
+The header of the site's pages shows the logos of SAJID Lab, SIMILERA, DE-FLA, OMRFlow and AbsenteeFlow
+(`site/lab-menu/logos/`) to link the lab's website and its tools. They are the author's marks and are not covered
+by the Apache License 2.0 of this repository; a modified version should remove or replace them, as the MAVILERA
+logo. The SIMILERA icon carries its own notice (all rights reserved).
+
 ## Third-party names
 
 RISC-V is a trademark of RISC-V International; Arm, Intel, MOS and other architecture names belong to their
